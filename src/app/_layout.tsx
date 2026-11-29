@@ -25,7 +25,6 @@ import { FONT_FILES } from '@/theme/fontFiles';
 import { useWebSideScroll } from '@/utils/webSideScroll';
 import { usePushOpenRouting } from '@/services/push';
 import { useFirstDayScreenViews } from '@/services/screenViews';
-import { useRecordNativeAccessVisit } from '@/services/accessVisit';
 
 // 화면 청크를 못 받으면(새 배포 뒤 예전 탭) 새로고침, 그 밖의 오류는 다시 시도 화면 — 없으면 화면 전체가 하얗게 된다
 export { default as ErrorBoundary } from '@/components/AppErrorBoundary';
@@ -176,7 +175,6 @@ function RootStack({ hold, onShown }: { hold: boolean; onShown(): void }) {
 }
 
 export default function RootLayout() {
-  useRecordNativeAccessVisit();
   // 네이티브: 굵기별 글꼴 파일 (src/theme/fontFiles.native.ts). 로드 전에는 시스템 글꼴로 먼저 보여준다. 웹은 +html.tsx 의 웹폰트.
   const [fontsLoaded, fontError] = useFonts(FONT_FILES);
   // 네이티브 시작 화면: 연출이 끝나면 첫 화면을 그리고, 첫 화면이 그려지면 걷힌다

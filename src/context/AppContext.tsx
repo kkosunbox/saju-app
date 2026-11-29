@@ -182,7 +182,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => { refreshFortune(); }, [refreshFortune]);
 
-  const deviceAccountId = account?.id ?? user?.id;
+  const deviceAccountId = account?.id ?? contentSelection?.accountId ?? user?.id;
   useReportAppDevice(booting || deviceAccountId == null ? undefined : String(deviceAccountId));
 
   // 앱을 열 때·계정이 바뀔 때 (로그인, 게스트 생성) 이 기기를 지금 계정의 푸시 기기로

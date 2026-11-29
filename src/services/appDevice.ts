@@ -29,12 +29,17 @@ function deviceInfo() {
   }
 
   if (platform !== 'web' || typeof window === 'undefined') return;
-  const navigator = window.navigator as Navigator & { standalone?: boolean };
+  const navigator = window.navigator as Navigator & {
+    standalone?: boolean;
+    userAgentData?: { platform?: string };
+  };
   const standalone = navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+  const ipadDesktopMode = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  const browserOs = navigator.userAgentData?.platform === 'Android' ? 'Android' : Device.osName;
   return {
     ...device,
     platform: standalone ? 'pwa' : 'web',
-    osName: Device.osName?.trim().slice(0, 40) || undefined,
+    osName: ipadDesktopMode ? 'iPadOS' : browserOs?.trim().slice(0, 40) || undefined,
     browser: WEB_BROWSERS.find(([pattern]) => pattern.test(navigator.userAgent))?.[1],
   };
 }
