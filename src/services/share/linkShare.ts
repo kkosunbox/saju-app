@@ -14,6 +14,8 @@ import { RELATIONSHIP_INFO } from '../../data/relationships';
 /** 앱(네이티브)에서 만든 링크가 여는 웹 주소 — 배포마다 EXPO_PUBLIC_WEB_URL (없으면 운영 웹) */
 const APP_URL = process.env.EXPO_PUBLIC_WEB_URL || 'https://woonpick.com';
 export const appUrl = () => (Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : APP_URL);
+export const supportsRewardedShare = () => Platform.OS !== 'web' ||
+  (typeof navigator !== 'undefined' && typeof navigator.share === 'function');
 
 /** 웹 클립보드 복사 — 클립보드 API가 막힌 곳(일부 인앱 브라우저 등)은 숨긴 textarea로 복사한다 */
 export async function copyText(text: string) {

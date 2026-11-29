@@ -3,7 +3,7 @@
  * 포인트와 열람권은 회원만 가진다. 게스트가 쓰려 하면 로그인으로 보낸다.
  */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import BottomSheet from '../components/BottomSheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullWindowOverlay } from 'react-native-screens';
@@ -15,19 +15,21 @@ import { announceReadingDone } from '../services/readingDone';
 import Icon from '../components/Icon';
 import { Amount, Coin } from '../components/Amount';
 import { ownedContents } from '../services/premium/owned';
-import { Entitlement, MySubscription, pointsApi, pointsKeys } from '../services/server/pointsApi';
+import { Entitlement, MySubscription, type Wallet, pointsApi, pointsKeys } from '../services/server/pointsApi';
 import { SubscriptionBadge } from '../components/premium/SubscriptionBadge';
 import { listReadings, readingsKey } from '../services/server/premiumReadings';
 import { ApiError } from '../api/client';
 import { queryClient } from '../api/query';
 import PrimaryButton from '../components/PrimaryButton';
-import { router, usePathname } from 'expo-router';
+import PressableScale from '../components/PressableScale';
+import { router, useGlobalSearchParams, usePathname } from 'expo-router';
 import { goLogin } from '../services/loginIntent';
+import { shareLink, supportsRewardedShare } from '../services/share/linkShare';
 import { trackAction } from '../services/screenViews';
 import { colors } from '../theme/colors';
 import { radius, sansW, txt } from '../theme/typography';
 
-type Sheet = { type: 'unlock'; item: Item; onDone?(): void; profileId?: number } | null;
+type Sheet = { type: 'unlock'; item: Item; onDone?(): void; profileId?: number; returnTo: string } | null;
 
 interface PremiumState {
   ready: boolean;
@@ -76,6 +78,7 @@ interface PremiumState {
 
 const Ctx = createContext<PremiumState | null>(null);
 export const SHARE_P = 10;
+const CONTENT_RETURN_PARAMS = ['profileId', 'entitlementId', 'resultId', 'petId', 'childId', 'year', 'y', 'm', 'purpose', 'date'];
 
 const UNLOCK_ERROR: Record<string, string> = {
   INSUFFICIENT_POINTS: '알이 모자라요. 충전 후 다시 열어 주세요',
@@ -211,12 +214,55 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
   /** 게스트가 포인트 기능을 쓰려 하면 로그인으로 보낸다. 로그인했으면 false */
   // 열려던 콘텐츠는 로그인 화면에 보여 주고, 로그인한 뒤 이 화면으로 돌아온다
   const pathname = usePathname();
-  const requireLogin = (reason: 'unlock' | 'charge' | 'attend', title?: string): boolean => {
+  const routeParams = useGlobalSearchParams();
+  function contentReturnTo(profileId?: number): string {
+    const query = new URLSearchParams();
+    for (const key of CONTENT_RETURN_PARAMS) {
+      const value = routeParams[key];
+      if (typeof value === 'string') query.set(key, value);
+    }
+    if (profileId != null) query.set('profileId', String(profileId));
+    const search = query.toString();
+    return search ? `${pathname}?${search}` : pathname;
+  }
+
+  const requireLogin = (reason: 'unlock' | 'charge' | 'attend', item?: Item): boolean => {
     if (account) return false;
     trackAction(`login_required_${reason}`);
-    goLogin(title ? { kind: 'unlock', title, returnTo: pathname } : undefined, reason === 'unlock' ? undefined : reason);
+    goLogin(item ? { kind: 'unlock', title: item.title, returnTo: contentReturnTo(), portraitPreview: item.key === 'spouse' } : undefined, reason === 'unlock' ? undefined : reason);
     return true;
   };
+
+  async function attend() {
+    if (requireLogin('attend') || wallet.data?.attendedToday) return;
+    try {
+      const t = await pointsApi.attend();
+      toast(t.amount > 10 ? `출석 체크 +${t.amount}알 · 구독 혜택 2배` : `출석 체크 +${t.amount}알`);
+    } catch (e) {
+      if (!(e instanceof ApiError && e.code === 'ALREADY_CHECKED_IN')) toast('출석 체크를 하지 못했어요. 잠시 후 다시 시도해 주세요');
+    }
+    await refreshPoints();
+  }
+
+  async function rewardShare(key: string) {
+    if (!account) return;
+    try {
+      const r = await pointsApi.rewardShare(`share:${key}`);
+      await refreshPoints();
+      if (r.granted) setTimeout(() => toast(`공유 고마워요! +${SHARE_P}알`), 400);
+    } catch {
+      // 서버 응답을 못 받았어도 공유는 이미 끝났다
+      toast('공유 보상을 확인하지 못했어요. 잠시 후 내 알을 확인해 주세요');
+    }
+  }
+
+  async function shareForPoints() {
+    try {
+      if (await shareLink('운Pick에서 오늘의 운세와 사주를 볼 수 있어요.') === 'shared') await rewardShare('woonpick');
+    } catch {
+      toast('공유를 열지 못했어요. 잠시 후 다시 시도해 주세요');
+    }
+  }
 
   useEffect(() => {
     const prev = readingStatus.current;
@@ -252,41 +298,21 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
     // 프로필 × 콘텐츠 하나씩 (보유 콘텐츠 목록과 같은 기준)
     ownedCount: ownedContents(entitlements, primaryId).length,
     openUnlock: (item, onDone, profileId) => {
-      if (requireLogin('unlock', item.title)) return;
+      if (requireLogin('unlock', item)) return;
       if (owned(item.key, profileId)) { onDone?.(); return; }
       // 신년운세에 포함된 달은 확인 시트 없이 바로 연다 (알을 쓰지 않는다)
       if (yearCovered(item.key, profileId)) { void doUnlock(item, onDone, profileId); return; }
-      setSheet({ type: 'unlock', item, onDone, profileId });
+      setSheet({ type: 'unlock', item, onDone, profileId, returnTo: contentReturnTo(profileId) });
     },
     openCharge: (i, returnTo) => { if (!requireLogin('charge')) doCharge(i, returnTo); },
     firstCharge,
-    attend: async () => {
-      if (requireLogin('attend') || wallet.data?.attendedToday) return;
-      try {
-        const t = await pointsApi.attend();
-        toast(t.amount > 10 ? `출석 체크 +${t.amount}알 · 구독 혜택 2배` : `출석 체크 +${t.amount}알`);
-      } catch (e) {
-        if (!(e instanceof ApiError && e.code === 'ALREADY_CHECKED_IN')) toast('출석 체크를 하지 못했어요. 잠시 후 다시 시도해 주세요');
-      }
-      refreshPoints();
-    },
+    attend,
     toggleMission: key => {
       const next = { ...missions, [key]: !missions[key] };
       setMissionState({ key: missionKey, value: next });
       if (missionKey) AsyncStorage.setItem(missionKey, JSON.stringify(next)).catch(() => {});
     },
-    rewardShare: async key => {
-      if (!account) return;
-      try {
-        const r = await pointsApi.rewardShare(`share:${key}`);
-        if (r.granted) {
-          refreshPoints();
-          setTimeout(() => toast(`공유 고마워요! +${SHARE_P}알`), 400);
-        }
-      } catch {
-        // 보상을 못 받아도 공유는 이미 끝났다
-      }
-    },
+    rewardShare,
     shareRewardsLeft: member ? wallet.data?.shareRewardsLeft ?? 0 : 0,
     toast,
     goWallet: () => goWalletRef.current?.(),
@@ -301,9 +327,23 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={value}>
       {children}
-      <BottomSheet visible={!!sheet} onClose={() => setSheet(null)}>
+      <BottomSheet visible={!!sheet} onClose={() => setSheet(null)} scrollable>
         {sheet?.type === 'unlock' ? (
-          <UnlockSheet item={sheet.item} points={points} free={subscriptionFree(sheet.item.key, sheet.profileId)} busy={busy} who={whoOf(sheet.profileId)} again={records(sheet.item.key, sheet.profileId).length > 0} firstCharge={firstCharge} onCharge={pack => { setSheet(null); doCharge(PACKS.indexOf(pack), pathname); }} onConfirm={() => doUnlock(sheet.item, sheet.onDone, sheet.profileId)} onClose={() => setSheet(null)} onWallet={() => { setSheet(null); goWalletRef.current?.(); }} />
+          <UnlockSheet
+            item={sheet.item}
+            wallet={wallet.data}
+            loadingWallet={wallet.isFetching}
+            onRetryWallet={() => { void wallet.refetch(); }}
+            free={subscriptionFree(sheet.item.key, sheet.profileId)}
+            busy={busy}
+            who={whoOf(sheet.profileId)}
+            again={records(sheet.item.key, sheet.profileId).length > 0}
+            onShare={shareForPoints}
+            onCharge={pack => { setSheet(null); doCharge(PACKS.indexOf(pack), sheet.returnTo); }}
+            onConfirm={() => doUnlock(sheet.item, sheet.onDone, sheet.profileId)}
+            onClose={() => setSheet(null)}
+            onWallet={() => { setSheet(null); goWalletRef.current?.(); }}
+          />
         ) : null}
       </BottomSheet>
       {toastMsg ? (
@@ -334,7 +374,29 @@ function SumRow({ label, value, color, sign }: { label: string; value: string | 
   );
 }
 
-function UnlockSheet({ item: it, points, free, busy, who, again, firstCharge, onCharge, onConfirm, onClose, onWallet }: { item: Item; points: number; free: boolean; busy: boolean; who: string | null; again: boolean; firstCharge: boolean; onCharge(pack: Pack): void; onConfirm(): void; onClose(): void; onWallet(): void }) {
+interface UnlockSheetProps {
+  item: Item;
+  wallet?: Wallet;
+  loadingWallet: boolean;
+  free: boolean;
+  busy: boolean;
+  who: string | null;
+  again: boolean;
+  onRetryWallet(): void;
+  onShare(): Promise<void>;
+  onCharge(pack: Pack): void;
+  onConfirm(): void;
+  onClose(): void;
+  onWallet(): void;
+}
+
+function UnlockSheet({ item: it, wallet, loadingWallet, free, busy, who, again, onRetryWallet, onShare, onCharge, onConfirm, onClose, onWallet }: UnlockSheetProps) {
+  const [sharing, setSharing] = useState(false);
+  const share = async () => {
+    if (sharing) return;
+    setSharing(true);
+    try { await onShare(); } finally { setSharing(false); }
+  };
   // 위쪽(제목 · 설명)은 왼쪽 정렬. 제목 오른쪽에 누구 것인지 이름 칩 (다른 화면의 프로필 칩과 같은 모양)
   const titleRow = (marginTop: number) => (
     <View style={[s.titleRow, { marginTop }]}>
@@ -344,6 +406,20 @@ function UnlockSheet({ item: it, points, free, busy, who, again, firstCharge, on
   );
   // 바뀐 정보로 다시 열 때만 한 줄을 더한다
   const againLine = again ? <Text style={[txt.caption, { marginTop: 6 }]}>바뀐 정보로 다시 열어요 · 예전 풀이도 남아요</Text> : null;
+  if (!wallet) {
+    return (
+      <View>
+        {titleRow(0)}
+        {loadingWallet ? (
+          <View style={s.sumBox}>
+            <ActivityIndicator color={colors.accent} />
+            <Text style={[txt.small, s.center]}>보유 알을 확인하고 있어요</Text>
+          </View>
+        ) : <PrimaryButton label="보유 알 다시 확인" onPress={onRetryWallet} style={{ marginTop: 16 }} />}
+      </View>
+    );
+  }
+  const { balance: points, firstChargeEligible: firstCharge } = wallet;
   if (free) {
     // 구독 혜택: 알을 쓰지 않는다는 것과 그게 구독 덕분이라는 걸 함께 보여 준다
     return (
@@ -368,6 +444,8 @@ function UnlockSheet({ item: it, points, free, busy, who, again, firstCharge, on
   const pack = enough ? null : packFor(it.cost - points, firstCharge);
   const bonus = pack ? packBonus(pack, firstCharge) : 0;
   const doubled = !!pack && firstCharge && bonus > pack[2];
+  const sharedToday = wallet.shareRewardsLeft === 0;
+  const canShare = supportsRewardedShare();
   return (
     <View>
       {titleRow(0)}
@@ -383,12 +461,69 @@ function UnlockSheet({ item: it, points, free, busy, who, again, firstCharge, on
       <Text style={[txt.caption, s.center, { marginBottom: 14 }]}>{it.scope}</Text>
       {pack && doubled ? <Text style={s.firstLine}>첫 충전 1+1 · {fmtP(pack[1])}만 사도 {fmtP(pack[1] + bonus)}</Text> : null}
       {pack
-        ? <PrimaryButton label={Platform.OS === 'web' ? `${fmtP(pack[1] + bonus)} 충전하기 · ${pack[0].toLocaleString('ko-KR')}원` : `${fmtP(pack[1] + bonus)} 충전하기`} onPress={() => onCharge(pack)} />
+        ? <PrimaryButton label={Platform.OS === 'web' ? `${fmtP(pack[1] + bonus)} 충전하기 · ${pack[0].toLocaleString('ko-KR')}원` : `${fmtP(pack[1] + bonus)} 충전하기`} onPress={() => onCharge(pack)} disabled={sharing} />
         : <PrimaryButton label={busy ? '여는 중…' : `${it.cost}${ro(it.cost)} 열기`} icon={busy ? undefined : <Coin size={18} />} onPress={onConfirm} disabled={busy} />}
-      {pack
-        ? <PrimaryButton label="다른 충전 상품 보기" variant="soft" onPress={onWallet} style={{ marginTop: 8 }} />
-        : <PrimaryButton label="취소" variant="soft" onPress={onClose} style={{ marginTop: 8 }} />}
+      {pack ? (
+        <>
+          <View style={s.earnSection}>
+            <Text accessibilityRole="header" style={s.earnHeading}>무료로 알 모으기</Text>
+            <View style={s.earnBox}>
+              <RewardRow
+                icon="calendar"
+                title="출석 체크"
+                detail={wallet.attendedToday ? '내일 다시 받을 수 있어요' : '상점에서 매일 받기'}
+                reward={wallet.attendanceReward}
+                done={wallet.attendedToday}
+                onPress={wallet.attendedToday || sharing ? undefined : onWallet}
+              />
+              <View style={s.earnDivider} />
+              <RewardRow
+                icon="share"
+                title="오늘 첫 공유"
+                detail={sharedToday ? '내일 다시 받을 수 있어요' : canShare ? '매일 아무 컨텐츠 공유하기' : '공유를 지원하는 브라우저나 앱에서 받기'}
+                reward={SHARE_P}
+                done={sharedToday}
+                loading={sharing}
+                onPress={sharedToday || sharing || !canShare ? undefined : () => { void share(); }}
+              />
+            </View>
+          </View>
+          <PrimaryButton label="다른 충전 상품 보기" variant="text" small onPress={onWallet} disabled={sharing} />
+        </>
+      ) : <PrimaryButton label="취소" variant="soft" onPress={onClose} style={{ marginTop: 8 }} />}
     </View>
+  );
+}
+
+function RewardRow({ icon, title, detail, reward, done, loading, onPress }: {
+  icon: 'calendar' | 'share'; title: string; detail: string; reward: number; done: boolean; loading?: boolean; onPress?(): void;
+}) {
+  const status = done ? '완료' : loading ? '확인 중' : `+${fmtP(reward)}`;
+  return (
+    <PressableScale
+      style={s.earnRow}
+      onPress={onPress}
+      disabled={!onPress}
+      scaleTo={0.98}
+      accessibilityLabel={`${title}, ${status}, ${detail}`}
+      accessibilityState={{ disabled: !onPress, busy: !!loading }}
+    >
+      <View style={[s.earnIcon, onPress && s.earnIconActive]}>
+        <Icon name={icon} size={17} color={onPress ? colors.purple : colors.inkMute} strokeWidth={1.8} />
+      </View>
+      <View style={s.earnCopy}>
+        <Text style={s.earnTitle}>{title}</Text>
+        <Text style={txt.caption}>{detail}</Text>
+      </View>
+      <View style={s.earnStatus}>
+        <Text style={[s.earnValue, onPress && s.earnValueActive]}>{status}</Text>
+        <View style={s.earnIndicator}>
+          {done ? <Icon name="check" size={14} color={colors.inkMute} strokeWidth={2.2} />
+            : loading ? <ActivityIndicator size="small" color={colors.purple} />
+            : onPress ? <Icon name="chevronRight" size={15} color={colors.inkMute} /> : null}
+        </View>
+      </View>
+    </PressableScale>
   );
 }
 
@@ -425,6 +560,19 @@ const s = StyleSheet.create({
   whoChipText: { ...txt.caption, fontSize: 12, color: colors.purpleSoft },
   center: { textAlign: 'center' },
   sumBox: { backgroundColor: colors.cream, borderRadius: radius.lg, padding: 16, marginTop: 18, marginBottom: 12, gap: 10 },
+  earnSection: { marginTop: 18, gap: 8 },
+  earnHeading: { ...txt.bodyStrong, fontSize: 14 },
+  earnBox: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.lineStrong, backgroundColor: colors.cream },
+  earnRow: { minHeight: 58, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  earnDivider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.lineStrong, marginLeft: 56, marginRight: 12 },
+  earnIcon: { width: 34, height: 34, borderRadius: radius.sm, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  earnIconActive: { backgroundColor: colors.accentSoft },
+  earnCopy: { flex: 1, gap: 2 },
+  earnTitle: { ...sansW('600'), fontSize: 14, color: colors.ink },
+  earnStatus: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  earnValue: { ...sansW('600'), fontSize: 13, color: colors.inkMute, fontVariant: ['tabular-nums'] },
+  earnValueActive: { color: colors.purple },
+  earnIndicator: { width: 17, alignItems: 'center' },
   sumRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sumVal: { fontSize: 15, fontWeight: '700', color: colors.ink },
   hr: { height: 1, backgroundColor: colors.lineStrong },

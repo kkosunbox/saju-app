@@ -15,7 +15,9 @@ import { txt } from '../../theme/typography';
 function copyOf(p: LoginPrompt): { title: string; body: string } {
   const i = p.intent;
   if (i?.kind === 'consult') return { title: '가입하고 질문을 보내 볼까요?', body: '적어 둔 질문은 가입하면 운알이에게 바로 보내 드려요.' };
-  if (i?.kind === 'unlock') return { title: '가입하고 이어서 볼까요?', body: `'${i.title}', 가입하면 바로 열어 볼 수 있어요.` };
+  if (i?.kind === 'unlock') return i.portraitPreview
+    ? { title: '가입하고 배우자 이미지를 볼까요?', body: '가입하면 흐릿했던 미리보기가 선명해져요.' }
+    : { title: '가입하고 이어서 볼까요?', body: `가입하면 ‘${i.title}’ 화면으로 돌아와요.` };
   if (p.reason === 'charge') return { title: '가입하고 알을 충전해요', body: '충전한 알은 내 계정에 안전하게 쌓여요.' };
   if (p.reason === 'attend') return { title: '가입하고 출석 체크해요', body: '매일 출석하면 알이 차곡차곡 쌓여요.' };
   return { title: '가입이 필요해요', body: '가입하면 내 풀이와 알을 어디서든 이어 볼 수 있어요.' };

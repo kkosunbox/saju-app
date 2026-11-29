@@ -18,6 +18,7 @@ export interface Item {
 /** 신년운세는 그해 1~12월 월별 상세운세를 함께 연다. 서버 premium-catalog 와 같은 값 */
 export const NEWYEAR_COST = 500;
 export const MONTHLY_COST = 40;
+const SPOUSE_COST = 100;
 
 /** 월별 상세운세 키(monthly:YYYY-MM)를 함께 여는 신년운세 키, 다른 키면 null (서버 newYearKeyOfMonth) */
 export const newYearKeyOfMonth = (key: string): string | null => {
@@ -61,7 +62,7 @@ export const ITEMS = {
     key: 'daily:' + date, title: name + '님의 오늘의 운세', cost, scope: '오늘 하루 볼 수 있어요',
     desc: '오늘의 종합운과 분야별 점수 · 오늘의 이야기 · 해볼 일과 피할 일 · 타로 한 장',
   }),
-  spouse: (): Item => ({ key: 'spouse', title: '미래 배우자 리포트', cost: 50, orig: 300, event: true, scope: '한 번 열면 계속 볼 수 있어요', desc: '배우자의 성격·외모·직업·경제관 · 알아보는 신호 · 찰떡 조건 · 나의 배우자 운 · 6년 인연 지수와 결혼 시기 · 만나는 길과 장소 · 결혼 생활 미리보기 · 놓치기 쉬운 점 · 개운법' }),
+  spouse: (): Item => ({ key: 'spouse', title: '미래 배우자 리포트', cost: SPOUSE_COST, orig: 300, event: true, scope: '한 번 열면 계속 볼 수 있어요', desc: '배우자의 성격·외모·직업·경제관 · 알아보는 신호 · 찰떡 조건 · 나의 배우자 운 · 6년 인연 지수와 결혼 시기 · 만나는 길과 장소 · 결혼 생활 미리보기 · 놓치기 쉬운 점 · 개운법' }),
   /** 등록한 가족(아이 · 엄마 · 아빠)마다 산다 (서버 child:{id}, 프로필을 고쳐도 그대로) */
   child: (childSetId: number, name: string): Item => ({ key: 'child:' + childSetId, title: name ? `${name} · 우리 아이 사주` : '우리 아이 사주', cost: 300, scope: '이 아이의 사주는 계속 볼 수 있어요', desc: '기질 유형과 매력 · 재능 TOP 3와 키워 주는 법 · 맞는 공부 방식 · 혼낼 때 · 친구 · 속상할 때 · 아이 사주 속 엄마·아빠의 자리 · 대운으로 본 자라는 흐름 · 사춘기와 입학 · 올해' }),
   crush: (compatibilityId: number, name: string): Item => ({ key: 'crush:' + compatibilityId, title: name + '님의 속마음', cost: 150, scope: '이 상대의 속마음은 계속 볼 수 있어요', desc: '마음 온도와 연인 발전 가능성 · 나를 어떻게 느끼는지와 끌리는 이유 · 호감 신호 · 관계 속도와 오해 포인트 · 3개월 흐름 · 연락·고백하기 좋은 날 · 대화 주제와 첫 메시지' }),
@@ -96,7 +97,7 @@ export function bundleFor(owned: (key: string) => boolean): Item | null {
 export const PRICE_TABLE: [string, string][] = [
   ['오늘의 운세 · 4가지 분석 · 종합', '무료'], ['주간 운세 · 기본 궁합', '무료'], ['찰떡 MBTI · 사주 캐릭터 · 오늘의 부적', '무료'], ['월별 상세운세', '40알 / 월'], ['신년운세', '500알 / 해 · 그해 월별 상세운세 포함 (연 달은 40알씩 빼요)'],
   ['상세 사주 해석', '300알 · 소장'], ['평생운 · 10년 대운', '500알 · 소장'], ['테마 운세 (연애 · 재물 · 직업)', '각 200알 · 소장'],
-  ['심층 궁합', '150알 / 상대 1명'], ['그 사람의 속마음', '150알 / 상대 1명'], ['미래 배우자 리포트', '이벤트 50알 (300알 → 50알) · 소장'], ['우리 아이 사주', '300알 / 아이 1명'], ['운알톡', '한 마디 5알 (매일 대화 2개 무료)'], ['길일 찾기', '50알 / 목적별 7일'], ['인생 패키지', '1,100알 (1,400알 → 21% 할인)'],
+  ['심층 궁합', '150알 / 상대 1명'], ['그 사람의 속마음', '150알 / 상대 1명'], ['미래 배우자 리포트', `이벤트 ${SPOUSE_COST}알 (300알 → ${SPOUSE_COST}알) · 소장`], ['우리 아이 사주', '300알 / 아이 1명'], ['운알톡', '한 마디 5알 (매일 대화 2개 무료)'], ['길일 찾기', '50알 / 목적별 7일'], ['인생 패키지', '1,100알 (1,400알 → 21% 할인)'],
 ];
 
 /** 충전 상품: [원, 포인트, 보너스, 상품 ID]. 상품 ID는 서버와 같고 처음 가격을 그대로 쓴다 (points_1000 = 900원). */

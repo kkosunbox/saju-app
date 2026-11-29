@@ -10,14 +10,13 @@ import Card from '../Card';
 import Icon from '../Icon';
 import PrimaryButton from '../PrimaryButton';
 import Ico from '../Ico';
-import { useScopedPremium as usePremium } from '../../context/ContentScopeContext';
-import { useContentScope } from '../../context/ContentScopeContext';
+import { useContentScope, useScopedPremium as usePremium } from '../../context/ContentScopeContext';
 import ProfileSwitch, { ProfileSheet } from './ProfileSwitch';
 import { SubscriptionBadge } from './SubscriptionBadge';
 import { useSharedView } from '../../context/SharedViewContext';
 import { Item, fmtP, ro } from '../../services/premium/catalog';
 import { SrcKey } from '../../types/premium';
-import { analysisTheme, colors, gradients, isDark } from '../../theme/colors';
+import { analysisTheme, colors, isDark } from '../../theme/colors';
 import Svg, { Circle, Defs, G, Line, LinearGradient as SvgGrad, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { fonts, radius, SCREEN_PX, shadow, txt, sansW } from '../../theme/typography';
 import { HeadTitle } from '../SectionHeader';
@@ -27,7 +26,6 @@ import GradientBorder from '../GradientBorder';
 import HScroll from '../HScroll';
 import { Coin } from '../Amount';
 import { ItemContents } from './ItemContents';
-import { SignupBonusPeek } from './SignupBonusPeek';
 import { useApp } from '../../context/AppContext';
 
 export const scoreColor = (v: number) => (v >= 85 ? colors.purple : v >= 75 ? colors.purpleSoft : colors.inkMute);
@@ -283,19 +281,22 @@ function GhostBody() {
 }
 
 /** 잠긴 본문: 가짜 줄을 흐리게 깔고 그 위에 열람 패널. 열려 있으면 children(본문) */
-/** signupBonus: 게스트에게 열람 버튼 위로 '지금 가입하면 50알' 말풍선을 띄운다 (가입 축하 알로 바로 열 수 있는 콘텐츠만) */
-export function LockGate({ item, children, onUnlocked, signupBonus }: { item: Item; children?: React.ReactNode; onUnlocked?(): void; signupBonus?: boolean }) {
-  const { owned, points, openUnlock, subscriptionFree, yearCovered, records } = usePremium();
+export function LockGate({ item, children, onUnlocked, guestActionLabel }: { item: Item; children?: React.ReactNode; onUnlocked?(): void; guestActionLabel?: string }) {
+  const { ready, owned, points, openUnlock, subscriptionFree, yearCovered, records } = usePremium();
   const { account } = useApp();
-  const shared = useSharedView();
   const scope = useContentScope();
   const [picking, setPicking] = useState(false);
-  // 패널은 흐린 본문 위에 떠 있어서, 패널이 길어지면(말풍선 등) 감싸는 칸도 같이 늘린다
+  // 패널은 흐린 본문 위에 떠 있어서, 패널이 길어지면 감싸는 칸도 같이 늘린다
   const [panelH, setPanelH] = useState(0);
   if (owned(item.key)) return <>{children}</>;
   const free = subscriptionFree(item.key);
   // 그해 신년운세에 포함된 달: 알 없이 버튼을 누르면 풀이를 시작한다
   const viaYear = yearCovered(item.key);
+  const guestAction = !account ? guestActionLabel : undefined;
+  const balance = account && ready
+    ? points < item.cost ? `보유 ${fmtP(points)} · ${fmtP(item.cost - points)} 부족` : `보유 ${fmtP(points)} · ${item.scope}`
+    : item.scope;
+  const caption = guestAction ? `상세 리포트 ${fmtP(item.cost)} · ${item.scope}` : balance;
   // 프로필을 고치기 전 정보로 본 풀이가 있으면: 프로필 고르기(이전 풀이가 그 아래에 있다)를 열거나, 바뀐 정보로 새로 푼다
   const earlier = !!scope && records(item.key).some(e => !e.current);
   const showOlder = () => setPicking(true);
@@ -320,22 +321,15 @@ export function LockGate({ item, children, onUnlocked, signupBonus }: { item: It
           ? <PrimaryButton label="잠금 해제하고 풀이 보기" onPress={() => openUnlock(item, onUnlocked)} style={{ marginTop: 16, alignSelf: 'stretch' }} />
           : free
           ? <PrimaryButton label="구독 혜택으로 무료 보기" onPress={() => openUnlock(item, onUnlocked)} style={{ marginTop: 16, alignSelf: 'stretch' }} />
-          : (
-            <>
-              {/* 게스트에겐 버튼 위로 '지금 가입하면 50알' 말풍선이 비집고 나온다 */}
-              {signupBonus && !account && !shared && !earlier ? <SignupBonusPeek onPress={() => openUnlock(item, onUnlocked)} /> : null}
-              <PrimaryButton
-                label={earlier ? `${item.cost}${ro(item.cost)} 새로 풀기` : `${item.cost}${ro(item.cost)} 전체 보기`}
-                // 이벤트 할인 중이면 버튼 안에 원래 가격을 취소선으로: ◎ ~~300~~ 50으로 전체 보기
-                icon={item.event && item.orig && !earlier
-                  ? <View style={s.btnPrice}><Coin size={18} /><Text style={s.btnOrig}>{item.orig.toLocaleString('ko-KR')}</Text></View>
-                  : <Coin size={18} />}
-                onPress={() => openUnlock(item, onUnlocked)}
-                style={{ marginTop: earlier ? 8 : 16, alignSelf: 'stretch' }}
-              />
-            </>
-          )}
-        <Text style={[txt.caption, { marginTop: 10, textAlign: 'center' }]}>{viaYear ? '알을 쓰지 않아요 · 신년운세에 포함된 달이에요' : free ? `알을 쓰지 않아요 · ${item.scope}` : `보유 ${fmtP(points)} · ${item.scope}`}</Text>
+          : <PrimaryButton
+              label={guestAction ?? (earlier ? `${item.cost}${ro(item.cost)} 새로 풀기` : `${item.cost}${ro(item.cost)} 전체 보기`)}
+              icon={guestAction ? undefined : item.event && item.orig && !earlier
+                ? <View style={s.btnPrice}><Coin size={18} /><Text style={s.btnOrig}>{item.orig.toLocaleString('ko-KR')}</Text></View>
+                : <Coin size={18} />}
+              onPress={() => openUnlock(item, onUnlocked)}
+              style={{ marginTop: earlier ? 8 : 16, alignSelf: 'stretch' }}
+            />}
+        <Text style={[txt.caption, { marginTop: 10, textAlign: 'center' }]}>{viaYear ? '알을 쓰지 않아요 · 신년운세에 포함된 달이에요' : free ? `알을 쓰지 않아요 · ${item.scope}` : caption}</Text>
       </View>
       <ProfileSheet contentKey={item.key} visible={picking} onClose={() => setPicking(false)} />
     </View>

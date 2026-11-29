@@ -1,7 +1,7 @@
 /**
  * 로그인하려던 이유 — 게스트가 막힌 순간 하려던 일을 기억했다가, 로그인 화면에 보여 주고 로그인한 뒤 이어서 한다.
  * - consult: 운알톡에 보내려던 질문. 로그인 뒤 상담 탭이 그 질문을 그대로 보낸다.
- * - unlock: 열어 보려던 콘텐츠 이름. 로그인 화면이 "로그인하면 바로 열어 볼 수 있어요"로 알려 준다.
+ * - unlock: 가입 뒤 이어 볼 콘텐츠와 배우자 이미지 미리보기 여부.
  * 웹 소셜 로그인은 다른 사이트에 갔다 오며 페이지가 새로 뜨므로 sessionStorage(같은 탭)에도 둔다.
  * 30분이 지나면 잊는다 (나중에 다시 와서 엉뚱한 질문이 보내지지 않게).
  */
@@ -10,9 +10,9 @@ import { router } from 'expo-router';
 import type { ConsultCat } from './content/consult';
 import type { ChatSource } from './server/consultApi';
 
-export type LoginIntent =
-  | { kind: 'consult'; worry: string; topic?: ConsultCat; source?: ChatSource; at: number }
-  | { kind: 'unlock'; title: string; returnTo?: string; at: number };
+type UnlockIntent = { kind: 'unlock'; title: string; returnTo?: string; portraitPreview?: boolean };
+
+export type LoginIntent = NewIntent & { at: number };
 
 const KEY = 'onulna:login-intent';
 const TTL_MS = 30 * 60 * 1000;
@@ -25,10 +25,10 @@ function session(): Storage | null {
 
 type NewIntent =
   | { kind: 'consult'; worry: string; topic?: ConsultCat; source?: ChatSource }
-  | { kind: 'unlock'; title: string; returnTo?: string };
+  | UnlockIntent;
 
 export function setLoginIntent(intent: NewIntent) {
-  mem = { ...intent, at: Date.now() } as LoginIntent;
+  mem = { ...intent, at: Date.now() };
   try { session()?.setItem(KEY, JSON.stringify(mem)); } catch { /* 저장 못 해도 이번 화면에서는 기억한다 */ }
 }
 

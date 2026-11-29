@@ -38,7 +38,7 @@ import { spousePortraitFor } from './spousePortraits';
 
 /** 프리미엄: 미래 배우자 리포트 — 첫 화면은 무료로 보여주고 나머지는 잠금 */
 export default function SpouseScreen() {
-  const { user: u, today } = useApp();
+  const { user: u, account, today } = useApp();
   const nav = useNavigation();
   const profileId = useContentScope()?.profileId ?? undefined;
   const shared = useSharedView();
@@ -68,7 +68,8 @@ export default function SpouseScreen() {
   if (!sum) return <LoadingScreen />;
   const el = ELEMENT_INFO[sum.spouseEl];
   const portrait = spousePortraitFor(content.data?.person ?? u, sum.spouseEl, R?.persona.hanja);
-  const portraitSource = content.open && R ? portrait?.full : portrait?.preview;
+  const showBlurredPortrait = !account && !content.open;
+  const portraitSource = showBlurredPortrait ? portrait?.preview : portrait?.full;
   const spec = spouseSpec(u, sum, content.open && R ? portrait?.full : undefined);
   const recommendations = content.open && R && !shared ? promosOf(nav, today) : null;
 
@@ -81,7 +82,7 @@ export default function SpouseScreen() {
           <PreviewReveal gate={making}>
             <View style={s.hero} testID="spouse-portrait">
               {portraitSource ? <Image source={portraitSource} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} /> : null}
-              {!content.open && portraitSource ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, s.previewWash]} /> : null}
+              {showBlurredPortrait && portraitSource ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, s.previewWash]} /> : null}
               <LinearGradient
                 pointerEvents="none"
                 colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.6)']}
@@ -105,7 +106,7 @@ export default function SpouseScreen() {
             </View>
           </PreviewReveal>
 
-          {!content.open ? <LockGate item={item} signupBonus />
+          {!content.open ? <LockGate item={item} guestActionLabel={portraitSource ? '가입하고 배우자 이미지 보기' : '가입하고 미리보기 이어가기'} />
             : R ? <ReadingReveal on={gate.appeared}><SpouseBody R={R} reading={reading} onRetry={retry} /></ReadingReveal>
             : <BodyState error={content.isError} onRetry={() => content.refetch()} />}
           {/* 운알이 알림은 풀이를 다 읽은 여기서 (아래 공유·배너까지 내려가지 않아도) */}
@@ -114,6 +115,16 @@ export default function SpouseScreen() {
             <>
               <SubHead title="이어서 보기" />
               <View style={s.recommendations}>
+                <PromoSlot
+                  screen="spouse_report"
+                  profileId={profileId}
+                  cta="내 연애·결혼 운세 보기 →"
+                  promo={{
+                    ...recommendations['theme-love'],
+                    desc: '내 연애 패턴부터 인연이 강한 달과 결혼 흐름까지',
+                    go: () => router.push({ pathname: '/premium/theme/[kind]', params: { kind: 'love', profileId } }),
+                  }}
+                />
                 <TrackedPromoCard
                   screen="spouse_report"
                   item={recommendations.consult.track}
@@ -125,16 +136,6 @@ export default function SpouseScreen() {
                   desc="인연을 기다릴까, 먼저 다가갈까?"
                   cta="운알이에게 물어보기 →"
                   onPress={recommendations.consult.go}
-                />
-                <PromoSlot
-                  screen="spouse_report"
-                  profileId={profileId}
-                  cta={`${recommendations['theme-love'].verb} →`}
-                  promo={{
-                    ...recommendations['theme-love'],
-                    desc: '내 연애 스타일과 관계에서 반복되는 패턴',
-                    go: () => router.push({ pathname: '/premium/theme/[kind]', params: { kind: 'love', profileId } }),
-                  }}
                 />
                 <PromoSlot
                   screen="spouse_report"
