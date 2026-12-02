@@ -54,6 +54,16 @@ Docs: https://docs.expo.dev/eas/index.md
    - `production` 채널로는 OTA를 보낸 적이 없다(스토어 심사·출시 빌드). 사용자가 명시적으로 말할 때만 같은 명령에 `--channel production --environment production` 과 운영 주소(`https://api.woonpick.com`, `https://woonpick.com`)로 보낸다.
    - 네이티브 모듈·app.json 플러그인이 바뀌면 OTA로는 닿지 않는다 → `store-test` 프로필로 새 빌드 후 제출.
 
+### iOS 스토어 빌드 (ios-production 채널)
+
+- App Store용 iOS 앱은 4.3(b) 대응으로 기능 구성이 다르다. `ios-build/*` 브랜치에서 `ios-production` 프로필로 빌드·제출한다.
+  ```bash
+  npx eas-cli build -p ios --profile ios-production
+  npx eas-cli submit -p ios --profile ios-production --id <빌드ID>
+  ```
+- 이 빌드는 `ios-production` 채널만 본다. dev 코드로 `production` 채널에 보낸 OTA는 닿지 않는다 (2026-12 심사 중 dev OTA가 심사 빌드에 들어가 Guideline 5.6으로 거절됨).
+- iOS 앱 OTA는 반드시 `ios-build/*` 브랜치에서 `--channel ios-production`으로, 심사받은 기능 범위 안의 수정만 보낸다. **심사 중에는 보내지 않는다.**
+
 ## 피그마 디자인 반영
 
 피그마 링크를 주며 화면을 맞춰 달라고 하면 `/figma-apply` 스킬(`.claude/skills/figma-apply/SKILL.md`)의 절차를 따른다.

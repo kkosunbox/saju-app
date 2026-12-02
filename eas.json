@@ -21,6 +21,10 @@
       },
       "channel": "production"
     },
+    "ios-production": {
+      "extends": "production",
+      "channel": "ios-production"
+    },
     "store-test": {
       "extends": "production",
       "environment": "preview",
@@ -45,6 +49,9 @@
         "track": "production",
         "releaseStatus": "draft"
       }
+    },
+    "ios-production": {
+      "extends": "production"
     },
     "store-test": {
       "extends": "production",
