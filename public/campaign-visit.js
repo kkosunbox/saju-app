@@ -47,6 +47,18 @@
   const channel = channelForVisit();
   if (!channel) return;
 
+  // The app reports this browser's first known channel once an account exists.
+  // A later tracked channel replaces an earlier direct visit.
+  try {
+    const firstKey = 'woonpick:acquisition-channel';
+    const first = localStorage.getItem(firstKey);
+    if (!first || (first === 'direct_unknown' && channel !== 'direct_unknown')) {
+      localStorage.setItem(firstKey, channel);
+    }
+  } catch {
+    // Without storage the visit is still counted; only the account link is lost.
+  }
+
   function recordVisit() {
     const key = 'woonpick:campaign-visit:' + channel;
     const now = Date.now();
