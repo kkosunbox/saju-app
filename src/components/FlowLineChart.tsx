@@ -24,16 +24,16 @@ const MIN_SPAN = 20; // 점수 차가 작아도 선이 납작해지지 않게 �
 
 /**
  * 기간 운세의 흐름(요일·주차·월) 꺾은선 차트.
- * 가장 높은 점은 파란 말풍선으로 점수를 띄우고 아래 이름을 알약으로 감싼다.
+ * 지금 시점(이번 요일·주차·달)의 점은 파란 말풍선으로 점수를 띄우고 아래 이름을 알약으로 감싼다.
  */
-export default function FlowLineChart({ data }: { data: { label: string; score: number }[] }) {
+export default function FlowLineChart({ data, current }: { data: { label: string; score: number }[]; current: number }) {
   const [w, setW] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width);
   const n = data.length;
   const scores = data.map(d => d.score);
   const max = Math.max(...scores);
   const min = Math.min(...scores);
-  const best = scores.indexOf(max);
+  const best = Math.min(Math.max(current, 0), n - 1);
   const span = Math.max(max - min, MIN_SPAN);
   const lo = max - span;
   const col = n ? (w - PAD_X * 2) / n : 0;

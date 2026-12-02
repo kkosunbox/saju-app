@@ -52,6 +52,14 @@ function periodKey(tab: PeriodTab, today: string) {
   return dt.toISOString().slice(0, 10);
 }
 
+/** 흐름 그래프에서 강조할 지금 칸 — 이번 요일(월요일부터) · 이번 주차(1일부터 7일씩) · 이번 달 */
+function currentIndex(tab: PeriodTab, today: string) {
+  const [y, m, d] = today.split('-').map(Number);
+  if (tab === 'yearly') return m - 1;
+  if (tab === 'monthly') return Math.floor((d - 1) / 7);
+  return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+}
+
 /** 주간 · 월간 · 연간 운세 (홈 · 콘텐츠에서 들어온다). 기간 운세라 오늘의 운세를 뽑지 않아도 보인다 */
 export default function FortuneScreen() {
   const { user, today } = useApp();
@@ -126,7 +134,7 @@ export default function FortuneScreen() {
           {period ? (
             <>
               <SectionHeader variant="figma" title={tab === 'weekly' ? '요일별 흐름' : tab === 'monthly' ? '주차별 흐름' : '월별 흐름'} />
-              <FlowLineChart key={tab} data={period.flow} />
+              <FlowLineChart key={tab} data={period.flow} current={currentIndex(tab, today)} />
             </>
           ) : null}
           {/* 운알이 알림은 흐름까지 다 읽은 여기서 (아래 추천 배너까지 내려가지 않아도) */}
