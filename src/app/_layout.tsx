@@ -166,6 +166,8 @@ function RootStack({ hold, onShown }: { hold: boolean; onShown(): void }) {
         <Stack.Screen name="g/[topic]" />
         {/* 개발용: 풀이 로딩 연출 비교 — 로컬 개발 서버에서만 열린다 (src/app/dev/loading.tsx) */}
         <Stack.Screen name="dev/loading" />
+        {/* 개발용: 유료 콘텐츠 별점 창 미리보기 (src/app/dev/feedback.tsx) */}
+        <Stack.Screen name="dev/feedback" />
         {/* 웹 소셜 로그인 콜백: 온보딩·프로필 여부와 상관없이 받는다 */}
         <Stack.Screen name="oauth/[provider]/callback" />
         <Stack.Screen name="auth/callback/[provider]" />

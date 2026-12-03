@@ -49,6 +49,8 @@ export const storage = {
   /** 유료 콘텐츠 별점 창을 마지막으로 띄운 시각 (연달아 묻지 않게) */
   getFeedbackPromptedAt: () => AsyncStorage.getItem(deviceKey('feedbackPromptedAt')).then(v => Number(v) || 0).catch(() => 0),
   markFeedbackPrompted: () => AsyncStorage.setItem(deviceKey('feedbackPromptedAt'), String(Date.now())).catch(() => {}),
+  /** 개발용 (/dev/feedback): 하루 한 번 제한을 지운다 */
+  clearFeedbackPrompted: () => AsyncStorage.removeItem(deviceKey('feedbackPromptedAt')).catch(() => {}),
   /** 이 기기에서 마지막으로 로그인한 방법 ('email' · 'kakao' …) — 로그인 화면의 '최근 로그인' 말풍선 */
   getLastLogin: () => AsyncStorage.getItem(deviceKey('lastLogin')).catch(() => null),
   setLastLogin: (method: string) => AsyncStorage.setItem(deviceKey('lastLogin'), method).catch(() => {}),

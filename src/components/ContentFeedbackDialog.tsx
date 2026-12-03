@@ -21,7 +21,7 @@ import { motion, useReducedMotion } from '../utils/motion';
 
 /** 화면이 뒤로 넘어가는 동안은 기다렸다가 띄운다 */
 const SHOW_DELAY_MS = 450;
-const STAR_COLOR = '#D9B872';
+const STAR_COLOR = '#FFC233';
 const RATING_LABEL = ['', '별로예요', '아쉬워요', '보통이에요', '좋아요', '최고예요'];
 
 export default function ContentFeedbackHost() {
@@ -48,7 +48,12 @@ export default function ContentFeedbackHost() {
   return <ContentFeedbackDialog key={request.entitlementId} request={request} onClose={() => setRequest(null)} />;
 }
 
-function ContentFeedbackDialog({ request, onClose }: { request: FeedbackRequest; onClose(): void }) {
+/** 미리보기(/dev/feedback)에서 보내거나 넘어간 답. 그때는 서버를 부르지 않는다 */
+export type FeedbackPreviewAnswer = { rating: number; comment: string } | 'skipped';
+
+export function ContentFeedbackDialog({ request, onClose, preview }: {
+  request: FeedbackRequest; onClose(): void; preview?(answer: FeedbackPreviewAnswer): void;
+}) {
   const { toast } = usePremium();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -66,14 +71,16 @@ function ContentFeedbackDialog({ request, onClose }: { request: FeedbackRequest;
 
   const skip = () => {
     if (sending) return;
-    feedbackApi.skip(request.entitlementId).catch(() => {});
+    if (preview) preview('skipped');
+    else feedbackApi.skip(request.entitlementId).catch(() => {});
     onClose();
   };
   const submit = async () => {
     if (!rating || sending) return;
     setSending(true);
     try {
-      await feedbackApi.submit(request.entitlementId, rating, comment);
+      if (preview) preview({ rating, comment: comment.trim() });
+      else await feedbackApi.submit(request.entitlementId, rating, comment);
       onClose();
       toast('소중한 의견 고마워요');
     } catch {
@@ -95,7 +102,6 @@ function ContentFeedbackDialog({ request, onClose }: { request: FeedbackRequest;
               <Text style={[txt.h2, s.center, s.title]} accessibilityRole="header">
                 {titleOfKey(request.contentKey)}{'\n'}어떠셨어요?
               </Text>
-              <Text style={[txt.small, s.center, s.sub]}>짧은 한 줄도 귀 기울여 듣고{'\n'}더 좋은 풀이로 보답할게요</Text>
               <View style={s.stars} accessibilityRole="radiogroup" accessibilityLabel="별점">
                 {[1, 2, 3, 4, 5].map(n => (
                   <Pressable key={n} onPress={() => setRating(n)} hitSlop={4} style={s.star}
@@ -107,10 +113,14 @@ function ContentFeedbackDialog({ request, onClose }: { request: FeedbackRequest;
               <Text style={[txt.caption, s.center, s.ratingLabel, rating ? s.ratingChosen : null]}>
                 {rating ? RATING_LABEL[rating] : '별을 눌러 골라 주세요'}
               </Text>
+              <Text style={[txt.small, s.label]}>
+                한 줄 남기기 <Text style={s.optional}>(선택)</Text>
+              </Text>
+              <Text style={[txt.caption, s.hint]}>짧은 한 줄도 귀 기울여 듣고 더 좋은 풀이로 보답할게요</Text>
               <TextField
                 value={comment}
                 onChangeText={setComment}
-                placeholder={'(선택) 예) 사주가 잘 맞아요, 별로 안 맞는 것 같아요'}
+                placeholder="자유롭게 적어주세요."
                 multiline
                 maxLength={FEEDBACK_COMMENT_MAX}
                 containerStyle={s.field}
@@ -136,13 +146,15 @@ const s = StyleSheet.create({
   body: { alignItems: 'center', paddingHorizontal: 20, paddingTop: 22 },
   center: { textAlign: 'center' },
   title: { marginTop: 8 },
-  sub: { marginTop: 6 },
-  stars: { flexDirection: 'row', justifyContent: 'center', gap: 4, marginTop: 18 },
+  stars: { flexDirection: 'row', justifyContent: 'center', gap: 4, marginTop: 14 },
   star: { paddingHorizontal: 2 },
   starText: { fontSize: 38, lineHeight: 44 },
   ratingLabel: { marginTop: 4, minHeight: 18 },
   ratingChosen: { color: colors.ink, fontWeight: '600' },
-  field: { alignSelf: 'stretch', marginTop: 14 },
+  label: { alignSelf: 'stretch', marginTop: 16, color: colors.ink, fontWeight: '600' },
+  optional: { color: colors.inkMute, fontWeight: '400' },
+  hint: { alignSelf: 'stretch', marginTop: 2 },
+  field: { alignSelf: 'stretch', marginTop: 8 },
   input: { height: 80, fontSize: 14 },
   actions: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 8 },
 });
