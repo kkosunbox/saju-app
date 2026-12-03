@@ -20,6 +20,7 @@ import GuideScreen from '@/screens/GuideScreen';
 import { FortuneSignupProvider } from '@/screens/consult/FortuneSignupDialog';
 import { LoginPromptHost } from '@/screens/auth/LoginPromptSheet';
 import WelcomeBonusSheet from '@/components/WelcomeBonusSheet';
+import ContentFeedbackHost from '@/components/ContentFeedbackDialog';
 import { guideSlugOf } from '@/content/guides';
 import { colors, isDark } from '@/theme/colors';
 import { FONT_FILES } from '@/theme/fontFiles';
@@ -200,6 +201,8 @@ export default function RootLayout() {
                 <LoginPromptHost />
                 {/* 가입 축하 알 — 가입한 화면에서 바로 알린다 */}
                 <WelcomeBonusSheet />
+                {/* 유료 풀이를 다 보고 나가면 별점을 묻는다 */}
+                <ContentFeedbackHost />
                 {Platform.OS !== 'web' ? <LaunchSplash ready={shown} settled={fontsLoaded || !!fontError} onIntroDone={() => setIntroDone(true)} /> : null}
               </StoreBillingProvider>
             </PremiumProvider>

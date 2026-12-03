@@ -13,6 +13,7 @@ import { PurposeKey, SajuFull, SajuProfile } from '../../types/premium';
 import { ReadingView } from '../../types/reading';
 import { toSajuFull } from '../premium/helpers';
 import { markViewing } from '../readingPresence';
+import { useFeedbackOnLeave } from '../contentFeedback';
 import { readingsKey } from './premiumReadings';
 import { ContentPerson } from './profileApi';
 import { pointsKeys } from './pointsApi';
@@ -199,6 +200,8 @@ export function useReading<P>(content: { key: string; target?: ContentTarget; da
   // 이 화면을 보는 동안엔 풀이가 화면에 바로 채워지니 완성 토스트를 띄우지 않는다
   const key = content.key;
   useFocusEffect(useCallback(() => markViewing(key), [key]));
+  // 다 나온 풀이를 읽고 나가면 별점을 묻는다 (공유 링크로 보는 사람은 열람권이 없어 묻지 않는다)
+  useFeedbackOnLeave(key, entitlementId, latest?.status === 'done');
   const finished = writing && !!poll.data && poll.data.status !== 'writing';
   useEffect(() => {
     // keep the content cache in step so leaving and coming back shows the finished reading

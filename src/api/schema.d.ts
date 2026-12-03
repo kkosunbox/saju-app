@@ -41,6 +41,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/user/acquisition-channel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 현재 계정의 웹 유입경로 기록
+         * @description 처음 받은 값만 남고 이후 요청은 무시된다.
+         */
+        put: operations["AuthController_recordAcquisitionChannel_v1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/user/app-device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 현재 계정의 최근 접속 환경 기록 */
+        put: operations["AuthController_updateAppDevice_v1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/guest": {
         parameters: {
             query?: never;
@@ -761,6 +798,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/contents/day-stem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 일간오행 × MBTI (게스트 가능)
+         * @description MBTI를 사주로 추정한 프로필이면 결과를 보여주기만 하고 고정하지 않는다 (일간과 실제 MBTI를 엮는 콘텐츠라 실제 MBTI를 받은 뒤에 뽑는다)
+         */
+        get: operations["FreeContentController_dayStem_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/contents/celebrity-match": {
         parameters: {
             query?: never;
@@ -770,7 +827,7 @@ export interface paths {
         };
         /**
          * 천생연분 스타 — 오늘의 궁합 (게스트 가능, KST 날짜 기준)
-         * @description data: { gender, pick, finalists, poolSize, stars, me }. 같은 프로필·같은 성별 조건·같은 날이면 처음 뽑힌 스타가 그대로 나오고 날이 바뀌면 새로 뽑는다. finalists는 오늘 가장 잘 맞는 세 명(뽑힌 스타 포함), stars는 고르기 목록(남녀 모두, 이름순, 점수 없음)
+         * @description data: { gender, pick, finalists, poolSize, stars, me }. 같은 프로필·같은 성별 조건·같은 날이면 처음 뽑힌 스타가 그대로 나오고 날이 바뀌면 새로 뽑는다. finalists는 오늘 가장 잘 맞는 세 명(뽑힌 스타 포함), stars는 고르기 목록(gender 조건의 스타만 — 기본은 프로필 성별의 반대, 이름순, 점수 없음)
          */
         get: operations["FreeContentController_celebrityMatch_v1"];
         put?: never;
@@ -924,6 +981,43 @@ export interface paths {
          * @description 앱이 화면을 열 때(action 없이)나 기록할 행동을 했을 때(action) 부릅니다. 게스트는 게스트가 된 뒤 24시간, 회원은 가입(게스트 승격 포함)한 뒤 24시간 동안만 저장하고(계정당 최대 500건), 그 밖에는 저장하지 않고 tracking: false 를 돌려줍니다. tracking 이 false 면 앱은 이번 실행 동안 그 계정으로는 더 보내지 않습니다. 입력한 글 같은 내용은 받지 않습니다.
          */
         post: operations["ScreenViewController_create_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/campaign-visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 웹 유입 기록 (로그인 없이) */
+        post: operations["CampaignVisitController_record_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/access-visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 이전 버전의 익명 접속 요청 처리
+         * @deprecated
+         */
+        post: operations["AccessVisitController_acknowledgeLegacyVisit_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1163,7 +1257,7 @@ export interface paths {
         };
         /**
          * 내 지갑
-         * @description 회원만. 처음 부르면 지갑을 만들고 가입 축하 100P를 줍니다(계정당 1회). 만료된 포인트는 이때 정리됩니다.
+         * @description 회원만. 처음 부르면 지갑을 만들고 가입 축하 50P를 줍니다(계정당 1회). 만료된 포인트는 이때 정리됩니다.
          */
         get: operations["PointsController_getWallet_v1"];
         put?: never;
@@ -2336,6 +2430,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/content-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 유료 콘텐츠 피드백을 이미 받았는지
+         * @description 열람권마다 한 번만 묻습니다. 별점을 남겼거나 넘어갔으면 asked=true
+         */
+        get: operations["ContentFeedbackController_asked_v1"];
+        put?: never;
+        /**
+         * 유료 콘텐츠 피드백 남기기
+         * @description 다 본 유료 콘텐츠에 별점(필수)과 한 줄(선택)을 남기거나, 넘어갔다고 기록합니다. 이미 별점을 남긴 열람권은 바꾸지 않고, 넘어간 뒤 별점을 남기면 별점으로 바꿉니다.
+         */
+        post: operations["ContentFeedbackController_save_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2375,6 +2493,19 @@ export interface components {
              * @description 수정 일시
              */
             updatedAt: string;
+        };
+        RecordAcquisitionChannelRequest: {
+            /** @enum {string} */
+            channel: "instagram_profile" | "youtube_profile" | "instagram_ads" | "google_search" | "naver_search" | "other_search" | "google_ads" | "other_referral" | "direct_unknown";
+        };
+        UpdateAppDeviceRequest: {
+            /** @enum {string} */
+            platform: "ios" | "android" | "web" | "pwa";
+            modelName?: string;
+            osName?: string;
+            osVersion?: string;
+            appVersion?: string;
+            browser?: string;
         };
         LoginResponse: {
             /** @description expires in 1h */
@@ -3136,7 +3267,7 @@ export interface components {
             /** @description 내 프로필 id (없으면 대표 프로필) */
             profileId?: number;
             /** @enum {string} */
-            content: "mbti-match" | "character" | "past-life" | "talisman" | "celebrity-match";
+            content: "mbti-match" | "character" | "past-life" | "talisman" | "celebrity-match" | "day-stem" | "tarot";
         };
         FreeContentDto: {
             data: Record<string, never>;
@@ -3274,6 +3405,12 @@ export interface components {
             action?: string;
             /** @enum {string} */
             platform?: "ios" | "android" | "web";
+        };
+        RecordCampaignVisit: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            channel: "instagram_profile" | "youtube_profile" | "instagram_ads" | "google_search" | "naver_search" | "other_search" | "google_ads" | "other_referral" | "direct_unknown";
         };
         ProfileRequestDto: {
             id: number;
@@ -3485,7 +3622,7 @@ export interface components {
             shareRewardsLeft: number;
             /** @description 이번 호출로 준 가입 축하 포인트 (지갑을 처음 만든 호출만, 그 밖엔 0) */
             signupBonus: number;
-            /** @description 아직 알을 충전한 적이 없어 다음 충전이 1+1 (보너스 = 상품 알만큼) */
+            /** @description 첫 충전 1+1을 아직 안 받아 다음 300알 이상 상품(웹 2,700원) 충전이 1+1 (보너스 = 상품 알만큼). 900원 상품은 1+1이 없고 받아 둔 1+1도 쓰지 않음 */
             firstChargeEligible: boolean;
         };
         ShareRewardDto: {
@@ -3689,12 +3826,16 @@ export interface components {
         SubscriptionBenefitsDto: {
             /** @description 지금 혜택을 받는 중 (active · 해지 예약 기간 안). 결제 실패 재시도(grace) 중에는 false */
             active: boolean;
-            /** @description 운알톡 결제 회차당 무료 횟수 */
+            /** @description 개편 전 운알톡: 결제 회차당 무료 상담 횟수 */
             consultTotal: number;
-            /** @description 이번 회차에 쓴 운알톡 횟수 */
+            /** @description 개편 전 운알톡: 이번 회차에 쓴 상담 횟수 */
             consultUsed: number;
-            /** @description 이번 회차 남은 운알톡 횟수 */
+            /** @description 개편 전 운알톡: 이번 회차 남은 상담 횟수 */
             consultLeft: number;
+            /** @description 이번 회차에 포인트 없이 메시지를 보낸 운알톡 대화 수 */
+            chatsUsed: number;
+            /** @description 구독자가 하루에 포인트 없이 보낼 수 있는 운알톡 메시지 수 */
+            chatMessagesPerDay: number;
             /**
              * @description 무료로 열 수 있는 이번 달 월별 상세운세 키 (KST)
              * @example monthly:2026-11
@@ -3961,7 +4102,7 @@ export interface components {
             charged: number;
             /** @description 이번 요청에서 구독 운알톡 횟수 1회를 써서 열었음 (포인트 안 씀) */
             viaSubscription: boolean;
-            /** @description 운알톡 대화만: 시작한 화면 { type: daily_fortune · content, title }. 운알톡에서 바로 시작했으면 null */
+            /** @description 운알톡 대화만: 시작한 화면 { type: daily_fortune · period_fortune · content · tarot, title, key(content의 콘텐츠 키, 예: life · theme:love / tarot은 주제:카드번호, 예: love:3r / period_fortune은 기간, 예: weekly) }. 운알톡에서 바로 시작했으면 null */
             source: Record<string, never> | null;
             /** @description 운알톡 대화만: 이 대화에 남은 무료 메시지 수 (0이면 다음 메시지부터 알 · 구독은 status.chat.unlimited) */
             freeTurnsLeft: number;
@@ -3976,17 +4117,19 @@ export interface components {
         };
         ChatSourceRequest: {
             /**
-             * @description daily_fortune: 오늘의 운세 화면 (ref = 운세 id) · content: 다른 콘텐츠 화면 (ref = 콘텐츠 키, 예: theme:love · life · character)
+             * @description daily_fortune: 오늘의 운세 화면 (ref = 운세 id) · period_fortune: 주간·월간·연간 운세 화면 (ref = 기간:KST 날짜, 예: weekly:2026-11-25 · monthly:2026-11-25 · yearly:2026-11-25. 어제~내일만) · content: 다른 콘텐츠 화면 (ref = 콘텐츠 키, 예: theme:love · life · character. 열람권을 알면 life@123처럼 붙이면 그 프로필의 풀이를 읽음. MBTI × 일간은 day-stem@프로필 id) · tarot: 오늘의 타로 (ref = 주제:카드번호, 역방향은 뒤에 r. 예: love:3 · love:3r. 화면의 풀이는 detail)
              * @enum {string}
              */
-            type: "daily_fortune" | "content";
+            type: "daily_fortune" | "period_fortune" | "content" | "tarot";
             /**
-             * @description 운세 id 또는 콘텐츠 키
+             * @description 운세 id · 기간:날짜 · 콘텐츠 키 (콘텐츠키@열람권id)
              * @example 1234
              */
             ref: string;
             /** @description 화면 이름 (content일 때, 예: 연애운 리포트). 40자까지 */
             title?: string;
+            /** @description tarot일 때 화면에 보이는 카드 풀이 (카드 상징 · 조언 · 풀이를 빈 줄로 나눠서). 1500자까지 */
+            detail?: string;
         };
         StartChatRequest: {
             /**
@@ -4167,6 +4310,32 @@ export interface components {
             /** @description 이벤트·혜택 (광고성 정보) 알림 수신 동의 */
             agreed: boolean;
         };
+        ContentFeedbackAskedResponse: {
+            /** @description 이 열람권에 대해 이미 답했는지 (별점을 남겼거나 넘어갔거나) */
+            asked: boolean;
+        };
+        SaveContentFeedbackResponse: {
+            /**
+             * @description 저장된 상태
+             * @enum {string}
+             */
+            status: "submitted" | "skipped";
+        };
+        SaveContentFeedbackRequest: {
+            /** @description 본 열람권 id */
+            entitlementId: number;
+            /**
+             * @description submitted: 별점을 남김 · skipped: 안 하고 넘어감
+             * @enum {string}
+             */
+            status: "submitted" | "skipped";
+            /** @description 별점 (submitted면 필수) */
+            rating?: number;
+            /** @description 직접 남긴 한 줄 (선택) */
+            comment?: string;
+            /** @enum {string} */
+            platform?: "ios" | "android" | "web";
+        };
     };
     responses: never;
     parameters: never;
@@ -4231,6 +4400,48 @@ export interface operations {
                         traceId?: string;
                     };
                 };
+            };
+        };
+    };
+    AuthController_recordAcquisitionChannel_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordAcquisitionChannelRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_updateAppDevice_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAppDeviceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -6220,6 +6431,68 @@ export interface operations {
             };
         };
     };
+    FreeContentController_dayStem_v1: {
+        parameters: {
+            query?: {
+                /** @description 내 프로필 id (없으면 대표 프로필) */
+                profileId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example true */
+                        result?: boolean;
+                        data?: components["schemas"]["FreeContentDto"];
+                    };
+                };
+            };
+            /** @description Possible error codes: UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example UNAUTHORIZED */
+                        code?: string;
+                        /** @example UNAUTHORIZED */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+            /** @description Possible error codes: CONTENT_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example CONTENT_NOT_FOUND */
+                        code?: string;
+                        /** @example CONTENT_NOT_FOUND */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+        };
+    };
     FreeContentController_celebrityMatch_v1: {
         parameters: {
             query?: {
@@ -6876,6 +7149,44 @@ export interface operations {
                         traceId?: string;
                     };
                 };
+            };
+        };
+    };
+    CampaignVisitController_record_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordCampaignVisit"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccessVisitController_acknowledgeLegacyVisit_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -13026,6 +13337,167 @@ export interface operations {
                         /** @example UNAUTHORIZED */
                         code?: string;
                         /** @example UNAUTHORIZED */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+        };
+    };
+    ContentFeedbackController_asked_v1: {
+        parameters: {
+            query: {
+                /** @description 보고 있는 열람권 id */
+                entitlementId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example true */
+                        result?: boolean;
+                        data?: components["schemas"]["ContentFeedbackAskedResponse"];
+                    };
+                };
+            };
+            /** @description Possible error codes: UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example UNAUTHORIZED */
+                        code?: string;
+                        /** @example UNAUTHORIZED */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+            /** @description Possible error codes: MEMBER_ONLY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example MEMBER_ONLY */
+                        code?: string;
+                        /** @example MEMBER_ONLY */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+        };
+    };
+    ContentFeedbackController_save_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveContentFeedbackRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example true */
+                        result?: boolean;
+                        data?: components["schemas"]["SaveContentFeedbackResponse"];
+                    };
+                };
+            };
+            /** @description Possible error codes: BAD_REQUEST */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example BAD_REQUEST */
+                        code?: string;
+                        /** @example BAD_REQUEST */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+            /** @description Possible error codes: UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example UNAUTHORIZED */
+                        code?: string;
+                        /** @example UNAUTHORIZED */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+            /** @description Possible error codes: MEMBER_ONLY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example MEMBER_ONLY */
+                        code?: string;
+                        /** @example MEMBER_ONLY */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+            /** @description Possible error codes: CONTENT_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example CONTENT_NOT_FOUND */
+                        code?: string;
+                        /** @example CONTENT_NOT_FOUND */
                         message?: string;
                         /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
                         traceId?: string;

@@ -46,6 +46,9 @@ export const storage = {
   saveNotificationPrompt: (r: NotificationPromptRecord) => AsyncStorage.setItem(deviceKey('notificationPrompt'), JSON.stringify(r)).catch(() => {}),
   hasSeenFortuneSignup: () => AsyncStorage.getItem(deviceKey('fortuneSignupShown')).then(v => v === '1').catch(() => false),
   markFortuneSignupSeen: () => AsyncStorage.setItem(deviceKey('fortuneSignupShown'), '1').catch(() => {}),
+  /** 유료 콘텐츠 별점 창을 마지막으로 띄운 시각 (연달아 묻지 않게) */
+  getFeedbackPromptedAt: () => AsyncStorage.getItem(deviceKey('feedbackPromptedAt')).then(v => Number(v) || 0).catch(() => 0),
+  markFeedbackPrompted: () => AsyncStorage.setItem(deviceKey('feedbackPromptedAt'), String(Date.now())).catch(() => {}),
   /** 이 기기에서 마지막으로 로그인한 방법 ('email' · 'kakao' …) — 로그인 화면의 '최근 로그인' 말풍선 */
   getLastLogin: () => AsyncStorage.getItem(deviceKey('lastLogin')).catch(() => null),
   setLastLogin: (method: string) => AsyncStorage.setItem(deviceKey('lastLogin'), method).catch(() => {}),
