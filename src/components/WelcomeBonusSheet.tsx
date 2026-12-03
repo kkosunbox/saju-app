@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { usePathname } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import BottomSheet from './BottomSheet';
 import Mascot from './Mascot';
@@ -9,14 +10,18 @@ import { fmtP } from '../services/premium/catalog';
 import { colors } from '../theme/colors';
 import { radius, txt } from '../theme/typography';
 
+/** 가입·로그인·프로필 입력 중인 화면. 여기서는 알림을 띄우지 않고, 가입을 마치고 나간 화면에서 띄운다. */
+const SIGNUP_FLOW = /^\/(login|signup|signup-terms|auth|oauth|onboarding|profile-setup|profile-edit|profiles\/new)(\/|$)/;
+
 /**
- * 가입하면 그 화면에서 바로 가입 축하 알을 받았다고 한 번 알려 준다 (앱 맨 위에 하나만 둔다).
- * 열기 시트나 화면이 미뤄 달라고 한 동안(useHoldWelcomeBonus)은 기다렸다가 띄운다.
+ * 가입을 마치고 돌아간 화면에서 가입 축하 알을 받았다고 한 번 알려 준다 (앱 맨 위에 하나만 둔다).
+ * 가입·프로필 입력 화면에 있는 동안, 그리고 열기 시트나 화면이 미뤄 달라고 한 동안(useHoldWelcomeBonus)은 기다렸다가 띄운다.
  */
 export default function WelcomeBonusSheet() {
   const { welcomeBonus, welcomeBonusHeld, points, dismissWelcomeBonus } = usePremium();
+  const inSignupFlow = SIGNUP_FLOW.test(usePathname());
   return (
-    <BottomSheet visible={welcomeBonus > 0 && !welcomeBonusHeld} onClose={dismissWelcomeBonus}>
+    <BottomSheet visible={welcomeBonus > 0 && !welcomeBonusHeld && !inSignupFlow} onClose={dismissWelcomeBonus}>
       <View style={s.body}>
         <Mascot name="coin" size={96} />
         <Text style={[txt.caption, s.center, { marginTop: 8 }]}>가입 선물</Text>
