@@ -4,7 +4,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { useReducedMotion } from '../../utils/motion';
-import Screen from '../../components/Screen';
+import { router } from 'expo-router';
+import Screen, { TalkEnd } from '../../components/Screen';
+import { dayStemChatSource } from '../../services/server/consultApi';
+import { SpouseBigCard } from '../../components/BigCard';
+import { usePromoTrack } from '../../components/PromoSlot';
 import OptionChip from '../../components/OptionChip';
 import MbtiQuiz from '../../components/MbtiQuiz';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -75,7 +79,7 @@ export default function DayStemScreen() {
   const tone = toneOf(d);
   const hero = <Hero d={d} nickname={u.nickname} tone={tone} />;
   return (
-    <Screen key="result" title={TITLE} back contentStyle={s.content} right={<ShareIconButton spec={spec} />}>
+    <Screen key="result" title={TITLE} back contentStyle={s.content} right={<ShareIconButton spec={spec} />} talk={dayStemChatSource(TITLE, scope?.profileId)}>
       {/* 말풍선은 칩 아래 내용 위에 떠 있어서 자리를 차지하지 않는다 */}
       <View style={{ zIndex: 10, marginBottom: 12 }}>
         <ProfileSwitch />
@@ -109,10 +113,20 @@ export default function DayStemScreen() {
           <Scene key={title} n={i + 1} title={title} body={body} color={tone.accent} last={i === 2} />
         ))}
       </View>
+      {/* 운알이 알림은 풀이를 다 읽은 여기서 (아래 공유·배너까지 내려가지 않아도) */}
+      <TalkEnd />
 
       <ShareActions spec={spec} title="그 사람은 무슨 조합일까?" sub="내 조합을 보내고, 상대의 MBTI × 일간도 받아 보세요" pose="question" outlined marginTop={16} />
+
+      <SpouseBanner />
     </Screen>
   );
+}
+
+/** 홈과 같은 미래 배우자 카드 (노출·클릭 기록) */
+function SpouseBanner() {
+  const onPress = usePromoTrack('day_stem', 'spouse', () => router.push('/spouse'));
+  return <SpouseBigCard onPress={onPress} style={{ marginTop: 24 }} />;
 }
 
 /** MBTI 고르기 — 모르면 4문항으로 찾는다 */
