@@ -71,8 +71,12 @@ interface PremiumState {
   toast(msg: string, onPress?: () => void): void;
   goWallet?: () => void;
   setGoWallet(fn: () => void): void;
-  /** 아직 알려 주지 않은 가입 축하 알 (0이면 없음). 메인 화면이 한 번 보여 주고 지운다 */
+  /** 아직 알려 주지 않은 가입 축하 알 (0이면 없음). 가입한 그 화면에서 한 번 보여 주고 지운다 */
   welcomeBonus: number;
+  /** 다른 시트(열기 · 초대 안내)가 떠 있어 가입 축하 알림을 미뤄 둘 때 */
+  welcomeBonusHeld: boolean;
+  /** +1이면 가입 축하 알림을 미루고, -1이면 푼다 (useHoldWelcomeBonus) */
+  holdWelcomeBonus(delta: 1 | -1): void;
   dismissWelcomeBonus(): void;
 }
 
@@ -138,6 +142,8 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, [welcomeKey]);
   const welcomeBonus = welcomeKey && dismissedKey !== welcomeKey && stored.key === welcomeKey ? stored.value : 0;
+  const [welcomeHolds, setWelcomeHolds] = useState(0);
+  const holdWelcomeBonus = useCallback((delta: 1 | -1) => setWelcomeHolds(n => Math.max(0, n + delta)), []);
   useEffect(() => {
     if (!missionKey) return;
     AsyncStorage.getItem(missionKey)
@@ -318,6 +324,8 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
     goWallet: () => goWalletRef.current?.(),
     setGoWallet: fn => { goWalletRef.current = fn; },
     welcomeBonus,
+    welcomeBonusHeld: !!sheet || welcomeHolds > 0,
+    holdWelcomeBonus,
     dismissWelcomeBonus: () => {
       setDismissedKey(welcomeKey);
       if (welcomeKey) AsyncStorage.removeItem(welcomeKey).catch(() => {});

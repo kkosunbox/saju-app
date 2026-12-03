@@ -27,7 +27,7 @@ import { formatKoreanDate } from '../utils/date';
 import { mixColor, useWebTopBar, webSafeTop } from '../utils/webThemeColor';
 import { TopBarProbe, useTopBarInsets } from '../utils/topBarRegion';
 import { COPY } from '../content/copy';
-import WelcomeBonusSheet from '../components/WelcomeBonusSheet';
+import { useHoldWelcomeBonus } from '../components/WelcomeBonusSheet';
 import { usePendingInviteSheet } from '../components/PendingInviteSheet';
 import HomeNotices from './consult/HomeNotices';
 import { DAY_STEM_TITLE } from '../content/dayStem';
@@ -68,6 +68,7 @@ export default function HomeScreen() {
   const nav = useNavigation<Nav>();
   const { user, fortuneUser, today, fortuneLoading, refreshFortune } = useApp();
   const invite = usePendingInviteSheet();
+  useHoldWelcomeBonus(invite.visible);
   const draw = useFortuneDraw();
   const promos = promosOf(nav, today);
   const goSpouse = usePromoTrack('home', 'spouse', promos.spouse.go);
@@ -286,7 +287,6 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
       {invite.sheet}
-      <WelcomeBonusSheet hidden={invite.visible} />
     </View>
   );
 }

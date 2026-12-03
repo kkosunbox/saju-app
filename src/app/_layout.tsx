@@ -19,6 +19,7 @@ import LandingScreen from '@/screens/LandingScreen';
 import GuideScreen from '@/screens/GuideScreen';
 import { FortuneSignupProvider } from '@/screens/consult/FortuneSignupDialog';
 import { LoginPromptHost } from '@/screens/auth/LoginPromptSheet';
+import WelcomeBonusSheet from '@/components/WelcomeBonusSheet';
 import { guideSlugOf } from '@/content/guides';
 import { colors, isDark } from '@/theme/colors';
 import { FONT_FILES } from '@/theme/fontFiles';
@@ -197,6 +198,8 @@ export default function RootLayout() {
                 </FortuneSignupProvider>
                 {/* 게스트가 막힌 순간 로그인 화면 대신 먼저 띄우는 가입 안내 */}
                 <LoginPromptHost />
+                {/* 가입 축하 알 — 가입한 화면에서 바로 알린다 */}
+                <WelcomeBonusSheet />
                 {Platform.OS !== 'web' ? <LaunchSplash ready={shown} settled={fontsLoaded || !!fontError} onIntroDone={() => setIntroDone(true)} /> : null}
               </StoreBillingProvider>
             </PremiumProvider>

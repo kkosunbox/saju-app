@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import BottomSheet from './BottomSheet';
 import Mascot from './Mascot';
@@ -9,11 +9,14 @@ import { fmtP } from '../services/premium/catalog';
 import { colors } from '../theme/colors';
 import { radius, txt } from '../theme/typography';
 
-/** 가입하고 처음 메인에 오면 가입 축하 알을 받았다고 한 번 알려 준다. hidden: 다른 시트가 떠 있는 동안 미룬다 */
-export default function WelcomeBonusSheet({ hidden }: { hidden?: boolean }) {
-  const { welcomeBonus, points, dismissWelcomeBonus } = usePremium();
+/**
+ * 가입하면 그 화면에서 바로 가입 축하 알을 받았다고 한 번 알려 준다 (앱 맨 위에 하나만 둔다).
+ * 열기 시트나 화면이 미뤄 달라고 한 동안(useHoldWelcomeBonus)은 기다렸다가 띄운다.
+ */
+export default function WelcomeBonusSheet() {
+  const { welcomeBonus, welcomeBonusHeld, points, dismissWelcomeBonus } = usePremium();
   return (
-    <BottomSheet visible={welcomeBonus > 0 && !hidden} onClose={dismissWelcomeBonus}>
+    <BottomSheet visible={welcomeBonus > 0 && !welcomeBonusHeld} onClose={dismissWelcomeBonus}>
       <View style={s.body}>
         <Mascot name="coin" size={96} />
         <Text style={[txt.caption, s.center, { marginTop: 8 }]}>가입 선물</Text>
@@ -27,6 +30,16 @@ export default function WelcomeBonusSheet({ hidden }: { hidden?: boolean }) {
       <PrimaryButton label="고마워요" onPress={dismissWelcomeBonus} />
     </BottomSheet>
   );
+}
+
+/** active인 동안 가입 축하 알림을 미룬다 (화면의 다른 시트와 겹치지 않게) */
+export function useHoldWelcomeBonus(active: boolean) {
+  const { holdWelcomeBonus } = usePremium();
+  useEffect(() => {
+    if (!active) return;
+    holdWelcomeBonus(1);
+    return () => holdWelcomeBonus(-1);
+  }, [active, holdWelcomeBonus]);
 }
 
 const s = StyleSheet.create({
