@@ -4311,7 +4311,7 @@ export interface components {
             agreed: boolean;
         };
         ContentFeedbackAskedResponse: {
-            /** @description 이 열람권에 대해 이미 답했는지 (별점을 남겼거나 넘어갔거나) */
+            /** @description 이 열람권에 대해 이미 물어봤는지 (창을 띄웠거나 별점을 남겼거나 넘어갔거나) */
             asked: boolean;
         };
         SaveContentFeedbackResponse: {
@@ -4319,16 +4319,16 @@ export interface components {
              * @description 저장된 상태
              * @enum {string}
              */
-            status: "submitted" | "skipped";
+            status: "shown" | "submitted" | "skipped";
         };
         SaveContentFeedbackRequest: {
             /** @description 본 열람권 id */
             entitlementId: number;
             /**
-             * @description submitted: 별점을 남김 · skipped: 안 하고 넘어감
+             * @description shown: 창을 띄움 (답하기 전에 먼저 보냄) · submitted: 별점을 남김 · skipped: 안 하고 넘어감
              * @enum {string}
              */
-            status: "submitted" | "skipped";
+            status: "shown" | "submitted" | "skipped";
             /** @description 별점 (submitted면 필수) */
             rating?: number;
             /** @description 직접 남긴 한 줄 (선택) */

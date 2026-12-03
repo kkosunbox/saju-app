@@ -1,6 +1,6 @@
 /**
  * 유료 풀이를 다 보고 나가면 뜨는 별점 창 (앱 맨 위에 하나만 둔다).
- * 별점만 골라도 보낼 수 있고, 한 줄은 선택. "다음에 할게요"로 넘어가도 넘어갔다고 서버에 남긴다.
+ * 별점만 골라도 보낼 수 있고, 한 줄은 선택. 띄울 때 띄웠다고 먼저 남기고, "다음에 할게요"로 넘어가면 넘어갔다고 남긴다.
  * 열람권마다 한 번만 묻고(서버가 기억), 한 번 물으면 하루 동안은 다른 콘텐츠를 봐도 묻지 않는다.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -37,6 +37,7 @@ export default function ContentFeedbackHost() {
       if (await feedbackApi.asked(next.entitlementId)) return;
       await new Promise(resolve => setTimeout(resolve, SHOW_DELAY_MS));
       void storage.markFeedbackPrompted();
+      feedbackApi.shown(next.entitlementId).catch(() => {});
       setRequest(next);
     } catch {
       // 묻지 못해도 그만이다
