@@ -136,7 +136,7 @@ export const safeReturnTo = (path?: string): string | undefined =>
  * 웹에서 토스 정기결제로 구독한다. 계약 키를 받기 전까지 서버는 토스 테스트 키로 결제한다.
  */
 export const SUBSCRIPTION = {
-  productId: 'premium_monthly', name: '운Pick 프리미엄', won: 9900, period: '1개월',
+  productId: 'premium_monthly', name: '운Pick 프리미엄', won: 2900, period: '1개월',
   // 서버 SUBSCRIPTION_BENEFITS 와 같은 내용. 광고는 아직 없지만 생겨도 구독자에겐 보이지 않는다
   benefits: ['운알톡 무제한', '월별 상세운세 매달 무료', '출석 체크 알 2배', '광고 없이 이용'],
 };
