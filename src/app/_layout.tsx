@@ -168,6 +168,8 @@ function RootStack({ hold, onShown }: { hold: boolean; onShown(): void }) {
         <Stack.Screen name="dev/loading" />
         {/* 개발용: 유료 콘텐츠 별점 창 미리보기 (src/app/dev/feedback.tsx) */}
         <Stack.Screen name="dev/feedback" />
+        {/* 개발용: 미래 배우자 결제 전 미리보기 비교 (src/app/dev/spouse-preview.tsx) */}
+        <Stack.Screen name="dev/spouse-preview" />
         {/* 웹 소셜 로그인 콜백: 온보딩·프로필 여부와 상관없이 받는다 */}
         <Stack.Screen name="oauth/[provider]/callback" />
         <Stack.Screen name="auth/callback/[provider]" />

@@ -16,12 +16,14 @@ import { PREVIEW_STEPS, PreviewMakingCard, PreviewReveal, usePreviewMaking } fro
 import { ReadingReveal, ReadingStepsScreen, useReadingGate } from '../../components/premium/ReadingGate';
 import { ReadingView, SpouseReading } from '../../types/reading';
 import { useApp } from '../../context/AppContext';
-import { useContentScope } from '../../context/ContentScopeContext';
+import { useContentScope, useScopedPremium } from '../../context/ContentScopeContext';
+import { PreviewTeaser, TeaserRow } from '../../components/premium/PreviewTeaser';
+import PrimaryButton from '../../components/PrimaryButton';
 import { useSharedView } from '../../context/SharedViewContext';
-import { ITEMS } from '../../services/premium/catalog';
+import { ITEMS, Item } from '../../services/premium/catalog';
 import { pText } from '../../services/premium/helpers';
 import { promosOf } from '../../services/promo/promos';
-import { SpousePreview, SpouseReport } from '../../types/premium';
+import { SpousePreview, SpouseReport, SpouseWhy } from '../../types/premium';
 import { usePremiumContent, usePremiumPreview, useReading } from '../../services/server/premiumApi';
 import { contentChatSource } from '../../services/server/consultApi';
 import { ELEMENT_INFO } from '../../data/sajuData';
@@ -42,6 +44,7 @@ export default function SpouseScreen() {
   const nav = useNavigation();
   const profileId = useContentScope()?.profileId ?? undefined;
   const shared = useSharedView();
+  const { openUnlock } = useScopedPremium();
   const content = usePremiumContent<SpouseReport>({ kind: 'spouse' });
   const { reading, retry } = useReading<SpouseReading>(content);
   const gate = useReadingGate(content.open ? reading : null, content);
@@ -100,13 +103,14 @@ export default function SpouseScreen() {
                 </View>
               </View>
             </View>
+            {showBlurredPortrait && portraitSource ? <PrimaryButton label="가입하고 배우자 이미지 보기" onPress={() => openUnlock(item)} style={{ marginTop: 12 }} /> : null}
             <View style={s.stats}>
               <View style={s.stat}><Text style={s.statLabel}>올해 인연 지수</Text><Text style={s.statNum}>{sum.thisYear}</Text></View>
               <View style={s.stat}><Text style={s.statLabel}>인연이 가장 강한 해</Text><Text style={s.statNum}>{sum.bestYear}</Text></View>
             </View>
           </PreviewReveal>
 
-          {!content.open ? <LockGate item={item} guestActionLabel={portraitSource ? '가입하고 배우자 이미지 보기' : '가입하고 미리보기 이어가기'} />
+          {!content.open ? <><PreviewDetail why={sum.why} item={item} /><LockGate item={item} plain guestActionLabel={portraitSource ? '가입하고 배우자 이미지 보기' : '가입하고 미리보기 이어가기'} /></>
             : R ? <ReadingReveal on={gate.appeared}><SpouseBody R={R} reading={reading} onRetry={retry} /></ReadingReveal>
             : <BodyState error={content.isError} onRetry={() => content.refetch()} />}
           {/* 운알이 알림은 풀이를 다 읽은 여기서 (아래 공유·배너까지 내려가지 않아도) */}
@@ -180,6 +184,7 @@ function SpouseBody({ R, reading, onRetry }: { R: SpouseReport; reading: Reading
           ) : pending(5)}
         </Card>
         {portrait ? <View style={{ gap: 10, marginTop: 10 }}>{portrait.traits.map((x, i) => <Card key={i}><Text style={txt.h3}>{x.title}</Text><Para>{x.text}</Para></Card>)}</View> : null}
+        {R.why ? <WhyCard why={R.why} /> : null}
 
         <SubHead title="02 · 사랑하는 방식과 경제관" />
         <Card>
@@ -298,7 +303,7 @@ const ICONS = {
   users: require('../../../assets/figma/spouse/users3d.webp'),
   heartBox: require('../../../assets/figma/spouse/love3d.webp'),
 };
-type IconName = keyof typeof ICONS;
+export type IconName = keyof typeof ICONS;
 // 흰 네모 안 그림 크기 (Figma: 별·커플 17 · 하트 20, 나머지 20)
 const INNER: Partial<Record<IconName, number>> = { star: 17, users: 17 };
 const INK = isDark ? colors.ink : '#000000';
@@ -309,7 +314,7 @@ const RED = isDark ? colors.love : '#E5363B';
 const PINK = isDark ? colors.loveBg : '#FDE5E9';
 
 /** 흰 바탕 둥근 네모 + 아이콘 (회색 카드 위) */
-function IconBox({ icon, size = 31 }: { icon: IconName; size?: number }) {
+export function IconBox({ icon, size = 31 }: { icon: IconName; size?: number }) {
   const inner = INNER[icon] ?? 20;
   return (
     <View style={[s.iconBox, { width: size, height: size }]}>
@@ -322,7 +327,7 @@ function IconBox({ icon, size = 31 }: { icon: IconName; size?: number }) {
 const CH = { h: 124, pad: 12, top: 30, bottom: 71, base: 99, year: 110, grid: [22, 59, 78] };
 
 /** 06 · 앞으로 6년 인연 지수 — 흰 칸 위 빨간 꺾은선, 가장 높은 해는 말풍선 + 분홍 알약 */
-function YearChart({ data, best }: { data: { yy: number; v: number }[]; best: number }) {
+export function YearChart({ data, best }: { data: { yy: number; v: number }[]; best: number }) {
   const [w, setW] = React.useState(295);
   const col = (w - CH.pad * 2) / data.length;
   const vs = data.map(d => d.v);
@@ -370,6 +375,54 @@ function YearChart({ data, best }: { data: { yy: number; v: number }[]; best: nu
   );
 }
 
+/** 결제 전 · 리포트에 담긴 것 (본문 섹션 제목과 같은 순서) */
+const TOC: [string, string][] = [
+  ['그 사람은 이런 사람', '성격 3가지 · 첫인상 · 왜 이런 사람인지'],
+  ['사랑하는 방식과 경제관', '사랑 표현 · 돈 · 하는 일'],
+  ['이런 신호가 보이면 그 사람이에요', '알아보는 신호 5개'],
+  ['찰떡 조건', 'MBTI 3 · 띠 · 나이 차 · 노력할 상대'],
+  ['나의 배우자 운', '배우자의 별 · 배우자 자리'],
+  ['언제 만날까요?', '6년 인연 지수 · 좋은 달 · 인연 대운'],
+  ['어디서, 어떻게 만날까요?', '만나는 길 · 장소 3곳'],
+  ['결혼 생활 미리보기', '집 안 분위기 · 다투기 쉬운 지점'],
+  ['내가 놓치기 쉬운 것', '작은 습관 3개'],
+  ['인연을 끌어오는 법', '개운법 3개'],
+];
+
+/** 결제 전 · 왜 이런 사람일까(제목만, 풀이는 흐리게) + 리포트에 담긴 것 */
+export function PreviewDetail({ why, item }: { why?: SpousePreview['why']; item?: Item }) {
+  const rows: TeaserRow[] = why ? [
+    { icon: <IconBox icon="star" />, label: '배우자의 별', title: why.chain },
+    { icon: <IconBox icon="users" />, label: `배우자 자리 · ${why.seatWord}`, title: why.seat },
+    { icon: <IconBox icon="heartBox" />, label: '나와의 균형', title: why.fit },
+  ] : [];
+  return <PreviewTeaser title="왜 이런 사람일까" caption="내 사주에서 이 사람이 그려진 이유" rows={rows} toc={TOC} item={item} />;
+}
+
+/** 01 아래 · 왜 이런 사람일까 — 배우자의 별 → 배우자 자리 → 나와의 균형 (spouse-v14부터 있는 서버 계산값) */
+function WhyCard({ why }: { why: SpouseWhy }) {
+  const rows: { icon: IconName; label: string; title: string; text: string }[] = [
+    { icon: 'star', label: '배우자의 별', title: why.chain.title, text: why.chain.text },
+    { icon: 'users', label: `배우자 자리 · ${why.seat.word}`, title: why.seat.title, text: why.seat.text },
+    { icon: 'heartBox', label: '나와의 균형', title: why.fit.title, text: why.fit.text },
+  ];
+  return (
+    <Card style={{ marginTop: 10, paddingBottom: 4 }}>
+      <Heading icon="user">왜 이런 사람일까</Heading>
+      {rows.map((r, i) => (
+        <View key={r.label} style={[s.wrow, i ? s.line : null]}>
+          <IconBox icon={r.icon} />
+          <View style={{ flex: 1 }}>
+            <Text style={txt.caption}>{r.label}</Text>
+            <Text style={[txt.h3, { marginTop: 2 }]}>{r.title}</Text>
+            <Text style={[txt.small, { marginTop: 4 }]}>{r.text}</Text>
+          </View>
+        </View>
+      ))}
+    </Card>
+  );
+}
+
 function Heading({ icon, mt = 0, children }: { icon: IconName; mt?: number; children: string }) {
   return (
     <View style={[s.heading, { marginTop: mt }]}>
@@ -380,7 +433,7 @@ function Heading({ icon, mt = 0, children }: { icon: IconName; mt?: number; chil
 }
 
 /** 흰 동그라미 안 반짝이 + 한 줄 — 알아보는 신호(하늘색 20), 놓치기 쉬운 것(빨강 22) */
-function SignRow({ care, children }: { care?: boolean; children: string }) {
+export function SignRow({ care, children }: { care?: boolean; children: string }) {
   const size = care ? 22 : 20;
   return (
     <View style={s.sign}>
@@ -427,6 +480,7 @@ const s = StyleSheet.create({
   big: { fontFamily: fonts.serif, fontSize: 18, fontWeight: '600', color: colors.purple, textAlign: 'center' },
   avoid: { marginTop: 14, padding: 12, borderRadius: radius.md, backgroundColor: colors.cream },
   lrow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13 },
+  wrow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 13 },
   line: { borderTopWidth: 1, borderTopColor: colors.line },
   // 꺾은선 흰 칸 — 카드 안 위 13 · 높이 124 · 반경 12
   chart: { height: CH.h, borderRadius: 12, backgroundColor: colors.surface, overflow: 'hidden' },

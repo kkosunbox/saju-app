@@ -11,12 +11,13 @@ import { BodyState, Bullet, ChipSelect, HeadRow, LockGate, MonthLine, Para, Tip,
 import { Logo } from '../../components/Mascot';
 import { Closing, InfoRows, Para as LuckPara, SajuHeading, SajuIconName, SubHead } from '../../components/premium/SajuParts';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
+import { PreviewTeaser, TeaserIcon } from '../../components/premium/PreviewTeaser';
 import { PREVIEW_STEPS, PreviewMakingCard, PreviewReveal, usePreviewMaking } from '../../components/premium/PreviewMaking';
 import { ReadingReveal, ReadingStepsScreen, useReadingGate } from '../../components/premium/ReadingGate';
 import { useApp } from '../../context/AppContext';
 import { useSharedArg, useSharedView } from '../../context/SharedViewContext';
 import { RootStackParamList } from '../../navigation/types';
-import { ITEMS, newYearFor } from '../../services/premium/catalog';
+import { ITEMS, Item, newYearFor } from '../../services/premium/catalog';
 import { newYearOf } from '../../services/promo/promos';
 import { useScopedPremium } from '../../context/ContentScopeContext';
 import { CATS, pText } from '../../services/premium/helpers';
@@ -74,7 +75,7 @@ export default function NewYearScreen() {
           <View style={s.chips}>{top.kws.map(k => <View key={k} style={s.chip}><Text style={s.chipText}>{k}</Text></View>)}</View>
         </View></PreviewReveal>
       ) : <BodyState error={preview.isError} />}
-      {!content.open ? <LockGate key={item.key} item={item} />
+      {!content.open ? <>{making.making ? null : <PreviewReveal gate={making}><YearTeaser y={y} hints={preview.data?.hints} item={item} /></PreviewReveal>}<LockGate key={item.key} item={item} plain /></>
         : D ? <ReadingReveal on={gate.appeared}><NewYearBody D={D} F={F ?? null} reading={reading} onRetry={retry} /></ReadingReveal>
         : <BodyState error={content.isError} onRetry={() => content.refetch()} />}
       {/* 운알이 알림은 풀이를 다 읽은 여기서 (아래 공유·배너까지 내려가지 않아도) */}
@@ -85,12 +86,57 @@ export default function NewYearScreen() {
   );
 }
 
+/** 결제 전 · 리포트에 담긴 것 (본문 섹션 제목과 같은 순서) */
+const yearToc = (y: number): [string, string][] => [
+  [`${y}년 총운`, '올해를 한 줄로 · 전체 흐름'],
+  ['올해의 사주 기운', '천간·지지 십성 · 12운성이 내게 주는 뜻'],
+  ['10년 대운 속의 올해', '지금 대운의 몇 년째인지 · 대운과 올해가 만나는 모양'],
+  ['특별한 기운', '띠 궁합 · 신살 · 합충 · 삼재'],
+  ['분야별 6대 운세', '재물 · 일 · 연애 · 건강 · 관계 · 공부, 분야마다 전략'],
+  ['올해 나를 돕는 사람', '올해 들어오는 인연 · 귀인 띠 · 잘 맞는 띠 · 맞춰 갈 띠'],
+  ['12개월 흐름', `달마다 한 줄 · ${y}년 1~12월 상세운세 포함`],
+  ['분기 전략', '1~4분기에 할 일'],
+  [`${y}년 개운법`, '행운의 색·숫자·방향 · 습관으로 만들 것'],
+  ['주의할 점', '조심할 것 · 올해를 위한 한마디'],
+];
+
+/** 결제 전 · 그해 세운에서 계산한 기운(제목만) + 목차. 제목 줄은 미리보기가 오면 채운다 (예전 서버면 목차만) */
+function YearTeaser({ y, hints, item }: { y: number; hints?: YearPreview['hints']; item: Item }) {
+  return (
+    <PreviewTeaser
+      title={`${y}년, 내게 들어오는 것`}
+      caption="내 사주와 그해 기운으로 계산한 것"
+      rows={hints ? [
+        { icon: <TeaserIcon name="puzzle" />, label: '올해 들어오는 기운 · 십성과 12운성', title: hints.energy },
+        { icon: <TeaserIcon name="saju" />, label: '특별한 기운', title: hints.special },
+        { icon: <TeaserIcon name="field-money" />, label: '가장 힘이 실리는 분야', title: hints.field },
+        { icon: <TeaserIcon name="luck-season" />, label: '12개월 흐름', title: '언제 움직이고 언제 조심할지' },
+      ] : []}
+      toc={yearToc(y)}
+      item={item}
+      tocCaption={`${yearToc(y).length}개 섹션 · 월별 상세운세 포함`}
+    />
+  );
+}
+
 interface YearDetails {
   stemTenGod: string; branchTenGod: string; stage: string;
   flags: { key: string; label: string }[]; samjae: string | null; spouseYear: boolean;
   fields: { key: FieldKey; label: string; score: number }[];
   months: { m: number; pillar: Pillar; tenGod: string }[];
+  /** 올해가 걸친 대운 (첫 대운 전이면 null) · 예전 서버는 없다 */
+  daeun?: YearDaeun | null;
+  people?: YearPeople;
 }
+interface YearDaeun {
+  ages: string; pillar: Pillar; stemGroup: string; branchGroup: string;
+  /** 대운의 몇 년째 (1이면 올해 바뀌는 해) */
+  yearOf: number;
+  previous: { ages: string; pillar: Pillar } | null; next: { ages: string; pillar: Pillar } | null;
+  meet: { key: string; label: string }[]; toneLabel: string;
+}
+type PeopleKey = 'gwiin' | 'good' | 'careful';
+type YearPeople = Record<PeopleKey, string[]>;
 type YearContent = YearData & { details: YearDetails };
 
 // Figma 운픽_16 분야 카드: 입체 아이콘(20 틀)과 분야별 막대 색
@@ -104,7 +150,12 @@ function NewYearBody({ D, F, reading, onRetry }: { D: YearContent; F: SajuFull |
   const nav = useNavigation();
   const y = D.y; const X = D.details;
   const writing = reading?.status === 'writing';
-  const { overview, fields, months } = reading?.parts ?? {};
+  const { overview, fields, months, context } = reading?.parts ?? {};
+  // 대운 속의 올해 · 올해의 사람은 newyear-v14부터 · 그 전에 산 신년운세는 예전 화면 그대로 (다시 쓰지 않는다)
+  const hasContext = (!!context || writing) && X.daeun !== undefined;
+  // 섹션 번호는 보이는 섹션 순서대로
+  let no = 0;
+  const num = () => String(++no).padStart(2, '0');
   // 공유 링크로 연 사람은 그 달 상세운세가 없으니 이동하지 않는다
   const shared = useSharedView();
   const goMonth = shared ? undefined : (m: number) => nav.navigate('Monthly', { y, m });
@@ -114,7 +165,7 @@ function NewYearBody({ D, F, reading, onRetry }: { D: YearContent; F: SajuFull |
     <>
       <ReadingBanner reading={reading} onRetry={onRetry} />
 
-      <SubHead title={`01 · ${y}년 총운`} />
+      <SubHead title={`${num()} · ${y}년 총운`} />
       <Card>
         {overview ? (
           <>
@@ -124,7 +175,7 @@ function NewYearBody({ D, F, reading, onRetry }: { D: YearContent; F: SajuFull |
         ) : <PartPending writing={writing} lines={4} />}
       </Card>
 
-      <SubHead title="02 · 올해의 사주 기운" caption="세운(歲運)과 나의 관계" />
+      <SubHead title={`${num()} · 올해의 사주 기운`} caption="세운(歲運)과 나의 관계" />
       <View style={s.grid3}>
         {([['천간 십성', X.stemTenGod], ['지지 십성', X.branchTenGod], ['12운성', X.stage]] as const).map(([l, v]) => (
           <Card key={l} style={s.cell3}>
@@ -135,7 +186,23 @@ function NewYearBody({ D, F, reading, onRetry }: { D: YearContent; F: SajuFull |
       </View>
       {overview ? <Card style={{ marginTop: 12 }}><Para mt={0}>{overview.energy}</Para></Card> : writing ? <Card style={{ marginTop: 12 }}><PartPending writing lines={3} /></Card> : null}
 
-      <SubHead title="03 · 특별한 기운" caption="띠 궁합 · 신살 · 합충 · 삼재" />
+      {hasContext ? (
+        <>
+          <SubHead title={`${num()} · 10년 대운 속의 올해`} caption={X.daeun ? `${X.daeun.ages} 대운의 ${X.daeun.yearOf}년째` : '첫 대운을 앞둔 해'} />
+          {X.daeun ? <DaeunStrip d={X.daeun} /> : null}
+          <Card style={X.daeun ? { marginTop: 10 } : undefined}>
+            {context ? (
+              <>
+                <Text style={txt.h3}>{context.daeun.headline}</Text>
+                <Para>{context.daeun.text}</Para>
+                {context.daeun.turn ? <Tip title={X.daeun?.yearOf === 1 ? '대운이 바뀌는 해' : '다음 대운을 준비할 때'} style={{ marginTop: 10 }}>{context.daeun.turn}</Tip> : null}
+              </>
+            ) : <PartPending writing={writing} lines={4} />}
+          </Card>
+        </>
+      ) : null}
+
+      <SubHead title={`${num()} · 특별한 기운`} caption="띠 궁합 · 신살 · 합충 · 삼재" />
       <Card style={{ paddingVertical: 4, paddingHorizontal: 18 }}>
         {X.flags.map((f, i) => (
           <View key={f.key} style={[s.flag, i ? s.topLine : null]}>
@@ -154,7 +221,7 @@ function NewYearBody({ D, F, reading, onRetry }: { D: YearContent; F: SajuFull |
         )}
       </Card>
 
-      <SubHead title="04 · 분야별 6대 운세" />
+      <SubHead title={`${num()} · 분야별 6대 운세`} />
       <View style={{ gap: 10 }}>
         {X.fields.map(f => {
           const t = fields?.[f.key];
@@ -177,7 +244,32 @@ function NewYearBody({ D, F, reading, onRetry }: { D: YearContent; F: SajuFull |
         })}
       </View>
 
-      <SubHead title="05 · 12개월 흐름" caption={shared ? '달마다 들어오는 기운' : `${y}년 1~12월 상세운세가 함께 열려 있어요 · 달을 누르면 이어서 볼 수 있어요`} captionStyle={{ letterSpacing: -0.91 }} />
+      {hasContext && X.people ? (
+        <>
+          <SubHead title={`${num()} · 올해 나를 돕는 사람`} caption="올해 들어오는 인연 · 띠로 본 귀인과 궁합" />
+          <Card>
+            {context ? (
+              <>
+                <Text style={txt.h3}>{context.people.headline}</Text>
+                <Para>{context.people.arrives}</Para>
+              </>
+            ) : <PartPending writing={writing} lines={3} />}
+          </Card>
+          <Card style={{ marginTop: 10, paddingVertical: 4, paddingHorizontal: 18 }}>
+            {PEOPLE_ROWS.filter(([k]) => X.people![k].length).map(([k, mark, label], i) => (
+              <View key={k} style={[s.flag, i ? s.topLine : null]}>
+                <Text style={{ fontSize: 20, fontWeight: '700', color: colors.purpleSoft }}>{mark}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink }}>{label} · {X.people![k].join('·')}띠</Text>
+                  {context?.people[k] ? <Text style={[txt.body, { fontSize: 14, marginTop: 2 }]}>{context.people[k]}</Text> : <PartPending writing={writing} lines={2} />}
+                </View>
+              </View>
+            ))}
+          </Card>
+        </>
+      ) : null}
+
+      <SubHead title={`${num()} · 12개월 흐름`} caption={shared ? '달마다 들어오는 기운' : `${y}년 1~12월 상세운세가 함께 열려 있어요 · 달을 누르면 이어서 볼 수 있어요`} captionStyle={{ letterSpacing: -0.91 }} />
       <MonthLine months={D.months} onPress={goMonth} />
       <View style={{ gap: 10, marginTop: 12 }}>
         {D.months.map((x, i) => {
@@ -206,7 +298,7 @@ function NewYearBody({ D, F, reading, onRetry }: { D: YearContent; F: SajuFull |
         })}
       </View>
 
-      <SubHead title="06 · 분기 전략" />
+      <SubHead title={`${num()} · 분기 전략`} />
       <View style={s.grid2}>
         {D.qs.map((v, i) => {
           const t = months?.quarters[i];
@@ -225,7 +317,7 @@ function NewYearBody({ D, F, reading, onRetry }: { D: YearContent; F: SajuFull |
         })}
       </View>
 
-      <SubHead title={`07 · ${y}년 개운법`} />
+      <SubHead title={`${num()} · ${y}년 개운법`} />
       {L ? <InfoRows rowStyle={{ paddingRight: 20 }} rows={[['luck-color', '올해의 행운의 색', L.color], ['luck-number', '행운의 숫자', L.num], ['luck-direction', '좋은 방향', L.dir], ['luck-items', '곁에 두면 좋은 물건', L.items]]} /> : null}
       {overview ? (
         <Card style={{ marginTop: 16 }}>
@@ -235,7 +327,7 @@ function NewYearBody({ D, F, reading, onRetry }: { D: YearContent; F: SajuFull |
         </Card>
       ) : writing ? <Card style={{ marginTop: 12 }}><PartPending writing /></Card> : null}
 
-      <SubHead title="08 · 주의할 점" />
+      <SubHead title={`${num()} · 주의할 점`} />
       {overview ? (
         <>
           <Card style={s.caution}>{overview.cautions.map((t, i) => <Bullet key={i} color={CAUTION_DOT}>{t}</Bullet>)}</Card>
@@ -243,6 +335,36 @@ function NewYearBody({ D, F, reading, onRetry }: { D: YearContent; F: SajuFull |
         </>
       ) : <Card><PartPending writing={writing} lines={3} /></Card>}
     </>
+  );
+}
+
+const PEOPLE_ROWS: [PeopleKey, string, string][] = [['gwiin', '貴', '귀인 띠'], ['good', '合', '잘 맞는 띠'], ['careful', '和', '맞춰 갈 띠']];
+
+/** 지금 대운 간지 · 10년 중 올해 자리(칸) · 대운과 올해가 만나는 모양 */
+function DaeunStrip({ d }: { d: YearDaeun }) {
+  const group = (g: string) => g.split('(')[0];
+  const chips = [d.toneLabel, ...d.meet.map(m => m.label)];
+  return (
+    <Card>
+      <View style={s.between}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
+          <Text style={s.daeunHanja}>{STEMS[d.pillar.stem].hanja}{BRANCHES[d.pillar.branch].hanja}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink }}>{STEMS[d.pillar.stem].ko}{BRANCHES[d.pillar.branch].ko} 대운 · {d.ages}</Text>
+            <Text style={[txt.caption, { marginTop: 2 }]}>천간 {group(d.stemGroup)} · 지지 {group(d.branchGroup)}</Text>
+          </View>
+        </View>
+        <Text style={{ fontSize: 17, fontWeight: '700', color: colors.purple }}>{d.yearOf}<Text style={txt.caption}> / 10년</Text></Text>
+      </View>
+      <View style={s.decade} accessibilityLabel={`10년 중 ${d.yearOf}년째`}>
+        {Array.from({ length: 10 }, (_, i) => (
+          <View key={i} style={[s.decadeCell, { backgroundColor: i + 1 === d.yearOf ? colors.purple : i + 1 < d.yearOf ? colors.purpleSoft : colors.lineStrong, opacity: i + 1 < d.yearOf ? 0.45 : 1 }]} />
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+        {chips.map(c => <Text key={c} style={s.meetChip}>{c}</Text>)}
+      </View>
+    </Card>
   );
 }
 
@@ -283,5 +405,9 @@ const s = StyleSheet.create({
   catScore: { ...sansW('500'), fontSize: 11, lineHeight: 13, letterSpacing: -0.55, color: colors.inkMute },
   caution: { backgroundColor: isDark ? colors.card : CAUTION_BG },
   topLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.lineStrong },
+  daeunHanja: { fontSize: 24, fontWeight: '800', color: colors.purple, letterSpacing: 1 },
+  decade: { flexDirection: 'row', gap: 4, marginTop: 14 },
+  decadeCell: { flex: 1, height: 8, borderRadius: 4 },
+  meetChip: { ...sansW('600'), fontSize: 12, lineHeight: 14, letterSpacing: -0.5, color: colors.purple, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, overflow: 'hidden', backgroundColor: colors.surface },
 });
 

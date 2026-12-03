@@ -40,6 +40,7 @@ export const READING_STEPS = {
   ] },
   life: { title: '평생운을 풀고 있어요', steps: [
     { key: 'overview', label: '인생의 큰 흐름', sub: '초년 · 중년 · 말년 · 황금기 · 전환점' },
+    { key: 'flows', label: '인생 시간표와 영역별 흐름', sub: '재물 · 일과 자리 · 사람과 인연' },
     { key: 'daeun', label: '10년 대운', sub: '대운마다의 흐름 · 지금 집중할 것 · 다음 대운' },
     { key: 'years', label: '해마다의 운', sub: '앞으로 몇 해의 흐름' },
   ] },

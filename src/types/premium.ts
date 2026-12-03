@@ -91,6 +91,16 @@ export interface SpouseReport {
   years: { yy: number; why: string }[]; months: DatedMonth[]; daeLove: Daeun[];
   places: string[]; meetWay: string; first: string; home: [string, string]; blind: string[]; advice: string[];
   views: Record<SrcKey, string>;
+  /** spouse-v14부터: 이 사람이 그려진 이유 (그 전에 연 리포트에는 없다) */
+  why?: SpouseWhy;
+}
+
+/** 미래 배우자가 그려진 이유: 배우자의 기운이 정해지는 길 · 배우자 자리 · 나와의 균형 · 별이 놓인 자리 */
+export interface SpouseWhy {
+  chain: { title: string; text: string };
+  seat: { title: string; word: string; text: string };
+  fit: { title: string; text: string };
+  stars: { at: { pillar: string; part: string; char: string; tenGod: string }[]; text: string };
 }
 
 export interface CrushReport {
@@ -113,9 +123,21 @@ export interface DeepCompatibility {
 }
 
 /* ---------- 미리보기 (열기 전 무료 상단) ---------- */
-export interface SajuPreview { strength: StrengthLevel; yongsin: Element }
-export interface LifePreview { strength: StrengthLevel; chart: { a: number; v: number }[] }
-export type YearPreview = Pick<YearData, 'y' | 'yp' | 'rel' | 'total' | 'kws' | 'animal' | 'myAnimal' | 'idiom'>;
+/* 미리보기 hints: 리포트에서 풀어 줄 것의 제목만 (풀이 문장은 열어야 보인다). 이 필드가 생기기 전 서버에는 없다 */
+export interface SajuPreview {
+  strength: StrengthLevel; yongsin: Element;
+  /** talent "식신 · 여유·재능·전문성" · elements "화(火) 많음 · 수(水) 없음" · sinsal "도화살 · 역마살"(없으면 '') */
+  hints?: { talent: string; elements: string; sinsal: string };
+}
+export interface LifePreview {
+  strength: StrengthLevel; chart: { a: number; v: number }[];
+  /** now "33~42세 · 갑오(甲午) 대운"(첫 대운 전이면 없음) · golden "53~62세 · 73~82세" · rest "63~72세" */
+  hints?: { now?: string; golden: string; rest: string };
+}
+export type YearPreview = Pick<YearData, 'y' | 'yp' | 'rel' | 'total' | 'kws' | 'animal' | 'myAnimal' | 'idiom'> & {
+  /** energy "편재 · 정관 · 제왕" · special "도화가 들어오는 해" · field "재물운 84점"(좋은 달·조심할 달은 열어야 보인다) */
+  hints?: { energy: string; special: string; field: string };
+};
 export type MonthPreview = Pick<MonthReport, 'y' | 'm' | 'n' | 'avg' | 'kws' | 'line'>;
 export type ThemePreview =
   | { kind: 'love'; st: string; blood: string }
@@ -128,7 +150,11 @@ export interface LuckyPreview {
   scores?: number[];
   avoid?: number;
 }
-export interface SpousePreview { spouseEl: Element; headline: string; mbti: MBTI; animal: string; ageGap: string; thisYear: number; bestYear: number }
+export interface SpousePreview {
+  spouseEl: Element; headline: string; mbti: MBTI; animal: string; ageGap: string; thisYear: number; bestYear: number;
+  /** "왜 이런 사람일까"의 제목만 (풀이 문장은 열어야 보인다). 이 필드가 생기기 전 서버에는 없다 */
+  why?: { chain: string; seat: string; seatWord: string; fit: string };
+}
 
 /* ---------- 우리 아이 사주 (server: fortune-engine child) ---------- */
 export type ChildLevel = 'strong' | 'normal' | 'light';

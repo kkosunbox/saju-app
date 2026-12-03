@@ -9,15 +9,16 @@ import Disclaimer from '../../components/Disclaimer';
 import { BodyState, HeadRow, Hero, LockGate, Para, heroTxt, scoreColor } from '../../components/premium/Kit';
 import { Bullet, Closing, SubHead, Tip } from '../../components/premium/SajuParts';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
+import { PreviewTeaser, TeaserIcon } from '../../components/premium/PreviewTeaser';
 import { PREVIEW_STEPS, PreviewMakingCard, PreviewReveal, usePreviewMaking } from '../../components/premium/PreviewMaking';
 import { ReadingReveal, ReadingStepsScreen, useReadingGate } from '../../components/premium/ReadingGate';
 import { useApp } from '../../context/AppContext';
 import { useSharedView } from '../../context/SharedViewContext';
-import { ITEMS } from '../../services/premium/catalog';
+import { ITEMS, Item } from '../../services/premium/catalog';
 import { ageNow, currentDaeun, mainStem, pText, stage12, stageKeyOfAge, strength3, tenGod, tenName } from '../../services/premium/helpers';
-import { DaeunTable, LifePreview, LifeStage } from '../../types/premium';
-import { Pillar } from '../../types/content';
-import { LifeReading, ReadingView } from '../../types/reading';
+import { Daeun, DaeunTable, LifePreview, LifeStage } from '../../types/premium';
+import { Element, Pillar } from '../../types/content';
+import { LifeFlow, LifeReading, ReadingView } from '../../types/reading';
 import { usePremiumContent, usePremiumPreview, useReading } from '../../services/server/premiumApi';
 import { contentChatSource } from '../../services/server/consultApi';
 import { User } from '../../types';
@@ -41,7 +42,8 @@ function LifeChart({ pts, now }: { pts: { a: number; v: number }[]; now: number 
     const q = pts[i - 1]; const cx = (X(q.a) + X(p.a)) / 2;
     path += ` C${cx},${Y(q.v)} ${cx},${Y(p.v)} ${X(p.a)},${Y(p.v)}`;
   });
-  const peak = pts.reduce((a, b) => (b.v > a.v ? b : a));
+  // 노란 점은 70대까지에서 (80대는 황금기로 짚지 않는다 · 서버 lifePeriodsOf 와 같은 생각)
+  const peak = pts.filter(p => p.a <= 75).reduce((a, b) => (b.v > a.v ? b : a), pts[0]);
   return (
     <View>
       <Svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ aspectRatio: W / H }} accessibilityLabel="인생 흐름 그래프">
@@ -73,7 +75,8 @@ function LifeChart({ pts, now }: { pts: { a: number; v: number }[]; now: number 
   );
 }
 
-interface LifeData { stages: LifeStage[]; daeun: DaeunTable; chart: { a: number; v: number }[]; seun: SeunYear[] }
+/** periods: 서버가 고른 황금기 2개 · 숨 고르기 대운의 시작 나이 (이 필드가 생기기 전에 연 평생운에는 없다) */
+interface LifeData { stages: LifeStage[]; daeun: DaeunTable; chart: { a: number; v: number }[]; seun: SeunYear[]; periods?: { golden: number[]; rest: number } }
 
 export default function LifeScreen() {
   const { user: u, today } = useApp();
@@ -102,8 +105,8 @@ export default function LifeScreen() {
           </Card>
         </PreviewReveal>
       )}
-      {!content.open ? <LockGate item={item} />
-        : L && F ? <ReadingReveal on={gate.appeared}><LifeBody u={u} L={L} reading={reading} onRetry={retry} /></ReadingReveal>
+      {!content.open ? <>{making.making ? null : <PreviewReveal gate={making}><LifeTeaser hints={preview.data?.hints} item={item} /></PreviewReveal>}<LockGate item={item} plain /></>
+        : L && F ? <ReadingReveal on={gate.appeared}><LifeBody u={u} L={L} yong={F.yong} reading={reading} onRetry={retry} /></ReadingReveal>
         : <BodyState error={content.isError} onRetry={() => content.refetch()} />}
       {/* 운알이 알림은 풀이를 다 읽은 여기서 (아래 공유·배너까지 내려가지 않아도) */}
       <TalkEnd />
@@ -113,8 +116,40 @@ export default function LifeScreen() {
   );
 }
 
+/** 결제 전 · 리포트에 담긴 것 (본문 섹션 제목과 같은 순서) */
+const LIFE_TOC: [string, string][] = [
+  ['인생의 곡선', '내 인생을 한 줄로 · 전체 흐름'],
+  ['인생 시간표', '대운이 바뀌는 나이마다 달라지는 것'],
+  ['초년 · 중년 · 말년', '시기마다 맡는 기둥 · 잘 보내는 법'],
+  ['앞으로의 황금기', '황금기 2구간 · 숨 고르기 · 인생의 전환점'],
+  ['재물의 흐름', '돈이 들어오는 10년 · 평생 돈을 다루는 기준'],
+  ['일과 자리의 흐름', '자리 잡는 때 · 내 일을 하는 때 · 움직이는 때'],
+  ['사람과 인연의 흐름', '인연이 들어오는 때 · 돕는 사람이 오는 때'],
+  ['10년 대운 전체', '대운 8개를 10년씩'],
+  ['지금의 대운', '지금 집중할 것 · 다음 대운으로 넘어갈 때'],
+  ['앞으로 10년', '해마다 들어오는 기운과 할 일'],
+  ['평생 조언', '평생 지니면 좋은 조언 · 마지막 한마디'],
+];
+
+/** 결제 전 · 내 대운에서 계산한 시기(제목만) + 목차. 제목 줄은 미리보기가 오면 채운다 (예전 서버면 목차만) */
+function LifeTeaser({ hints, item }: { hints?: LifePreview['hints']; item: Item }) {
+  return (
+    <PreviewTeaser
+      title="내 인생의 큰 흐름"
+      caption="내 대운으로 계산한 시기"
+      rows={hints ? [
+        { icon: <TeaserIcon name="puzzle" />, label: '지금의 10년', title: hints.now ?? '' },
+        { icon: <TeaserIcon name="luck-color-gold" />, label: '앞으로의 황금기', title: hints.golden },
+        { icon: <TeaserIcon name="health" />, label: '숨 고르기 구간', title: hints.rest },
+      ] : []}
+      toc={LIFE_TOC}
+      item={item}
+    />
+  );
+}
+
 /** 점수·나이·간지는 서버 계산값, 글은 AI 풀이 */
-function LifeBody({ u, L, reading, onRetry }: { u: User; L: LifeData; reading: ReadingView<LifeReading> | null; onRetry(): void }) {
+function LifeBody({ u, L, yong, reading, onRetry }: { u: User; L: LifeData; yong: Element; reading: ReadingView<LifeReading> | null; onRetry(): void }) {
   const nav = useNavigation();
   // 공유 링크로 연 사람은 그해 신년운세가 없으니 이동하지 않는다
   const shared = !!useSharedView();
@@ -122,14 +157,22 @@ function LifeBody({ u, L, reading, onRetry }: { u: User; L: LifeData; reading: R
   const now = ageNow(u, today);
   const dae = L.daeun;
   const curD = currentDaeun(dae.list, now); const cy = Number(today.slice(0, 4));
-  // 황금기·숨 고르기는 지금부터 남은 대운에서 (서버 풀이와 같은 기준)
+  // 황금기·숨 고르기는 서버가 고른 대운 (풀이 글과 같은 것). 예전에 연 평생운은 그때 기준(남은 대운 전체)으로
   const ahead = dae.list.filter(d => d.age + 9 >= now);
   const sorted = [...(ahead.length >= 2 ? ahead : dae.list)].sort((a, b) => b.score - a.score);
-  const gold = sorted.slice(0, 2).sort((a, b) => a.age - b.age), rest = sorted[sorted.length - 1];
+  const at = (ages: number[]) => dae.list.filter(d => ages.includes(d.age));
+  const gold = L.periods ? at(L.periods.golden) : sorted.slice(0, 2).sort((a, b) => a.age - b.age);
+  const rest = (L.periods && at([L.periods.rest])[0]) || sorted[sorted.length - 1];
   const curKey = stageKeyOfAge(now);
   const nextD = curD ? dae.list[dae.list.indexOf(curD) + 1] : undefined;
   const writing = reading?.status === 'writing';
-  const { overview, daeun, years } = reading?.parts ?? {};
+  const { overview, daeun, years, flows } = reading?.parts ?? {};
+  // 인생 시간표·영역별 흐름은 life-v23부터 · 그 전에 산 평생운은 예전 화면 그대로 (다시 쓰지 않는다)
+  const hasFlows = !!flows || writing;
+  // 섹션 번호는 보이는 섹션 순서대로 (예전 풀이는 영역별 흐름이 빠진다)
+  let no = 0;
+  const num = () => String(++no).padStart(2, '0');
+  const yearOf = (age: number) => cy - now + age;
 
   return (
     <>
@@ -144,7 +187,20 @@ function LifeBody({ u, L, reading, onRetry }: { u: User; L: LifeData; reading: R
         ) : <View style={{ marginTop: 6, opacity: 0.6 }}><PartPending writing={writing} lines={4} /></View>}
       </Hero>
 
-      <SubHead title="01 · 초년 · 중년 · 말년" caption="시기마다 맡는 기둥과 그 흐름" />
+      {hasFlows ? (
+        <>
+          <SubHead title={`${num()} · 인생 시간표`} caption="대운이 바뀌는 나이마다 달라지는 것" />
+          <LifeTimeline list={dae.list} now={now} yearOf={yearOf} lines={flows?.timeline} writing={writing}
+            tagsOf={d => [
+              ...(curD && d.age === curD.age ? [TAG.now] : []),
+              ...(gold.includes(d) ? [TAG.gold] : []),
+              ...(d === rest ? [TAG.rest] : []),
+              ...(STEMS[d.p.stem].element === yong || BRANCHES[d.p.branch].element === yong ? [TAG.turn] : []),
+            ]} />
+        </>
+      ) : null}
+
+      <SubHead title={`${num()} · 초년 · 중년 · 말년`} caption="시기마다 맡는 기둥과 그 흐름" />
       <View style={{ gap: 14 }}>
         {L.stages.map((x, i) => {
           const cur = x.key === curKey;
@@ -172,7 +228,7 @@ function LifeBody({ u, L, reading, onRetry }: { u: User; L: LifeData; reading: R
         })}
       </View>
 
-      <SubHead title="02 · 앞으로의 황금기" caption="남은 대운 중 흐름이 가장 높은 구간과 인생의 전환점" />
+      <SubHead title={`${num()} · 앞으로의 황금기`} caption="남은 대운 중 흐름이 가장 높은 구간과 인생의 전환점" />
       <View style={s.grid2}>
         {gold.map(d => (
           <View key={d.age} style={s.goldCard}>
@@ -205,7 +261,18 @@ function LifeBody({ u, L, reading, onRetry }: { u: User; L: LifeData; reading: R
         </Card>
       ) : null}
 
-      <SubHead title="03 · 10년 대운 전체" caption={`${dae.fwd ? '순행' : '역행'} · ${dae.start}세 시작 · ${dae.list.length}개 대운`} />
+      {hasFlows ? (
+        <>
+          <LifeFlowSection no={num()} title="재물의 흐름" caption="재성이 들어오는 대운으로 본 평생의 돈" mark="財 재물이 들어오는 10년" color={colors.money}
+            flow={flows?.money} writing={writing} list={dae.list} now={now} yearOf={yearOf} />
+          <LifeFlowSection no={num()} title="일과 자리의 흐름" caption="관성 · 식상 · 역마로 본 평생의 일" mark="官 일과 자리가 움직이는 10년" color={colors.purpleSoft}
+            flow={flows?.work} writing={writing} list={dae.list} now={now} yearOf={yearOf} />
+          <LifeFlowSection no={num()} title="사람과 인연의 흐름" caption="배우자 별 · 도화 · 귀인으로 본 평생의 인연" mark="緣 인연이 들어오는 10년" color={colors.seal}
+            flow={flows?.people} writing={writing} list={dae.list} now={now} yearOf={yearOf} />
+        </>
+      ) : null}
+
+      <SubHead title={`${num()} · 10년 대운 전체`} caption={`${dae.fwd ? '순행' : '역행'} · ${dae.start}세 시작 · ${dae.list.length}개 대운`} />
       <View style={{ gap: 10 }}>
         {dae.list.map((d, i) => {
           const cur = !!curD && d.age === curD.age;
@@ -238,7 +305,7 @@ function LifeBody({ u, L, reading, onRetry }: { u: User; L: LifeData; reading: R
 
       {curD ? (
         <>
-          <SubHead title="04 · 지금의 대운" caption={`${curD.age}~${curD.age + 9}세 · ${pText(curD.p)} · ${now - curD.age + 1}년째 / 10년`} />
+          <SubHead title={`${num()} · 지금의 대운`} caption={`${curD.age}~${curD.age + 9}세 · ${pText(curD.p)} · ${now - curD.age + 1}년째 / 10년`} />
           <Hero style={{ marginTop: 0 }}>
             {daeun?.now ? (
               <>
@@ -260,7 +327,7 @@ function LifeBody({ u, L, reading, onRetry }: { u: User; L: LifeData; reading: R
         </>
       ) : null}
 
-      <SubHead title="05 · 앞으로 10년" caption="해마다 들어오는 기운 (세운)" />
+      <SubHead title={`${num()} · 앞으로 10년`} caption="해마다 들어오는 기운 (세운)" />
       <Card style={{ paddingVertical: 2, paddingHorizontal: 16 }}>
         {L.seun.map((x, i) => {
           const t = years?.years[i];
@@ -279,7 +346,7 @@ function LifeBody({ u, L, reading, onRetry }: { u: User; L: LifeData; reading: R
       </Card>
       {!years && writing ? <PartPending writing lines={2} /> : null}
 
-      <SubHead title="06 · 평생 조언" />
+      <SubHead title={`${num()} · 평생 조언`} />
       {overview ? (
         <>
           <Card style={{ paddingTop: 6 }}>{overview.lifeAdvice.map((t, i) => <Bullet key={i}>{t}</Bullet>)}</Card>
@@ -287,6 +354,76 @@ function LifeBody({ u, L, reading, onRetry }: { u: User; L: LifeData; reading: R
         </>
       ) : <Card><PartPending writing={writing} lines={3} /></Card>}
       <Text style={[txt.caption, { textAlign: 'center', marginTop: 16 }]}>인생의 흐름을 참고하는 콘텐츠이며 미래를 단정하지 않아요.</Text>
+    </>
+  );
+}
+
+interface Tag { label: string; fg: string; bg: string }
+const TAG: Record<'now' | 'gold' | 'rest' | 'turn', Tag> = {
+  now: { label: '지금', fg: colors.white, bg: colors.seal },
+  gold: { label: '황금기', fg: colors.money, bg: colors.moneyBg },
+  rest: { label: '숨 고르기', fg: colors.thai, bg: colors.thaiBg },
+  turn: { label: '전환점', fg: colors.purpleSoft, bg: colors.lavenderSoft },
+};
+
+/** 인생 시간표 · 대운이 시작되는 나이·해와 그때 옮겨 가는 것 (한 줄은 AI 풀이, 나머지는 계산값) */
+function LifeTimeline({ list, now, yearOf, lines, writing, tagsOf }: {
+  list: Daeun[]; now: number; yearOf(age: number): number; lines?: string[]; writing: boolean; tagsOf(d: Daeun): Tag[];
+}) {
+  return (
+    <Card style={{ paddingVertical: 4, paddingHorizontal: 16 }}>
+      {list.map((d, i) => {
+        const past = d.age + 9 < now;
+        const tags = tagsOf(d);
+        return (
+          <View key={d.age} style={s.tlRow}>
+            <View style={[s.tlAge, past ? { opacity: 0.55 } : null]}>
+              <Text style={s.year}>{d.age}세</Text>
+              <Text style={{ fontSize: 11, color: colors.inkMute }}>{yearOf(d.age)}년</Text>
+            </View>
+            <View style={[s.tlRail, i === list.length - 1 ? { bottom: '50%' } : null, i === 0 ? { top: '50%' } : null]} />
+            <View style={[s.tlDot, tags.length ? { backgroundColor: tags[0].fg === colors.white ? tags[0].bg : tags[0].fg } : null]} />
+            <View style={[{ flex: 1 }, past ? { opacity: 0.55 } : null]}>
+              <View style={s.tagRow}>
+                <Text style={s.tlPillar}>{pText(d.p)} 대운</Text>
+                {tags.map(t => <View key={t.label} style={[s.tag, { backgroundColor: t.bg }]}><Text style={[s.tagText, { color: t.fg }]}>{t.label}</Text></View>)}
+              </View>
+              {lines?.[i] ? <Text style={[txt.small, { marginTop: 4 }]}>{lines[i]}</Text>
+                : writing ? <View style={{ marginTop: 4 }}><PartPending writing lines={1} /></View> : null}
+            </View>
+          </View>
+        );
+      })}
+    </Card>
+  );
+}
+
+/** 재물·일과 자리·사람과 인연 · 평생 흐름 한 편과 그 영역이 뚜렷한 대운 (최대 3개) */
+function LifeFlowSection({ no, title, caption, mark, color, flow, writing, list, now, yearOf }: {
+  no: string; title: string; caption: string; mark: string; color: string; flow?: LifeFlow; writing: boolean;
+  list: Daeun[]; now: number; yearOf(age: number): number;
+}) {
+  return (
+    <>
+      <SubHead title={`${no} · ${title}`} caption={caption} />
+      {flow ? (
+        <>
+          <Card>
+            <Text style={txt.h3}>{flow.title}</Text>
+            <Para>{flow.text}</Para>
+          </Card>
+          {flow.peaks.map(p => {
+            const d = list.find(x => p.ages.startsWith(`${x.age}~`));
+            const when = d ? (d.age + 9 < now ? ' · 지난 시기' : d.age <= now ? ' · 지금' : '') : '';
+            return (
+              <Card key={p.ages} style={{ marginTop: 10 }}>
+                <Text style={{ fontSize: 12, fontWeight: '700', color }}>{mark} · {p.ages}{d ? ` · ${yearOf(d.age)}~${yearOf(d.age + 9)}년` : ''}{when}</Text>
+                <Para mt={6}>{p.text}</Para>
+              </Card>
+            );
+          })}
+        </>
+      ) : <Card><PartPending writing={writing} lines={3} /></Card>}
     </>
   );
 }
@@ -316,6 +453,14 @@ const s = StyleSheet.create({
   nowTag: { backgroundColor: colors.seal, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 4 },
   nowText: { color: colors.white, fontSize: 10.5, fontWeight: '700' },
   drow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 },
+  tlRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  tlAge: { width: 52 },
+  tlRail: { position: 'absolute', left: 64 + 3.5, top: 0, bottom: 0, width: 1, backgroundColor: colors.lineStrong },
+  tlDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.lineStrong },
+  tlPillar: { ...sansW('700'), fontSize: 14, lineHeight: 18, letterSpacing: -0.5, color: colors.ink },
+  tagRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
+  tag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  tagText: { fontSize: 10.5, fontWeight: '700' },
   dd: { width: 40, alignItems: 'center' },
   heroBody: { fontSize: 14, lineHeight: 23, marginTop: 10 },
   focus: { fontSize: 14, lineHeight: 21, color: 'rgba(255,255,255,0.92)' },

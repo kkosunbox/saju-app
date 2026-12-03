@@ -40,6 +40,9 @@ export interface SajuReading {
   };
 }
 
+/** 평생운의 영역별 흐름 하나 (재물 · 일과 자리 · 사람과 인연) */
+export interface LifeFlow { title: string; text: string; peaks: { ages: string; text: string }[] }
+
 /** 평생운 · 10년 대운 (server: life.reading.ts). */
 export interface LifeReading {
   overview: {
@@ -56,6 +59,8 @@ export interface LifeReading {
     shift?: Titled | null;
   };
   years: { years: Titled[] };
+  /** 인생 시간표(대운마다 한 줄) · 재물·일·인연의 평생 흐름 (life-v23부터). 이전 풀이에는 없다 */
+  flows?: { timeline: string[]; money: LifeFlow; work: LifeFlow; people: LifeFlow };
 }
 
 /** 신년운세 (server: year.reading.ts). */
@@ -66,6 +71,11 @@ export interface YearReading {
   };
   fields: Record<'money' | 'work' | 'love' | 'health' | 'people' | 'study', { headline: string; text: string; strategy: string }>;
   months: { months: Titled[]; quarters: Titled[] };
+  /** 10년 대운 속의 올해 · 올해 나를 돕는 사람 (newyear-v14부터). 이전 풀이에는 없다 */
+  context?: {
+    daeun: { headline: string; text: string; turn: string };
+    people: { headline: string; arrives: string; gwiin: string; good: string; careful: string };
+  };
 }
 
 /** 월별 상세운세 (server: month.reading.ts). */

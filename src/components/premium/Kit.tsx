@@ -281,7 +281,8 @@ function GhostBody() {
 }
 
 /** 잠긴 본문: 가짜 줄을 흐리게 깔고 그 위에 열람 패널. 열려 있으면 children(본문) */
-export function LockGate({ item, children, onUnlocked, guestActionLabel }: { item: Item; children?: React.ReactNode; onUnlocked?(): void; guestActionLabel?: string }) {
+/** plain: 흐린 가짜 본문과 항목 칩 없이 결제 패널만 (화면이 목차를 따로 보여 줄 때) */
+export function LockGate({ item, children, onUnlocked, guestActionLabel, plain }: { item: Item; children?: React.ReactNode; onUnlocked?(): void; guestActionLabel?: string; plain?: boolean }) {
   const { ready, owned, points, openUnlock, subscriptionFree, yearCovered, records } = usePremium();
   const { account } = useApp();
   const scope = useContentScope();
@@ -302,12 +303,14 @@ export function LockGate({ item, children, onUnlocked, guestActionLabel }: { ite
   const showOlder = () => setPicking(true);
   const blur = Platform.OS === 'web' ? ({ filter: 'blur(3px)' } as object) : null;
   return (
-    <View style={[s.lockWrap, { minHeight: Math.max(420, panelH + 56) }]}>
-      <View style={[s.lockBlur, blur]} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <GhostBody />
-        <LinearGradient colors={[colors.cream + '00', colors.cream]} locations={[0.25, 0.95]} style={StyleSheet.absoluteFill} />
-      </View>
-      <View style={s.lockPanel} onLayout={e => setPanelH(e.nativeEvent.layout.height)}>
+    <View style={plain ? s.lockPlainWrap : [s.lockWrap, { minHeight: Math.max(420, panelH + 56) }]}>
+      {plain ? null : (
+        <View style={[s.lockBlur, blur]} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <GhostBody />
+          <LinearGradient colors={[colors.cream + '00', colors.cream]} locations={[0.25, 0.95]} style={StyleSheet.absoluteFill} />
+        </View>
+      )}
+      <View style={[s.lockPanel, plain && s.lockPanelPlain]} onLayout={e => setPanelH(e.nativeEvent.layout.height)}>
         <View style={s.lockIco}><Icon name="lock" size={26} color={colors.accent} strokeWidth={1.8} /></View>
         {viaYear ? null
           : free ? <SubscriptionBadge label="구독 혜택 · 이번 달 무료" style={{ alignSelf: 'center', marginTop: 10 }} />
@@ -315,7 +318,7 @@ export function LockGate({ item, children, onUnlocked, guestActionLabel }: { ite
         <Text style={[txt.h3, { marginTop: 10, textAlign: 'center' }]}>{item.title}</Text>
         {earlier
           ? <Text style={[txt.small, { marginTop: 2, textAlign: 'center' }]}>프로필이 바뀌었어요</Text>
-          : <ItemContents desc={item.desc} center style={{ marginTop: 10 }} />}
+          : plain ? null : <ItemContents desc={item.desc} center style={{ marginTop: 10 }} />}
         {earlier ? <PrimaryButton label="이전 풀이 보기" variant="soft" small onPress={showOlder} style={{ marginTop: 12, alignSelf: 'stretch' }} /> : null}
         {viaYear
           ? <PrimaryButton label="잠금 해제하고 풀이 보기" onPress={() => openUnlock(item, onUnlocked)} style={{ marginTop: 16, alignSelf: 'stretch' }} />
@@ -552,6 +555,8 @@ const s = StyleSheet.create({
   rank: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   rankText: { fontSize: 14, fontWeight: '800', color: colors.purpleSoft },
   lockWrap: { marginTop: 12, minHeight: 420 },
+  lockPlainWrap: { marginTop: 16 },
+  lockPanelPlain: { position: 'relative', left: 0, right: 0, top: 0 },
   // 열람 버튼 안 원래 가격 (흰 글자 60% · 취소선)
   btnPrice: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   btnOrig: { color: colors.white, opacity: 0.6, fontSize: 15, fontWeight: '500', letterSpacing: -0.5, textDecorationLine: 'line-through' },

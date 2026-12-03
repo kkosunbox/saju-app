@@ -9,10 +9,11 @@ import Disclaimer from '../../components/Disclaimer';
 import { BodyState, HeadRow, LockGate, Hero, Pill, heroTxt } from '../../components/premium/Kit';
 import { Bullet, Closing, InfoRows, Para, SajuHeading, SajuIconName, SourceMark, SubHead, Tip, ViewRow } from '../../components/premium/SajuParts';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
+import { PreviewTeaser, TeaserIcon } from '../../components/premium/PreviewTeaser';
 import { ReadingReveal, ReadingStepsScreen, useReadingGate } from '../../components/premium/ReadingGate';
 import { useApp } from '../../context/AppContext';
 import { useSharedView } from '../../context/SharedViewContext';
-import { ITEMS } from '../../services/premium/catalog';
+import { ITEMS, Item } from '../../services/premium/catalog';
 import { ELS, axisVerdict, elName, mainStem, stage12, strength3, tenGod, thaiDay } from '../../services/premium/helpers';
 import { CrossAxis, Daeun, DaeunTable, SajuFull, SajuPreview, SrcKey } from '../../types/premium';
 import { Period, ReadingView, SajuReading, Titled } from '../../types/reading';
@@ -113,7 +114,7 @@ export default function SajuDeepScreen() {
         </View>
         <View style={s.legend}><Text style={s.legendT}>위·아래 작은 글씨: 십성</Text><Text style={s.legendT}>회색: 지장간</Text><Text style={s.legendT}>보라: 12운성</Text></View>
       </Card>
-      {!content.open ? <LockGate item={item} />
+      {!content.open ? <><SajuTeaser hints={preview.data?.hints} item={item} /><LockGate item={item} plain /></>
         : F && content.data ? (
           <ReadingReveal on={gate.appeared}><SajuBody u={u} F={F} data={content.data.data} reading={reading} onRetry={retry} today={today} /></ReadingReveal>
         ) : <BodyState error={content.isError} onRetry={() => content.refetch()} />}
@@ -122,6 +123,36 @@ export default function SajuDeepScreen() {
       <ShareCta item={item} spec={spec} />
       <Disclaimer compact mt={24} />
     </Screen>
+  );
+}
+
+/** 결제 전 · 리포트에 담긴 것 (본문 섹션 제목과 같은 순서) */
+const SAJU_TOC: [string, string][] = [
+  ['타고난 성품', '겉모습 · 속마음 · 일주 · 강점과 보완할 점'],
+  ['네 기둥 이야기', '년주 · 월주 · 시주, 자리마다 맡은 나'],
+  ['오행의 균형', '다섯 기운의 치우침 · 채우는 생활습관'],
+  ['신강·신약과 용신', '나를 돕는 힘 · 용신 · 희신 · 기신'],
+  ['십성과 재능', '열 가지 관계로 본 삶의 방식 · 재능'],
+  ['신살', '사주에 깃든 특별한 별'],
+  ['분야별 타고난 운', '연애 · 재물 · 일 · 관계 · 건강'],
+  ['개운법', '용신으로 고른 색·음식·습관 · 곁에 두면 좋은 사람'],
+  ['세 관점 성향 분석', '사주 · 점성술 · MBTI로 읽는 성향'],
+];
+
+/** 결제 전 · 원국에서 계산한 특징(제목만) + 목차. 제목 줄은 미리보기가 오면 채운다 (예전 서버면 목차만) */
+function SajuTeaser({ hints, item }: { hints?: SajuPreview['hints']; item: Item }) {
+  return (
+    <PreviewTeaser
+      title="내 사주에서 눈에 띄는 것"
+      caption="원국표로 계산한 나만의 특징"
+      rows={hints ? [
+        { icon: <TeaserIcon name="work" />, label: '가장 강한 십성 · 타고난 재능', title: hints.talent },
+        { icon: <TeaserIcon name="saju" />, label: '오행의 치우침', title: hints.elements },
+        { icon: <TeaserIcon name="puzzle" />, label: '사주에 깃든 특별한 별', title: hints.sinsal },
+      ] : []}
+      toc={SAJU_TOC}
+      item={item}
+    />
   );
 }
 
