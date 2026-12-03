@@ -202,7 +202,7 @@ function SpouseBody({ R, reading, onRetry }: { R: SpouseReport; reading: Reading
           <View style={s.wrap}>{R.jobs.map(j => <View key={j} style={s.job}><Text style={s.jobText}>{j}</Text></View>)}</View>
         </Card>
 
-        <SubHead title="03 · 이런 신호가 보이면 그 사람이에요" caption="처음 만났을 때 알아보는 법" />
+        <SubHead title="03 · 이런 신호가 보이면 그 사람이에요" />
         <Card style={{ gap: 10 }}>{portrait ? portrait.signs.map(t => <SignRow key={t}>{t}</SignRow>) : pending(5)}</Card>
 
         <SubHead title="04 · 찰떡 조건" caption="MBTI · 띠 · 나이" />
