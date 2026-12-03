@@ -9,7 +9,7 @@ import Screen, { TalkEnd } from '../../components/Screen';
 import Card from '../../components/Card';
 import Disclaimer from '../../components/Disclaimer';
 import FreeContentRow from '../../components/home/FreeContentRow';
-import PromoSlot, { TrackedPromoCard } from '../../components/PromoSlot';
+import PromoSlot from '../../components/PromoSlot';
 import { BodyState, Bullet, HeadRow, LockGate, Para, SubHead, Tip } from '../../components/premium/Kit';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
 import { PREVIEW_STEPS, PreviewMakingCard, PreviewReveal, usePreviewMaking } from '../../components/premium/PreviewMaking';
@@ -125,18 +125,6 @@ export default function SpouseScreen() {
                     go: () => router.push({ pathname: '/premium/theme/[kind]', params: { kind: 'love', profileId } }),
                   }}
                 />
-                <TrackedPromoCard
-                  screen="spouse_report"
-                  item={recommendations.consult.track}
-                  variant="recommendation"
-                  lightBackground
-                  base={require('../../../assets/figma/content/banner-consult.webp')}
-                  descInset={80}
-                  title="운알이의 연애 상담소"
-                  desc="인연을 기다릴까, 먼저 다가갈까?"
-                  cta="운알이에게 물어보기 →"
-                  onPress={recommendations.consult.go}
-                />
                 <PromoSlot
                   screen="spouse_report"
                   profileId={profileId}
@@ -149,7 +137,7 @@ export default function SpouseScreen() {
                 />
               </View>
               <View style={s.freeContent}>
-                <FreeContentRow inset={SCREEN_PX} kinds={['mbti', 'star', 'char']} />
+                <FreeContentRow inset={SCREEN_PX} />
               </View>
             </>
           ) : null}
