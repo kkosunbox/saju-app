@@ -15,6 +15,7 @@ import { txt } from '../../theme/typography';
 import { motion, useReducedMotion } from '../../utils/motion';
 import { FortuneSpouseBanner } from './FortuneRec';
 import { trackAction } from '../../services/screenViews';
+import { SIGNUP_BONUS } from '../../services/premium/catalog';
 
 const FORTUNE_SIGNUP_DELAY_MS = 3_000;
 type FortuneSignupControl = { reserve(): void; setHostLive(live: boolean): void };
@@ -105,9 +106,9 @@ function FortuneSignupDialog({ visible, onClose, today }: { visible: boolean; on
             <FortuneSpouseBanner promo={spousePromo(() => open('/spouse'))} screen="fortune_signup" cta="확인하러 가기 →" />
           </ScrollView>
           <View style={s.signup}>
-            <View style={s.reward} accessible accessibilityLabel="SNS로 처음 가입하면 50알을 드려요">
+            <View style={s.reward} accessible accessibilityLabel={`SNS로 처음 가입하면 ${SIGNUP_BONUS}알을 드려요`}>
               <Text style={txt.h3}>SNS로 처음 가입하면</Text>
-              <Amount value={50} after="을" size={16} style={txt.h3} />
+              <Amount value={SIGNUP_BONUS} after="을" size={16} style={txt.h3} />
               <Text style={txt.h3}>드려요</Text>
             </View>
             <Text style={[txt.small, s.description]}>

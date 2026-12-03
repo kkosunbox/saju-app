@@ -18,7 +18,9 @@ export interface Item {
 /** 신년운세는 그해 1~12월 월별 상세운세를 함께 연다. 서버 premium-catalog 와 같은 값 */
 export const NEWYEAR_COST = 500;
 export const MONTHLY_COST = 40;
-const SPOUSE_COST = 100;
+const SPOUSE_COST = 200;
+/** 처음 가입하는 SNS 계정에 주는 가입 축하 알 (서버 POINT_POLICY.signupBonus) */
+export const SIGNUP_BONUS = 30;
 
 /** 월별 상세운세 키(monthly:YYYY-MM)를 함께 여는 신년운세 키, 다른 키면 null (서버 newYearKeyOfMonth) */
 export const newYearKeyOfMonth = (key: string): string | null => {
@@ -41,8 +43,8 @@ export type ThemeKind = 'love' | 'money' | 'career';
 export const THEME_T: Record<ThemeKind, string> = { love: '연애·결혼 운세', money: '재물 운세', career: '직업·적성 운세' };
 
 export const ITEMS = {
-  sajuDeep: (): Item => ({ key: 'saju', title: '상세 사주 해석', cost: 300, scope: '한 번 열면 계속 볼 수 있어요', desc: '사주 원국표 · 오행 균형 · 타고난 본성 · 십성과 신살 · 연애 · 재물 · 직업 · 건강 · 대운 · 개운법' }),
-  life: (): Item => ({ key: 'life', title: '평생운 · 10년 대운', cost: 500, scope: '한 번 열면 계속 볼 수 있어요', desc: '초년·중년·말년 · 인생 그래프 · 10년 대운 · 황금기와 조심할 시기 · 앞으로 10년의 해마다 흐름' }),
+  sajuDeep: (): Item => ({ key: 'saju', title: '상세 사주 해석', cost: 400, scope: '한 번 열면 계속 볼 수 있어요', desc: '사주 원국표 · 오행 균형 · 타고난 본성 · 십성과 신살 · 연애 · 재물 · 직업 · 건강 · 대운 · 개운법' }),
+  life: (): Item => ({ key: 'life', title: '평생운 · 10년 대운', cost: 400, scope: '한 번 열면 계속 볼 수 있어요', desc: '초년·중년·말년 · 인생 그래프 · 10년 대운 · 황금기와 조심할 시기 · 앞으로 10년의 해마다 흐름' }),
   newyear: (y: number): Item => ({ key: 'newyear:' + y, title: y + '년 신년운세', cost: NEWYEAR_COST, scope: `${y}년 운세와 1~12월 상세운세를 계속 볼 수 있어요`, desc: `올해 총운과 사자성어 · 띠와 삼재 · 분야별 6대 운세 · 분기 전략 · 12개월 흐름 · 개운법 · ${y}년 1~12월 월별 상세운세 포함` }),
   monthly: (y: number, m: number): Item => ({ key: `monthly:${y}-${String(m).padStart(2, '0')}`, title: `${y}년 ${m}월 상세운세`, cost: MONTHLY_COST, scope: '그달의 운세를 계속 볼 수 있어요', desc: '이달의 총운 · 운세 달력 · 주차별 흐름 · 분야별 운세 · 좋은 날과 조심할 날 · 이달의 미션' }),
   theme: (k: ThemeKind): Item => ({
@@ -79,7 +81,7 @@ export const BUNDLE: Item = {
   desc: '상세 사주 해석 · 평생운 · 테마 운세 3종', includes: ['saju', 'life', 'theme:love', 'theme:money', 'theme:career'],
 };
 
-const LIST_COST: Record<string, number> = { saju: 300, life: 500, 'theme:love': 200, 'theme:money': 200, 'theme:career': 200 };
+const LIST_COST: Record<string, number> = { saju: 400, life: 400, 'theme:love': 200, 'theme:money': 200, 'theme:career': 200 };
 
 /**
  * 내 인생 패키지 — 이미 가진 항목은 빼고 남은 항목 정가에 같은 할인율(1,100/1,400), 10알 단위 내림.
@@ -96,19 +98,25 @@ export function bundleFor(owned: (key: string) => boolean): Item | null {
 
 export const PRICE_TABLE: [string, string][] = [
   ['오늘의 운세 · 4가지 분석 · 종합', '무료'], ['주간 운세 · 기본 궁합', '무료'], ['찰떡 MBTI · 사주 캐릭터 · 오늘의 부적', '무료'], ['월별 상세운세', '40알 / 월'], ['신년운세', '500알 / 해 · 그해 월별 상세운세 포함 (연 달은 40알씩 빼요)'],
-  ['상세 사주 해석', '300알 · 소장'], ['평생운 · 10년 대운', '500알 · 소장'], ['테마 운세 (연애 · 재물 · 직업)', '각 200알 · 소장'],
+  ['상세 사주 해석', '400알 · 소장'], ['평생운 · 10년 대운', '400알 · 소장'], ['테마 운세 (연애 · 재물 · 직업)', '각 200알 · 소장'],
   ['심층 궁합', '150알 / 상대 1명'], ['그 사람의 속마음', '150알 / 상대 1명'], ['미래 배우자 리포트', `이벤트 ${SPOUSE_COST}알 (300알 → ${SPOUSE_COST}알) · 소장`], ['우리 아이 사주', '300알 / 아이 1명'], ['운알톡', '한 마디 5알 (매일 대화 2개 무료)'], ['길일 찾기', '50알 / 목적별 7일'], ['인생 패키지', '1,100알 (1,400알 → 21% 할인)'],
 ];
 
-/** 충전 상품: [원, 포인트, 보너스, 상품 ID]. 상품 ID는 서버와 같고 처음 가격을 그대로 쓴다 (points_1000 = 900원). */
+/** 충전 상품: [웹 원, 포인트, 보너스, 상품 ID]. 웹은 1알 9원, 큰 상품일수록 보너스 10·15·20% (서버 POINT_PACKS). 상품 ID는 처음 가격을 그대로 쓴다 (points_1000 = 900원). */
 export const PACKS: Pack[] = [
-  [900, 100, 0, 'points_1000'], [2900, 300, 0, 'points_3000'], [4900, 500, 50, 'points_5000'], [9900, 1000, 150, 'points_10000'], [29900, 3000, 600, 'points_30000'],
+  [900, 100, 0, 'points_1000'], [2700, 300, 0, 'points_3000'], [4500, 500, 50, 'points_5000'], [9000, 1000, 150, 'points_10000'], [27000, 3000, 600, 'points_30000'],
 ];
 
 export type Pack = [number, number, number, string];
 
-/** 그 상품으로 받는 보너스 알. 첫 충전이면 1+1 (보너스 = 상품 알만큼, 서버 chargeBonusOf 와 같은 규칙) */
-export const packBonus = (pack: Pack, firstCharge: boolean) => (firstCharge ? Math.max(pack[1], pack[2]) : pack[2]);
+/** 첫 충전 1+1을 받는 가장 작은 상품의 알 (웹 2,700원 · 300알부터, 서버 POINT_POLICY.firstChargeMinPoints) */
+export const FIRST_CHARGE_MIN_POINTS = 300;
+
+/** 첫 충전 1+1이 붙는 상품인지 (900원 상품은 1+1이 없다) */
+export const packDoubles = (pack: Pack) => pack[1] >= FIRST_CHARGE_MIN_POINTS;
+
+/** 그 상품으로 받는 보너스 알. 첫 충전 1+1이 남아 있고 300알 이상 상품이면 1+1 (보너스 = 상품 알만큼, 서버 chargeBonusOf 와 같은 규칙) */
+export const packBonus = (pack: Pack, firstCharge: boolean) => (firstCharge && packDoubles(pack) ? Math.max(pack[1], pack[2]) : pack[2]);
 
 /** 모자란 알을 한 번에 채우는 가장 작은 상품 (어느 것도 못 채우면 가장 큰 상품) */
 export function packFor(shortfall: number, firstCharge: boolean): Pack {

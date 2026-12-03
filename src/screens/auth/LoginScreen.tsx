@@ -16,6 +16,7 @@ import { fonts, radius, txt } from '../../theme/typography';
 import { COPY } from '../../content/copy';
 import { clearLoginIntent } from '../../services/loginIntent';
 import { trackAction } from '../../services/screenViews';
+import { SIGNUP_BONUS } from '../../services/premium/catalog';
 
 /** 로그인: 큰 문구 + 소셜 아이콘 한 줄. 이메일은 보조 동선으로. 유료 콘텐츠·포인트·마이 탭에서 띄운다 */
 export default function LoginScreen() {
@@ -71,7 +72,7 @@ export default function LoginScreen() {
 
       <View style={s.bottom}>
         {/* 가입 축하 알은 SNS 가입에만 준다 (서버 정책) — 처음 오는 사람에게 살짝 알린다 */}
-        <Text style={s.caption}>SNS 계정으로 처음 가입하면 <Text style={s.bonus}> +50알 </Text></Text>
+        <Text style={s.caption}>SNS 계정으로 처음 가입하면 <Text style={s.bonus}> +{SIGNUP_BONUS}알 </Text></Text>
         {/* 말풍선이 설명 문구를 가리지 않게 그만큼 내린다 */}
         <View style={[s.circles, last && last !== 'email' ? { marginTop: 40 } : null]}>
           {SOCIAL_PROVIDERS.map(p => (

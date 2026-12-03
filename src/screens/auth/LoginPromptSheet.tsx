@@ -10,6 +10,7 @@ import { clearLoginIntent, subscribeLoginPrompt, type LoginPrompt } from '../../
 import { trackAction } from '../../services/screenViews';
 import { colors } from '../../theme/colors';
 import { txt } from '../../theme/typography';
+import { SIGNUP_BONUS } from '../../services/premium/catalog';
 
 /** 막힌 이유에 맞춘 제목·설명 — 왜 지금 가입해야 하는지 한 줄로 */
 function copyOf(p: LoginPrompt): { title: string; body: string } {
@@ -54,9 +55,9 @@ export function LoginPromptHost() {
         <View style={s.body}>
           <Text style={[txt.h2, s.center]} accessibilityRole="header">{c.title}</Text>
           <Text style={[txt.small, s.center, s.desc]}>{c.body}</Text>
-          <View style={s.reward} accessible accessibilityLabel="SNS로 처음 가입하면 50알을 드려요">
+          <View style={s.reward} accessible accessibilityLabel={`SNS로 처음 가입하면 ${SIGNUP_BONUS}알을 드려요`}>
             <Text style={s.rewardText}>SNS로 처음 가입하면</Text>
-            <Amount value={50} after="을" size={14} style={s.rewardText} />
+            <Amount value={SIGNUP_BONUS} after="을" size={14} style={s.rewardText} />
             <Text style={s.rewardText}>드려요</Text>
           </View>
           <View style={s.social}>

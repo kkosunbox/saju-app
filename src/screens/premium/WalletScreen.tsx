@@ -12,7 +12,7 @@ import { Coin, Hero, SubHead } from '../../components/premium/Kit';
 import { usePremium } from '../../context/PremiumContext';
 import { CROWN, SUB_BG, SubscriptionBadge } from '../../components/premium/SubscriptionBadge';
 import { subscriptionLine } from './subscriptionText';
-import { PACKS, SUBSCRIPTION, fmtN, fmtP, packBonus } from '../../services/premium/catalog';
+import { FIRST_CHARGE_MIN_POINTS, PACKS, SUBSCRIPTION, fmtN, fmtP, packBonus, packDoubles } from '../../services/premium/catalog';
 import { TransactionDirection, TransactionType, pointsApi, pointsKeys } from '../../services/server/pointsApi';
 import { useApp } from '../../context/AppContext';
 import { useStoreBilling } from '../../context/StoreBillingContext';
@@ -160,7 +160,7 @@ export default function WalletScreen() {
       )}
 
       <SubHead title="알 충전하기" />
-      {firstCharge ? <Text style={s.firstNote}>첫 충전 1+1 · 충전한 만큼 더 받아요</Text> : null}
+      {firstCharge ? <Text style={s.firstNote}>첫 충전 1+1 · {fmtP(FIRST_CHARGE_MIN_POINTS)} 상품부터 충전한 만큼 더 받아요</Text> : null}
       <View style={{ gap: 12 }}>
         {PACKS.map((pack, i) => {
           const [w, p, , productId] = pack;
@@ -171,7 +171,7 @@ export default function WalletScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <CoinBox />
                 <Text style={s.packCount}>{fmtP(p)}</Text>
-                {firstCharge
+                {firstCharge && packDoubles(pack)
                   ? <View style={s.firstBonus}><Text style={s.firstBonusText}>보너스 {fmtP(b)}</Text></View>
                   : b ? <View style={s.bonus}><Text style={s.chipText}>+{b} 보너스</Text></View> : null}
               </View>

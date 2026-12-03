@@ -150,7 +150,7 @@ export default function ContentScreen() {
           <MascotPeek width={112} top={7.5} opacity={0.55} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 18 }}>
             <Text style={s.bundleT}>인생 패키지</Text>
-            <View style={s.bundleTag}><Text style={s.bundleTagText}>21% 할인</Text></View>
+            <View style={s.bundleTag}><Text style={s.bundleTagText}>{Math.round((1 - BUNDLE.cost / BUNDLE.orig!) * 100)}% 할인</Text></View>
           </View>
           <Text style={s.bundleD}>{bundle.desc}</Text>
           <Text style={s.bundleOrig}>{fmtN(bundle.orig!)}알</Text>
