@@ -26,9 +26,9 @@ import GradientBorder from '../../components/GradientBorder';
 import { Period } from '../../types';
 import { HeadTitle } from '../../components/SectionHeader';
 import { PointPill } from '../../components/HeaderPoints';
-import { parseISO } from '../../utils/date';
+import { promosOf } from '../../services/promo/promos';
 import ContentBanners, { Banner } from './ContentBanners';
-import LifeMapCards from '../../components/home/LifeMapCards';
+import FortuneCovers, { FORTUNE_COVERS_TITLE } from '../../components/home/FortuneCovers';
 
 /** [화면, 그림, 제목, 설명, 그림 높이(Figma에서 보이는 크기)] */
 type Entry = [PremiumKey, ArtName, string, string, number];
@@ -38,15 +38,13 @@ const PERIODS: [Period, ArtName, string, string][] = isDark
   : [['weekly', 'week', '주간', '#F3FFC6'], ['monthly', 'month', '월간', '#FFE6EA'], ['yearly', 'year', '연간', '#F6EEFC']];
 /** [제목, 부제목, 카드] */
 const LIST: [string, string, Entry[]][] = [
-  ['올해와 이달', '올해 큰 흐름부터 이달의 좋은 날까지', [['newyear', 'premium-newyear', '신년운세', '올해 · 새해 미리보기 · 분기 전략', 37], ['monthly', 'premium-monthly', '월별 상세운세', '달력 · 좋은 날 · 이달의 미션', 37]]],
+  ['이달의 운세', '이번 달의 흐름과 좋은 날', [['monthly', 'premium-monthly', '월별 상세운세', '달력 · 좋은 날 · 이달의 미션', 37]]],
   ['테마 운세', '연애 · 재물 · 일, 궁금한 것만 깊이', [
     ['theme-love', 'premium-love', '연애 · 결혼', '연애 스타일 · 인연의 해', 35], ['theme-money', 'premium-money', '재물', '돈 성향 · 재물 흐름', 37],
     ['theme-career', 'premium-career', '직업 · 적성', '맞는 일 · 커리어 상승기', 38], ['lucky', 'premium-lucky', '길일 찾기', '이사 · 계약 · 고백 · 면접', 35],
   ]],
 ];
 
-/** 설명이 긴 카드는 Figma에서 자간을 더 좁혔다 (신년운세 -0.1em) */
-const TIGHT_D: Partial<Record<PremiumKey, number>> = { newyear: -1.2 };
 const CARD_H = 118;
 /** Coming Soon 접힌 상태에서 보이는 카드 수 (세 줄) */
 const SOON_FOLD = 6;
@@ -62,7 +60,7 @@ function ContentHeading({ title, caption, roomy = false, tight = false, top = 32
   );
 }
 
-/** 콘텐츠 탭 (피그마 422:2369) — 기간별 운세 → 인생 지도 → 무료로 즐기기 → 지금 가장 많이 보는 → 올해와 이달 → 테마 운세 → Coming Soon */
+/** 콘텐츠 탭 (피그마 422:2369) — 기간별 운세 → 신년운세·평생운·상세 사주 해석 → 무료로 즐기기 → 지금 가장 많이 보는 → 이달의 운세 → 테마 운세 → Coming Soon */
 export default function ContentScreen() {
   const { sendInvite: invite, inviteShareSheet } = useInviteShare();
   const nav = useNavigation();
@@ -88,11 +86,7 @@ export default function ContentScreen() {
   ];
   const spouseOwned = owned(ITEMS.spouse().key);
   const soon = UPCOMING.filter(c => c.status === 'soon');
-  const nextYear = parseISO(today).y + 1;
-  // 배너: 새해 → 평생운 → 미래 배우자 → 운알톡
   const BANNERS: Banner[] = [
-    { key: 'newyear', bg: require('../../../assets/figma/content/banner-newyear.webp'), title: [[`${nextYear}년, `, '#68F7F0'], ['나에게 어떤 일이 생길까?']], sub: `${nextYear}년 운세 확인하기 →`, go: () => nav.navigate('NewYear', { year: nextYear }) },
-    { key: 'life', bg: require('../../../assets/figma/content/banner-life.webp'), title: [['내 인생은 앞으로 '], ['어떻게 펼쳐질까?', '#E5DCFF']], sub: '나의 평생운 확인하기 →', go: () => openPremium(nav, 'life') },
     { key: 'spouse', bg: require('../../../assets/figma/content/banner-spouse.webp'), title: [['나의 미래'], [' 배우자는?', '#F3C5DD']], sub: '나의 미래 배우자 확인하기 →', go: () => nav.navigate('Spouse') },
     {
       key: 'consult',
@@ -142,8 +136,8 @@ export default function ContentScreen() {
         ))}
       </View>
 
-      <ContentHeading title="나의 인생 지도" caption="타고난 사주로 그려 보는 내 삶의 큰 그림" tight />
-      <LifeMapCards />
+      <ContentHeading title={FORTUNE_COVERS_TITLE} caption="운의 흐름과 타고난 성향" tight />
+      <FortuneCovers screen="content" today={today} promos={promosOf(nav, today)} />
 
       {bundle && (
         <GradientBorder width={1} outer={{ marginTop: 16 }} style={s.bundle}>
@@ -200,7 +194,7 @@ export default function ContentScreen() {
                   <View style={s.price}><PriceTag item={defaultItem(k as Exclude<PremiumKey, 'lounge'>, today)} small variant="figma" /></View>
                 </View>
                 <Text style={[s.freeT, s.soonT]} numberOfLines={1}>{t}</Text>
-                <View style={s.bleed}><Text style={[s.freeD, s.premiumD, TIGHT_D[k] != null && { letterSpacing: TIGHT_D[k] }, k === 'newyear' && { fontSize: 12 }]} numberOfLines={1}>{d}</Text></View>
+                <View style={s.bleed}><Text style={[s.freeD, s.premiumD]} numberOfLines={1}>{d}</Text></View>
               </PressableScale>
             ))}
             {g === '테마 운세' ? EXTRA.map(extraCard) : null}

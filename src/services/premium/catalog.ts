@@ -34,7 +34,7 @@ export const newYearKeyOfMonth = (key: string): string | null => {
  */
 export function newYearFor(y: number, owned: (key: string) => boolean): Item {
   const item = ITEMS.newyear(y);
-  const held = Array.from({ length: 12 }, (_, i) => ITEMS.monthly(y, i + 1).key).filter(owned).length;
+  const held = Array.from({ length: 12 }, (_, i) => ITEMS.monthly(y, i + 1).key).filter(key => owned(key)).length;
   if (!held) return item;
   return { ...item, cost: Math.max(0, item.cost - held * MONTHLY_COST), orig: item.cost, desc: `${item.desc} · 이미 연 ${held}개월은 빼고 계산했어요` };
 }
@@ -45,7 +45,7 @@ export const THEME_T: Record<ThemeKind, string> = { love: '연애·결혼 운세
 export const ITEMS = {
   sajuDeep: (): Item => ({ key: 'saju', title: '상세 사주 해석', cost: 400, scope: '한 번 열면 계속 볼 수 있어요', desc: '사주 원국표 · 오행 균형 · 타고난 본성 · 십성과 신살 · 연애 · 재물 · 직업 · 건강 · 대운 · 개운법' }),
   life: (): Item => ({ key: 'life', title: '평생운 · 10년 대운', cost: 400, scope: '한 번 열면 계속 볼 수 있어요', desc: '초년·중년·말년 · 인생 그래프 · 10년 대운 · 황금기와 조심할 시기 · 앞으로 10년의 해마다 흐름' }),
-  newyear: (y: number): Item => ({ key: 'newyear:' + y, title: y + '년 신년운세', cost: NEWYEAR_COST, scope: `${y}년 운세와 1~12월 상세운세를 계속 볼 수 있어요`, desc: `올해 총운과 사자성어 · 띠와 삼재 · 분야별 6대 운세 · 분기 전략 · 12개월 흐름 · 개운법 · ${y}년 1~12월 월별 상세운세 포함` }),
+  newyear: (y: number): Item => ({ key: 'newyear:' + y, title: y + '년 신년운세', cost: NEWYEAR_COST, scope: `${y}년 운세와 1~12월 상세운세를 계속 볼 수 있어요`, desc: `올해 총운과 사자성어 · 10년 대운 속의 올해 · 띠와 삼재 · 분야별 6대 운세 · 귀인 띠 · 분기 전략 · 12개월 흐름 · 개운법 · ${y}년 1~12월 월별 상세운세 포함` }),
   monthly: (y: number, m: number): Item => ({ key: `monthly:${y}-${String(m).padStart(2, '0')}`, title: `${y}년 ${m}월 상세운세`, cost: MONTHLY_COST, scope: '그달의 운세를 계속 볼 수 있어요', desc: '이달의 총운 · 운세 달력 · 주차별 흐름 · 분야별 운세 · 좋은 날과 조심할 날 · 이달의 미션' }),
   theme: (k: ThemeKind): Item => ({
     key: 'theme:' + k, title: THEME_T[k], cost: 200, scope: '한 번 열면 계속 볼 수 있어요',
