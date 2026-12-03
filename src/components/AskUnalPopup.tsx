@@ -67,6 +67,8 @@ export default function AskUnalPopup({ source, visible, top, bg }: { source: Cha
       <LinearGradient colors={[bg, bg, bg + '00']} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
     </Animated.View>
     <Animated.View style={[s.wrap, style]}>
+      {/* 운알톡 동그라미와 같은 하늘색 그라데이션을 얇은 테두리로 두른 흰 카드 */}
+      <LinearGradient colors={RING} locations={[0, 0.47, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.ring}>
       <View style={s.card}>
         {composing ? (
           <>
@@ -89,10 +91,11 @@ export default function AskUnalPopup({ source, visible, top, bg }: { source: Cha
               <Text style={s.title}>더 궁금한게 있나요?</Text>
               <Text style={s.sub} numberOfLines={1}>{source.title ? `${source.title}에 대해 이어서 물어볼 수 있어요` : '운알이한테 이어서 물어볼 수 있어요'}</Text>
             </View>
-            <Text style={s.cta}>물어보기 →</Text>
+            <View style={s.ctaPill}><Text style={s.cta}>물어보기 →</Text></View>
           </PressableScale>
         )}
       </View>
+      </LinearGradient>
       {/* 닫기 — 카드 오른쪽 위 모서리에 걸친 동그라미 */}
       <PressableScale onPress={() => setDismissed(true)} hitSlop={10} scaleTo={0.9} style={s.close} accessibilityLabel="운알이 닫기">
         <Icon name="close" size={12} color={colors.inkSub} strokeWidth={2.4} />
@@ -109,6 +112,11 @@ const FADE_H = 40;
 
 /** 알림처럼 떠 있는 그림자 */
 const DROP = { shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 } as const;
+/** 카드는 넓고 옅은 그림자로 본문 위에 살짝 떠 있게 */
+const LIFT = { shadowColor: '#0B2A4A', shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 10 } as const;
+/** 운알톡 동그라미 테두리와 같은 하늘색 그라데이션 (BottomNavigation ORB_RING) */
+const RING = ['#1BADFE', '#C4E3F3', '#3BB9FE'] as const;
+const RING_W = 1.5;
 
 const s = StyleSheet.create({
   // 화면 위쪽(상단 바 바로 아래)에 본문 위로 떠 있다
@@ -117,13 +125,17 @@ const s = StyleSheet.create({
   fade: { position: 'absolute', left: 0, right: 0, top: 0, bottom: -FADE_H },
   // 닫기 동그라미가 카드 위로 걸치는 만큼 위를 비운다
   wrap: { paddingHorizontal: SCREEN_PX, paddingTop: 12 },
-  card: { borderRadius: radius.lg, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 20, borderWidth: 1, borderColor: colors.line, ...DROP },
-  close: { position: 'absolute', top: 2, right: SCREEN_PX - 10, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.lineStrong, ...DROP },
-  open: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 6 },
+  // 그라데이션 테두리 — 안쪽 흰 카드보다 RING_W만큼 크다. 본문의 연회색 카드와 섞이지 않게 바탕은 흰색
+  ring: { borderRadius: radius.lg, padding: RING_W, ...LIFT },
+  card: { borderRadius: radius.lg - RING_W, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 18 },
+  close: { position: 'absolute', top: 2, right: SCREEN_PX - 10, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.lineStrong, ...DROP },
+  open: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 2 },
   mascot: { width: 34, height: 30.4 },
   title: { fontSize: 14, fontWeight: '700', color: colors.ink, letterSpacing: -0.5 },
   sub: { fontSize: 12, color: colors.inkSub, letterSpacing: -0.4 },
-  cta: { fontSize: 13, fontWeight: '700', color: colors.accent, letterSpacing: -0.4 },
+  // 물어보기는 먹남색 알약 버튼 (앱의 기본 버튼색)
+  ctaPill: { backgroundColor: colors.navy, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8 },
+  cta: { fontSize: 12.5, fontWeight: '600', color: colors.white, letterSpacing: -0.3 },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   input: { flex: 1, minHeight: 36, maxHeight: 110, paddingTop: 8, paddingBottom: 8, fontSize: 14, lineHeight: 20, color: colors.ink, letterSpacing: -0.6 },
   send: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
