@@ -48,6 +48,9 @@ function CoinPill({ label, sign, color = colors.white }: { label: string; sign?:
   );
 }
 
+/** 상점에서 '인기' 표시를 다는 상품 (웹 2,700원 · 300알) */
+const POPULAR_PACK = 'points_3000';
+
 /** 인기 상품 테두리 — 디자인의 하늘색 그라디언트에서 연한 부분이 테두리를 따라 천천히 흘러가고, 바깥이 은은하게 빛난다 */
 function PopularBorder({ children }: { children: React.ReactNode }) {
   const reduced = useReducedMotion();
@@ -164,6 +167,7 @@ export default function WalletScreen() {
       <View style={{ gap: 12 }}>
         {PACKS.map((pack, i) => {
           const [w, p, , productId] = pack;
+          const popular = productId === POPULAR_PACK;
           const b = packBonus(pack, firstCharge);
           const price = Platform.OS === 'web' ? `${w.toLocaleString('ko-KR')}원` : billing.products[productId]?.displayPrice ?? '가격 확인';
           const row = (
@@ -180,8 +184,8 @@ export default function WalletScreen() {
           );
           return (
             <PressableScale key={w} onPress={() => openCharge(i)} accessibilityLabel={`${fmtP(p + b)} ${price}`}>
-              {i === 3 ? <PopularBorder>{row}</PopularBorder> : <View style={s.pack}>{row}</View>}
-              {i === 3 ? <View style={s.bestTag}><Text style={s.bestText}>인기</Text></View> : null}
+              {popular ? <PopularBorder>{row}</PopularBorder> : <View style={s.pack}>{row}</View>}
+              {popular ? <View style={s.bestTag}><Text style={s.bestText}>인기</Text></View> : null}
             </PressableScale>
           );
         })}
