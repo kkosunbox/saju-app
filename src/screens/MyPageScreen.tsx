@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, AppState, DevSettings, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Animated, AppState, DevSettings, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as Updates from 'expo-updates';
 import { useFocusEffect, useNavigation } from '@/navigation/compat';
 import { router } from 'expo-router';
@@ -35,6 +35,7 @@ import { MBTI_INFO } from '../data/mbtiData';
 import { RELATIONSHIP_LABEL, User } from '../types';
 import { colors } from '../theme/colors';
 import { shadow, txt } from '../theme/typography';
+import { motion, useReducedMotion, useScreenLive } from '../utils/motion';
 import appJson from '../../app.json';
 
 const THEME_LABEL: Record<ThemePref, string> = { system: '시스템', light: '라이트', dark: '다크' };
@@ -59,6 +60,28 @@ function ProfileHeading({ title }: { title: string }) {
   return <View style={s.sectionHeading}>
     <Text style={[s.sectionTitle, title === '내 프로필' && { letterSpacing: 0 }]} accessibilityRole="header">{title}</Text>
   </View>;
+}
+
+/** 첫 충전 1+1이 남았을 때 충전 버튼 모서리에 붙는 배지 — 살짝 커졌다 작아지며 눈길을 끈다 (동작 줄이기면 멈춘다) */
+function FirstChargeBadge() {
+  const live = useScreenLive();
+  const reduced = useReducedMotion();
+  const [scale] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!live || reduced) { scale.setValue(1); return; }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(scale, { toValue: 1.15, duration: motion.base, easing: motion.easeInOut, useNativeDriver: true }),
+      Animated.timing(scale, { toValue: 1, duration: motion.base, easing: motion.easeInOut, useNativeDriver: true }),
+      Animated.delay(1400),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [live, reduced, scale]);
+  return (
+    <Animated.View pointerEvents="none" style={[s.firstBadge, { transform: [{ scale }] }]}>
+      <Text style={s.firstBadgeText}>1+1</Text>
+    </Animated.View>
+  );
 }
 
 const PROFILE_PAGE_SIZE = 10;
@@ -155,7 +178,7 @@ export default function MyPageScreen() {
   const [installOpen, setInstallOpen] = useState(false);
   // 대표 프로필 운세만 (메인에서 다른 프로필을 보는 중이면 숨긴다)
   const fortune = viewed?.forProfile == null ? viewed : null;
-  const { points, ownedCount, toast, subscription } = usePremium();
+  const { points, ownedCount, toast, subscription, firstCharge } = usePremium();
   const fortuneOpened = useOpened('fortune').opened; // 뽑기 전엔 점수 대신 홈으로 뽑으러 가게 한다
   const [theme] = useState<ThemePref>(readThemePrefSync());
   const [themeAsk, setThemeAsk] = useState<ThemePref | null>(null);
@@ -247,22 +270,44 @@ export default function MyPageScreen() {
         </View>
       </View>
 
+      <ProfileHeading title="알" />
+      <Card style={s.wallet}>
+        <View style={s.walletTop}>
+          <Image source={require('../../assets/figma/my-page/wallet-mascot.png')} style={{ width: 35, height: 32 }} contentFit="cover" />
+          <View style={{ flex: 1 }}>
+            <Text style={s.walletCaption}>보유 알</Text>
+            <Text style={s.walletCount}>{fmtN(points)}</Text>
+          </View>
+          <PressableScale onPress={() => nav.navigate('Wallet')} style={s.charge} scaleTo={0.95} accessibilityLabel={firstCharge ? '충전, 첫 충전 1+1' : '충전'}>
+            <Text style={s.chargeLabel}>충전</Text>
+            {firstCharge ? <FirstChargeBadge /> : null}
+          </PressableScale>
+        </View>
+        {/* 첫 충전 1+1이 남아 있으면 (게스트 포함) 한 줄 띠로 알린다 — 받고 나면 사라진다 */}
+        {firstCharge ? (
+          <PressableScale onPress={() => nav.navigate('Wallet')} style={s.firstBanner} scaleTo={0.98} accessibilityRole="button" accessibilityLabel="첫 충전 1+1 · 알을 두 배로" accessibilityHint="알 충전 화면으로 가요">
+            <Text style={[s.firstBannerText, { flex: 1 }]} numberOfLines={1}>첫 충전 1+1 · 알을 두 배로</Text>
+            <FigmaAsset name="smallChevron" tint={colors.accent} />
+          </PressableScale>
+        ) : null}
+        {([['coins', '이용 내역 · 요금 안내', () => nav.navigate('Wallet')], ['premium', `프리미엄 콘텐츠 · 보유 ${ownedCount}개`, () => nav.navigate('OwnedContent')]] as const).map(([icon, title, go]) => (
+          <PressableScale key={icon} onPress={go} style={s.walletRow} scaleTo={0.98}>
+            <FigmaAsset name={icon} />
+            <Text style={s.menuLabel}>{title}</Text>
+            <View style={s.menuArrow}><FigmaAsset name="chevron" /></View>
+          </PressableScale>
+        ))}
+        {/* 구독 중이면 구독 관리로, 아니면 구독 안내로 */}
+        <PressableScale onPress={() => router.push(subscription ? '/subscription' : '/subscribe')} style={s.walletRow} scaleTo={0.98} accessibilityLabel={subscription ? '정기 구독 관리' : '정기 구독 안내'}>
+          <View style={s.subIcon}><SolidIcon name="crown" size={13} color={CROWN} /></View>
+          <Text style={s.menuLabel}>{subscription ? '정기 구독 관리' : '정기 구독'}</Text>
+          <View style={s.menuArrow}><FigmaAsset name="chevron" /></View>
+        </PressableScale>
+      </Card>
+
       {/* 프로필 — 나와 함께 운세를 보는 사람들 (대표 프로필이 오늘의 운세 · 운알톡 기준) */}
       <ProfileHeading title="프로필" />
       <MyProfiles key={user.id} profiles={profiles} />
-
-      <ProfileHeading title="화면 모드" />
-      <Segmented<ThemePref>
-        variant="figma"
-        options={[{ key: 'system', label: '시스템', renderIcon: () => <FigmaAsset name="system" /> }, { key: 'light', label: '라이트', renderIcon: on => <FigmaAsset name="sun" tint={on ? colors.ink : '#808080'} /> }, { key: 'dark', label: '다크', renderIcon: on => <FigmaAsset name="moon" tint={on ? colors.ink : '#808080'} /> }]}
-        value={theme}
-        onChange={async t => {
-          if (t === theme) return;
-          if (Platform.OS !== 'web') { setThemeAsk(t); return; }
-          await saveThemePref(t);
-          reloadApp();
-        }}
-      />
 
       <ProfileHeading title="알림" />
       {Platform.OS === 'web' ? (
@@ -314,32 +359,18 @@ export default function MyPageScreen() {
         </Card>
       )}
 
-      <ProfileHeading title="알" />
-      <Card style={s.wallet}>
-        <View style={s.walletTop}>
-          <Image source={require('../../assets/figma/my-page/wallet-mascot.png')} style={{ width: 35, height: 32 }} contentFit="cover" />
-          <View style={{ flex: 1 }}>
-            <Text style={s.walletCaption}>보유 알</Text>
-            <Text style={s.walletCount}>{fmtN(points)}</Text>
-          </View>
-          <PressableScale onPress={() => nav.navigate('Wallet')} style={s.charge} scaleTo={0.95}>
-            <Text style={s.chargeLabel}>충전</Text>
-          </PressableScale>
-        </View>
-        {([['coins', '이용 내역 · 요금 안내', () => nav.navigate('Wallet')], ['premium', `프리미엄 콘텐츠 · 보유 ${ownedCount}개`, () => nav.navigate('OwnedContent')]] as const).map(([icon, title, go]) => (
-          <PressableScale key={icon} onPress={go} style={s.walletRow} scaleTo={0.98}>
-            <FigmaAsset name={icon} />
-            <Text style={s.menuLabel}>{title}</Text>
-            <View style={s.menuArrow}><FigmaAsset name="chevron" /></View>
-          </PressableScale>
-        ))}
-        {/* 구독 중이면 구독 관리로, 아니면 구독 안내로 */}
-        <PressableScale onPress={() => router.push(subscription ? '/subscription' : '/subscribe')} style={s.walletRow} scaleTo={0.98} accessibilityLabel={subscription ? '정기 구독 관리' : '정기 구독 안내'}>
-          <View style={s.subIcon}><SolidIcon name="crown" size={13} color={CROWN} /></View>
-          <Text style={s.menuLabel}>{subscription ? '정기 구독 관리' : '정기 구독'}</Text>
-          <View style={s.menuArrow}><FigmaAsset name="chevron" /></View>
-        </PressableScale>
-      </Card>
+      <ProfileHeading title="화면 모드" />
+      <Segmented<ThemePref>
+        variant="figma"
+        options={[{ key: 'system', label: '시스템', renderIcon: () => <FigmaAsset name="system" /> }, { key: 'light', label: '라이트', renderIcon: on => <FigmaAsset name="sun" tint={on ? colors.ink : '#808080'} /> }, { key: 'dark', label: '다크', renderIcon: on => <FigmaAsset name="moon" tint={on ? colors.ink : '#808080'} /> }]}
+        value={theme}
+        onChange={async t => {
+          if (t === theme) return;
+          if (Platform.OS !== 'web') { setThemeAsk(t); return; }
+          await saveThemePref(t);
+          reloadApp();
+        }}
+      />
 
       <ProfileHeading title="계정" />
       {account ? (
@@ -473,4 +504,8 @@ const s = StyleSheet.create({
   sep: { width: 1, height: 12, backgroundColor: colors.lineStrong },
   charge: { height: 40, paddingHorizontal: 20, borderRadius: 5, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   chargeLabel: profileType(14, '600', 17, -0.28, '#EDEDED'),
+  firstBadge: { position: 'absolute', top: -8, right: -6, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 999, backgroundColor: colors.accent, borderWidth: 1.5, borderColor: colors.white },
+  firstBadgeText: profileType(11, '800', 14, -0.2, colors.white),
+  firstBanner: { marginHorizontal: 16, marginBottom: 12, minHeight: 40, paddingHorizontal: 12, borderRadius: 8, backgroundColor: 'rgba(40, 178, 254, 0.1)', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  firstBannerText: profileType(13, '700', 18, -0.52, colors.accent),
 });
