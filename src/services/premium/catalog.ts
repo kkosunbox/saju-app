@@ -18,9 +18,9 @@ export interface Item {
 /** 신년운세는 그해 1~12월 월별 상세운세를 함께 연다. 서버 premium-catalog 와 같은 값 */
 export const NEWYEAR_COST = 500;
 export const MONTHLY_COST = 40;
-const SPOUSE_COST = 200;
+const SPOUSE_COST = 100;
 /** 처음 가입하는 SNS 계정에 주는 가입 축하 알 (서버 POINT_POLICY.signupBonus) */
-export const SIGNUP_BONUS = 30;
+export const SIGNUP_BONUS = 50;
 
 /** 월별 상세운세 키(monthly:YYYY-MM)를 함께 여는 신년운세 키, 다른 키면 null (서버 newYearKeyOfMonth) */
 export const newYearKeyOfMonth = (key: string): string | null => {
