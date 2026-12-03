@@ -16,7 +16,7 @@ import { ART, Logo } from '../components/Mascot';
 import { usePromoTrack } from '../components/PromoSlot';
 import { CostPill, LineTag } from '../components/premium/Kit';
 import { PointPill } from '../components/HeaderPoints';
-import FortuneCovers, { FORTUNE_COVERS_TITLE } from '../components/home/FortuneCovers';
+import FortuneCovers, { FORTUNE_COVERS_TITLE, FortuneCoversSale } from '../components/home/FortuneCovers';
 import { ITEMS } from '../services/premium/catalog';
 import { promosOf } from '../services/promo/promos';
 import { useFortuneDraw } from '../services/content/opened';
@@ -236,7 +236,10 @@ export default function HomeScreen() {
             style={{ marginTop: 16 }}
           />
 
-          <Text style={[s.section, { marginTop: 32 }]} accessibilityRole="header">{FORTUNE_COVERS_TITLE}</Text>
+          <View style={[s.sectionRow, { marginTop: 32 }]}>
+            <Text style={[s.section, s.sectionInRow]} accessibilityRole="header">{FORTUNE_COVERS_TITLE}</Text>
+            <FortuneCoversSale today={today} />
+          </View>
           <FortuneCovers screen="home" today={today} promos={promos} />
           <View style={s.cats}>
             {CATEGORIES.map(c => (
@@ -340,6 +343,8 @@ const s = StyleSheet.create({
   dotOn: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#7FB3FF' },
 
   section: { ...sansW('700'), fontSize: 16, lineHeight: 18, letterSpacing: -0.8, color: TITLE_INK, marginBottom: 16, includeFontPadding: false },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 },
+  sectionInRow: { marginBottom: 0 },
 
   // 70×70 타일 4개, 아래 7에 이름 (Figma 행 간격 16)
   // 타일 4개가 폭을 나눠 채운다 (Figma 70 · 간격 16) — 높이 70은 그대로

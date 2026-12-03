@@ -44,10 +44,16 @@ export function Pill({ children, tone = 'default', style }: { children: React.Re
 }
 
 /** 남색 알약 가격 "◎ 300" — small은 '곧 오픈' 카드처럼 좁은 자리용 */
-export function CostPill({ cost, small, variant = 'default' }: { cost: number; small?: boolean; variant?: 'default' | 'figma' }) {
+export function CostPill({ cost, orig, small, variant = 'default' }: { cost: number; orig?: number; small?: boolean; variant?: 'default' | 'figma' }) {
   const figma = variant === 'figma';
   return (
-    <View style={[s.cost, small && s.costSmall, figma && s.figmaCost]}>
+    <View style={[s.cost, small && s.costSmall, figma && s.figmaCost, !!orig && s.costSale]}>
+      {orig ? (
+        <>
+          <Text style={[s.costText, small && s.costTextSmall, figma && s.figmaCostText, s.costOrig]}>{orig.toLocaleString('ko-KR')}</Text>
+          <View style={[s.costDivider, (small || figma) && s.costDividerSmall]} />
+        </>
+      ) : null}
       {figma ? <Image source={ART.mascot} style={{ width: 13, height: 12 }} resizeMode="contain" /> : <Coin size={small ? 11 : 14} />}
       <Text style={[s.costText, small && s.costTextSmall, figma && s.figmaCostText]}>{cost.toLocaleString('ko-KR')}</Text>
     </View>
@@ -68,11 +74,8 @@ export function PriceTag({ item, small, variant = 'default' }: { item: Item; sma
   const { owned, yearCovered, subscriptionFree } = usePremium();
   if (owned(item.key) || yearCovered(item.key)) return <LineTag label="보유" color={OWNED_GREEN} variant={variant} />;
   if (subscriptionFree(item.key)) return <SubscriptionBadge label="구독 무료" small={small} />;
-  const cost = <CostPill cost={item.cost} small={small} variant={variant} />;
-  // 이벤트 할인은 딱지 없이 원래 가격에 줄만 긋는다: ~~300~~ ◎ 50
-  return item.event && item.orig ? (
-    <View style={s.row4}><Text style={[s.tagOrig, small && s.tagOrigSmall]}>{item.orig.toLocaleString('ko-KR')}</Text>{cost}</View>
-  ) : cost;
+  // 할인 중이면 같은 알약 안에 원래 가격을 흐리게 긋고 지금 가격을 보여 준다: [ ~~900~~ | ◎ 600 ]
+  return <CostPill cost={item.cost} orig={item.event ? item.orig : undefined} small={small} variant={variant} />;
 }
 
 /** 화면 상단: 열람 중 / 미리보기 */
@@ -521,8 +524,10 @@ const s = StyleSheet.create({
   costSmall: { gap: 2, paddingRight: 6, paddingVertical: 2 },
   costText: { fontSize: 12, lineHeight: 16, fontWeight: '700', color: colors.white },
   costTextSmall: { fontSize: 10, lineHeight: 14 },
-  tagOrig: { ...sansW('500'), fontSize: 12, lineHeight: 16, color: colors.inkMute, textDecorationLine: 'line-through' },
-  tagOrigSmall: { fontSize: 10, lineHeight: 12, includeFontPadding: false },
+  costSale: { paddingLeft: 8 },
+  costOrig: { ...sansW('500'), color: 'rgba(255,255,255,0.5)', textDecorationLine: 'line-through', textDecorationColor: 'rgba(255,255,255,0.5)' },
+  costDivider: { width: StyleSheet.hairlineWidth, height: 10, marginHorizontal: 2, backgroundColor: 'rgba(255,255,255,0.28)' },
+  costDividerSmall: { height: 8, marginHorizontal: 1 },
   figmaCost: { height: 18, gap: 2, paddingLeft: 5, paddingRight: 6, paddingVertical: 3 },
   figmaCostText: { ...sansW('700'), fontSize: 10, lineHeight: 12, letterSpacing: 0, includeFontPadding: false },
   figmaLineTag: { paddingVertical: 2, borderWidth: 0.5, opacity: 1 },

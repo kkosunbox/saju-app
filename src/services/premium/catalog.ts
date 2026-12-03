@@ -11,12 +11,18 @@ import { RELATIONSHIP_INFO } from '../../data/relationships';
 export interface Item {
   key: string; title: string; cost: number; scope: string; desc: string;
   until?: string; orig?: number; includes?: string[];
-  /** 이벤트 할인 중 (가격 옆에 '이벤트' 딱지). orig에 원래 가격 */
+  /** 할인 중: orig(원래 가격)에 취소선을 긋고 cost를 보여 준다 */
   event?: boolean;
+  /** 신년운세: 이미 연 달을 빼기 전 가격 */
+  credited?: number;
 }
 
 /** 신년운세는 그해 1~12월 월별 상세운세를 함께 연다. 서버 premium-catalog 와 같은 값 */
-export const NEWYEAR_COST = 500;
+export const NEWYEAR_COST = 600;
+/** 원래 가격 (취소선). 서버 premium-catalog originalCost 와 같은 값 */
+const NEWYEAR_ORIG = 900;
+const SAJU_ORIG = 600;
+const LIFE_ORIG = 600;
 export const MONTHLY_COST = 40;
 const SPOUSE_COST = 100;
 /** 처음 가입하는 SNS 계정에 주는 가입 축하 알 (서버 POINT_POLICY.signupBonus) */
@@ -36,16 +42,16 @@ export function newYearFor(y: number, owned: (key: string) => boolean): Item {
   const item = ITEMS.newyear(y);
   const held = Array.from({ length: 12 }, (_, i) => ITEMS.monthly(y, i + 1).key).filter(key => owned(key)).length;
   if (!held) return item;
-  return { ...item, cost: Math.max(0, item.cost - held * MONTHLY_COST), orig: item.cost, desc: `${item.desc} · 이미 연 ${held}개월은 빼고 계산했어요` };
+  return { ...item, cost: Math.max(0, item.cost - held * MONTHLY_COST), credited: item.cost, desc: `${item.desc} · 이미 연 ${held}개월은 빼고 계산했어요` };
 }
 
 export type ThemeKind = 'love' | 'money' | 'career';
 export const THEME_T: Record<ThemeKind, string> = { love: '연애·결혼 운세', money: '재물 운세', career: '직업·적성 운세' };
 
 export const ITEMS = {
-  sajuDeep: (): Item => ({ key: 'saju', title: '상세 사주 해석', cost: 400, scope: '한 번 열면 계속 볼 수 있어요', desc: '사주 원국표 · 오행 균형 · 타고난 본성 · 십성과 신살 · 연애 · 재물 · 직업 · 건강 · 대운 · 개운법' }),
-  life: (): Item => ({ key: 'life', title: '평생운 · 10년 대운', cost: 400, scope: '한 번 열면 계속 볼 수 있어요', desc: '초년·중년·말년 · 인생 그래프 · 10년 대운 · 황금기와 조심할 시기 · 앞으로 10년의 해마다 흐름' }),
-  newyear: (y: number): Item => ({ key: 'newyear:' + y, title: y + '년 신년운세', cost: NEWYEAR_COST, scope: `${y}년 운세와 1~12월 상세운세를 계속 볼 수 있어요`, desc: `올해 총운과 사자성어 · 10년 대운 속의 올해 · 띠와 삼재 · 분야별 6대 운세 · 귀인 띠 · 분기 전략 · 12개월 흐름 · 개운법 · ${y}년 1~12월 월별 상세운세 포함` }),
+  sajuDeep: (): Item => ({ key: 'saju', title: '상세 사주 해석', cost: 400, orig: SAJU_ORIG, event: true, scope: '한 번 열면 계속 볼 수 있어요', desc: '사주 원국표 · 오행 균형 · 타고난 본성 · 십성과 신살 · 연애 · 재물 · 직업 · 건강 · 대운 · 개운법' }),
+  life: (): Item => ({ key: 'life', title: '평생운 · 10년 대운', cost: 400, orig: LIFE_ORIG, event: true, scope: '한 번 열면 계속 볼 수 있어요', desc: '초년·중년·말년 · 인생 그래프 · 10년 대운 · 황금기와 조심할 시기 · 앞으로 10년의 해마다 흐름' }),
+  newyear: (y: number): Item => ({ key: 'newyear:' + y, title: y + '년 신년운세', cost: NEWYEAR_COST, orig: NEWYEAR_ORIG, event: true, scope: `${y}년 운세와 1~12월 상세운세를 계속 볼 수 있어요`, desc: `올해 총운과 사자성어 · 10년 대운 속의 올해 · 띠와 삼재 · 분야별 6대 운세 · 귀인 띠 · 분기 전략 · 12개월 흐름 · 개운법 · ${y}년 1~12월 월별 상세운세 포함` }),
   monthly: (y: number, m: number): Item => ({ key: `monthly:${y}-${String(m).padStart(2, '0')}`, title: `${y}년 ${m}월 상세운세`, cost: MONTHLY_COST, scope: '그달의 운세를 계속 볼 수 있어요', desc: '이달의 총운 · 운세 달력 · 주차별 흐름 · 분야별 운세 · 좋은 날과 조심할 날 · 이달의 미션' }),
   theme: (k: ThemeKind): Item => ({
     key: 'theme:' + k, title: THEME_T[k], cost: 200, scope: '한 번 열면 계속 볼 수 있어요',
@@ -97,8 +103,8 @@ export function bundleFor(owned: (key: string) => boolean): Item | null {
 }
 
 export const PRICE_TABLE: [string, string][] = [
-  ['오늘의 운세 · 4가지 분석 · 종합', '무료'], ['주간 운세 · 기본 궁합', '무료'], ['찰떡 MBTI · 사주 캐릭터 · 오늘의 부적', '무료'], ['월별 상세운세', '40알 / 월'], ['신년운세', '500알 / 해 · 그해 월별 상세운세 포함 (연 달은 40알씩 빼요)'],
-  ['상세 사주 해석', '400알 · 소장'], ['평생운 · 10년 대운', '400알 · 소장'], ['테마 운세 (연애 · 재물 · 직업)', '각 200알 · 소장'],
+  ['오늘의 운세 · 4가지 분석 · 종합', '무료'], ['주간 운세 · 기본 궁합', '무료'], ['찰떡 MBTI · 사주 캐릭터 · 오늘의 부적', '무료'], ['월별 상세운세', '40알 / 월'], ['신년운세', `${NEWYEAR_COST}알 (${NEWYEAR_ORIG}알 → ${NEWYEAR_COST}알) / 해 · 그해 월별 상세운세 포함 (연 달은 40알씩 빼요)`],
+  ['상세 사주 해석', `400알 (${SAJU_ORIG}알 → 400알) · 소장`], ['평생운 · 10년 대운', `400알 (${LIFE_ORIG}알 → 400알) · 소장`], ['테마 운세 (연애 · 재물 · 직업)', '각 200알 · 소장'],
   ['심층 궁합', '150알 / 상대 1명'], ['그 사람의 속마음', '150알 / 상대 1명'], ['미래 배우자 리포트', `이벤트 ${SPOUSE_COST}알 (300알 → ${SPOUSE_COST}알) · 소장`], ['우리 아이 사주', '300알 / 아이 1명'], ['운알톡', '한 마디 5알 (매일 대화 2개 무료)'], ['길일 찾기', '50알 / 목적별 7일'], ['인생 패키지', '1,100알 (1,400알 → 21% 할인)'],
 ];
 

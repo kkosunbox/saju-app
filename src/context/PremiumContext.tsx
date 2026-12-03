@@ -459,8 +459,8 @@ function UnlockSheet({ item: it, wallet, loadingWallet, free, busy, who, again, 
       {titleRow(0)}
       {againLine}
       <View style={s.sumBox}>
-        {it.event && it.orig ? <SumRow label="이벤트 할인" value={`${fmtP(it.orig)} → ${fmtP(it.cost)}`} color={colors.purple} /> : null}
-        {!it.event && it.orig && it.key.startsWith('newyear:') ? <SumRow label="이미 연 달 빼기" value={`${fmtP(it.orig)} → ${fmtP(it.cost)}`} color={colors.purple} /> : null}
+        {it.event && it.orig ? <SumRow label={it.key === 'spouse' ? '이벤트 할인' : '할인'} value={`${fmtP(it.orig)} → ${fmtP(it.credited ?? it.cost)}`} color={colors.purple} /> : null}
+        {it.credited ? <SumRow label="이미 연 달 빼기" value={`${fmtP(it.credited)} → ${fmtP(it.cost)}`} color={colors.purple} /> : null}
         <SumRow label="보유 알" value={points} />
         <SumRow label="사용할 알" value={it.cost} sign="−" color={colors.love} />
         <View style={s.hr} />

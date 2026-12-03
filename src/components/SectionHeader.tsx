@@ -11,13 +11,14 @@ import { PRINT_HEAD } from '../utils/printHead';
  * 섹션 제목 한 줄 — "제목 | 설명" (설명은 caption 으로 옆에 붙는다).
  * "01 · 제목" 형태면 번호를 하늘색으로 떼어 보여준다(유료 리포트 목차와 같은 리듬).
  */
-export function HeadTitle({ title, caption, variant = 'default', titleStyle }: { title: string; caption?: string; variant?: 'default' | 'figma'; titleStyle?: StyleProp<TextStyle> }) {
+export function HeadTitle({ title, caption, variant = 'default', titleStyle, badge }: { title: string; caption?: string; variant?: 'default' | 'figma'; titleStyle?: StyleProp<TextStyle>; badge?: React.ReactNode }) {
   const m = title.match(/^(\d{2}) · (.+)$/);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 12, rowGap: 4, flexWrap: 'wrap' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
         {m ? <Text style={{ fontFamily: fonts.serif, fontSize: 15, fontWeight: '700', color: colors.accent }}>{m[1]}</Text> : null}
         <Text style={[txt.h2, variant === 'figma' && { ...sansW('600'), lineHeight: 21, letterSpacing: -0.72, color: isDark ? colors.ink : '#000000', includeFontPadding: false }, { flexShrink: 1 }, titleStyle]} accessibilityRole="header">{m ? m[2] : title}</Text>
+        {badge}
       </View>
       {caption ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, maxWidth: '100%' }}>

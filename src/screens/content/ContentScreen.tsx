@@ -28,7 +28,7 @@ import { HeadTitle } from '../../components/SectionHeader';
 import { PointPill } from '../../components/HeaderPoints';
 import { promosOf } from '../../services/promo/promos';
 import ContentBanners, { Banner } from './ContentBanners';
-import FortuneCovers, { FORTUNE_COVERS_TITLE } from '../../components/home/FortuneCovers';
+import FortuneCovers, { FORTUNE_COVERS_TITLE, FortuneCoversSale } from '../../components/home/FortuneCovers';
 
 /** [화면, 그림, 제목, 설명, 그림 높이(Figma에서 보이는 크기)] */
 type Entry = [PremiumKey, ArtName, string, string, number];
@@ -50,11 +50,11 @@ const CARD_H = 118;
 const SOON_FOLD = 6;
 
 /** 섹션 높이와 다음 컴포넌트까지의 간격은 화면의 Figma 수치로 고정한다. */
-function ContentHeading({ title, caption, roomy = false, tight = false, top = 32 }: { title: string; caption?: string; roomy?: boolean; tight?: boolean; top?: number }) {
+function ContentHeading({ title, caption, roomy = false, tight = false, top = 32, badge }: { title: string; caption?: string; roomy?: boolean; tight?: boolean; top?: number; badge?: React.ReactNode }) {
   // Coming Soon 은 라틴 글자라 Figma에서 카드까지 19
   return (
     <View style={{ marginTop: top, marginBottom: roomy ? 20 : tight ? 12 : title === 'Coming Soon' ? 19 : 16 }}>
-      <HeadTitle title={title} caption={caption} variant="figma" titleStyle={[s.sectionTitle, title === 'Coming Soon' && { letterSpacing: -0.72 }]} />
+      <HeadTitle title={title} caption={caption} badge={badge} variant="figma" titleStyle={[s.sectionTitle, title === 'Coming Soon' && { letterSpacing: -0.72 }]} />
       {title === '무료로 즐기기' ? <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 0 }}><Icon name="chevronRight" size={20} color={colors.inkMute} /></View> : null}
     </View>
   );
@@ -136,7 +136,7 @@ export default function ContentScreen() {
         ))}
       </View>
 
-      <ContentHeading title={FORTUNE_COVERS_TITLE} caption="운의 흐름과 타고난 성향" tight />
+      <ContentHeading title={FORTUNE_COVERS_TITLE} badge={<FortuneCoversSale today={today} />} tight />
       <FortuneCovers screen="content" today={today} promos={promosOf(nav, today)} />
 
       {bundle && (

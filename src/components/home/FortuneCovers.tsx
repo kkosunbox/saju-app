@@ -3,20 +3,36 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { isNewYearSeason, newYearOf, Promo } from '../../services/promo/promos';
-import { newYearFor } from '../../services/premium/catalog';
+import { ITEMS, Item, newYearFor } from '../../services/premium/catalog';
 import { usePremium } from '../../context/PremiumContext';
 import { sansW } from '../../theme/typography';
 import PressableScale from '../PressableScale';
-import { PriceTag } from '../premium/Kit';
+import { EVENT_PINK, PriceTag } from '../premium/Kit';
 import { usePromoTrack } from '../PromoSlot';
 
 export const FORTUNE_COVERS_TITLE = '한 해, 평생, 그리고 나 ✨';
 type CoverScreen = 'home' | 'content';
 
+/** 원래 가격 대비 할인율, 10% 단위로 내린다 (33% → 30%). 신년운세에서 이미 연 달을 뺀 값은 넣지 않는다 */
+const offOf = (item: Item) => (item.event && item.orig ? Math.floor((1 - (item.credited ?? item.cost) / item.orig) * 10) * 10 : 0);
+
+/** 섹션 제목 옆 할인 딱지 — 아직 안 산 신년운세·평생운·상세 사주 중 가장 큰 할인율. 모두 샀으면 없다 */
+export function FortuneCoversSale({ today }: { today: string }) {
+  const { owned } = usePremium();
+  const offs = [newYearFor(newYearOf(today), owned), ITEMS.life(), ITEMS.sajuDeep()].filter(it => !owned(it.key)).map(offOf).filter(n => n > 0);
+  if (!offs.length) return null;
+  const max = Math.max(...offs);
+  return (
+    <View style={s.sale}>
+      <Text style={s.saleText}>{offs.every(n => n === max) ? '' : '최대 '}{max}% 할인</Text>
+    </View>
+  );
+}
+
 const covers = {
-  newyear: { art: require('../../../assets/images/home/new-year.webp'), paper: '#06293C', ink: '#FFFDF7', question: '내게 기회가 오는 달은\n언제일까?', cta: '월별 흐름 보기' },
-  life: { art: require('../../../assets/images/home/life.webp'), paper: '#FFE1C1', ink: '#30241D', question: '내 인생의 황금기는\n언제일까?', cta: '내 대운 보기' },
-  sajuDeep: { art: require('../../../assets/images/home/saju.webp'), paper: '#DDEAD7', ink: '#182B23', question: '나는 어떤 강점을\n타고났을까?', cta: '내 강점 보기' },
+  newyear: { art: require('../../../assets/images/home/new-year.webp'), paper: '#06293C', ink: '#FFFDF7', question: '내게 기회가 오는 달은\n언제일까?' },
+  life: { art: require('../../../assets/images/home/life.webp'), paper: '#FFE1C1', ink: '#30241D', question: '내 인생의 황금기는\n언제일까?' },
+  sajuDeep: { art: require('../../../assets/images/home/saju.webp'), paper: '#DDEAD7', ink: '#182B23', question: '나는 어떤 강점을\n타고났을까?' },
 };
 type CoverKey = keyof typeof covers;
 
@@ -29,7 +45,6 @@ function FortuneCover({ kind, promo, year, screen, featured = false }: { kind: C
   const smallAlmanac = !featured && kind === 'newyear';
   const item = kind === 'newyear' ? newYearFor(year, owned) : promo.item;
   const isOwned = owned(item.key);
-  const action = isOwned ? '다시 보기' : cover.cta;
 
   return (
     <PressableScale onPress={onPress} accessibilityLabel={`${label}, ${cover.question.replace('\n', ' ')}${isOwned ? ', 다시 보기' : ''}`}
@@ -45,11 +60,14 @@ function FortuneCover({ kind, promo, year, screen, featured = false }: { kind: C
       <View style={[s.copy, featured && s.featuredCopy]}>
         <Text style={[s.label, { color: cover.ink }]}>{label}</Text>
         <Text style={[s.question, featured && s.featuredQuestion, { color: cover.ink }]}>{cover.question}</Text>
+        {kind === 'newyear' ? (
+          <Text style={s.extra}>1~12월 월별 상세운세 포함</Text>
+        ) : null}
       </View>
       <View style={s.footer}>
-        {featured || isOwned ? <View style={s.cta}><Text style={s.ctaText}>{action}  →</Text></View> : null}
+        {isOwned ? <View style={s.cta}><Text style={s.ctaText}>다시 보기  →</Text></View> : null}
         {!isOwned && <View style={s.price}><PriceTag item={item} small variant="figma" /></View>}
-        {!featured && !isOwned && <Text style={[s.arrow, { color: cover.ink }]}>→</Text>}
+        {!isOwned && <Text style={s.arrow}>→</Text>}
       </View>
     </PressableScale>
   );
@@ -84,11 +102,15 @@ const s = StyleSheet.create({
   featuredMountain: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '57%' },
   smallAlmanac: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '57%' },
   label: { ...sansW('600'), fontSize: 13, lineHeight: 18, letterSpacing: -0.4 },
+  sale: { borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2, backgroundColor: '#FFEEF4' },
+  saleText: { ...sansW('700'), color: EVENT_PINK, fontSize: 11, lineHeight: 14, letterSpacing: -0.3, includeFontPadding: false },
   question: { ...sansW('800'), fontSize: 18, lineHeight: 23, letterSpacing: -0.9 },
   featuredQuestion: { fontSize: 22, lineHeight: 28, letterSpacing: -1.1 },
+  extra: { ...sansW('600'), color: '#E6CB93', fontSize: 11.5, lineHeight: 16, letterSpacing: -0.2, marginTop: 6 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' },
   cta: { backgroundColor: '#FFFDF8', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 18 },
   ctaText: { ...sansW('700'), color: '#17252C', fontSize: 13, lineHeight: 18, letterSpacing: -0.4 },
   price: { borderRadius: 12, padding: 2, backgroundColor: '#FFFCF5' },
-  arrow: { ...sansW('600'), fontSize: 22, lineHeight: 25 },
+  // 어두운 표지에서도 보이게 흰 테두리를 살짝 두른다
+  arrow: { ...sansW('600'), color: '#000000', fontSize: 22, lineHeight: 25, textShadowColor: 'rgba(255,255,255,0.9)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 2 },
 });
