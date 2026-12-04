@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { useNavigation } from "@/navigation/compat";
 import { LinearGradient } from "expo-linear-gradient";
 import { Link, router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
@@ -27,13 +28,12 @@ import { promoDesign } from "../components/PromoSlot";
 import ReviewCarousel from "../components/ReviewCarousel";
 import { GUIDE_SLUGS, GUIDES } from "../content/guides";
 import { useApp } from "../context/AppContext";
-import { ITEMS } from "../services/premium/catalog";
-import { newYearOf } from "../services/promo/promos";
+import { promosOf } from "../services/promo/promos";
 import { sampleUsers } from "../services/sampleUsers";
 import { useInstallDevice, useWebInstallRequest } from "../services/webInstall";
 import { analysisTheme, colors, gradients, isDark } from "../theme/colors";
 import { fonts, radius, sansW, shadow, txt } from "../theme/typography";
-import { todayISO } from "../utils/date";
+import FortuneCovers, { FORTUNE_COVERS_TITLE } from "../components/home/FortuneCovers";
 import { useWebTopBar, webSafeTop } from "../utils/webThemeColor";
 
 /**
@@ -100,37 +100,24 @@ const FREE: [ArtName, number, string, string][] = [
     "가볍게 보고 친구와 나누는 콘텐츠",
   ],
 ];
-/** 앱 안 유료 추천 배너 중 네 장만 — 나머지는 이름만 한 줄로 */
-const NEW_YEAR = newYearOf(todayISO());
 const PAID_BANNERS = [
-  {
-    key: "newyear",
-    title: `${NEW_YEAR}년 신년운세`,
-    desc: "올해의 사자성어 · 분야별 6대 운세 · 12개월 하나하나",
-    item: ITEMS.newyear(NEW_YEAR),
-  },
   {
     key: "theme-love",
     title: "연애·결혼 운세",
     desc: "연애 스타일 · 잘 맞는 사람 · 인연이 오는 해",
-    item: ITEMS.theme("love"),
   },
   {
     key: "theme-money",
     title: "재물 운세",
     desc: "돈 버는 방식 · 재물이 모이는 시기 · 5년 흐름",
-    item: ITEMS.theme("money"),
   },
   {
     key: "theme-career",
     title: "직업 · 적성 운세",
     desc: "맞는 일 · 커리어 상승기 · 이직 타이밍",
-    item: ITEMS.theme("career"),
   },
 ] as const;
 const PAID_MORE = [
-  "상세 사주 해석",
-  "평생운 · 10년 대운",
   "미래 배우자",
   "그 사람의 속마음",
   "길일 찾기",
@@ -208,7 +195,8 @@ const REVIEWS = [
  * 첫 버튼이 화면 밖으로 나가면 아래에 버튼이 떠 있고, 마지막 버튼이 보이면 들어간다.
  */
 export default function LandingScreen() {
-  const { completeOnboarding } = useApp();
+  const nav = useNavigation();
+  const { completeOnboarding, today } = useApp();
   const installDevice = useInstallDevice();
   const [installOpen, setInstallOpen] = useState(false);
   const { install, requesting } = useWebInstallRequest(() => setInstallOpen(true));
@@ -405,6 +393,10 @@ export default function LandingScreen() {
             ))}
           </View> */}
 
+          <Text style={s.h} accessibilityRole="header">{FORTUNE_COVERS_TITLE}</Text>
+          <Text style={s.hSub}>생년월일을 입력하고 나의 사주 풀이를 시작해요.</Text>
+          <FortuneCovers today={today} screen="landing" promos={promosOf(nav, today)} onSelect={start} />
+
           <Text style={[s.h, s.hPlain]}>여러가지 관점에서 운세를 읽어요</Text>
           <View style={s.sources}>
             {SOURCES.map((row) => (
@@ -443,10 +435,10 @@ export default function LandingScreen() {
             ))}
           </Card>
 
-          <Text style={s.h}>용하다고 소문난 사주·운세 풀이</Text>
+          <Text style={s.h}>관심사로 보는 테마 운세</Text>
           <View style={{ gap: 10 }}>
             {PAID_BANNERS.map((b) => {
-              const d = promoDesign(b.key, NEW_YEAR);
+              const d = promoDesign(b.key);
               return (
                 <PromoCard
                   key={b.key}
@@ -456,8 +448,7 @@ export default function LandingScreen() {
                   tone={d.tone}
                   title={b.title}
                   desc={b.desc}
-                  coin
-                  cta={`${b.item.cost}알 · 자세히 보기 →`}
+                  cta="자세히 보기 →"
                   onPress={start}
                 />
               );

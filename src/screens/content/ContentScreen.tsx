@@ -136,7 +136,11 @@ export default function ContentScreen() {
         ))}
       </View>
 
-      <ContentHeading title={FORTUNE_COVERS_TITLE} badge={<FortuneCoversSale today={today} />} tight />
+      <ContentHeading
+        title={FORTUNE_COVERS_TITLE}
+        badge={<FortuneCoversSale today={today} />}
+        tight
+      />
       <FortuneCovers screen="content" today={today} promos={promosOf(nav, today)} />
 
       {bundle && (

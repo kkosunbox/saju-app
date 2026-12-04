@@ -4,14 +4,14 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { isNewYearSeason, newYearOf, Promo } from '../../services/promo/promos';
 import { ITEMS, Item, newYearFor } from '../../services/premium/catalog';
-import { usePremium } from '../../context/PremiumContext';
+import { useScopedPremium as usePremium } from '../../context/ContentScopeContext';
 import { sansW } from '../../theme/typography';
 import PressableScale from '../PressableScale';
 import { EVENT_PINK, PriceTag } from '../premium/Kit';
 import { usePromoTrack } from '../PromoSlot';
 
-export const FORTUNE_COVERS_TITLE = '한 해, 평생, 그리고 나 ✨';
-type CoverScreen = 'home' | 'content';
+export const FORTUNE_COVERS_TITLE = '사주로 살펴보는 나의 인생 ✨';
+type CoverScreen = 'home' | 'content' | 'landing';
 
 /** 원래 가격 대비 할인율, 10% 단위로 내린다 (33% → 30%). 신년운세에서 이미 연 달을 뺀 값은 넣지 않는다 */
 const offOf = (item: Item) => (item.event && item.orig ? Math.floor((1 - (item.credited ?? item.cost) / item.orig) * 10) * 10 : 0);
@@ -36,15 +36,15 @@ const covers = {
 };
 type CoverKey = keyof typeof covers;
 
-function FortuneCover({ kind, promo, year, screen, featured = false }: { kind: CoverKey; promo: Promo; year: number; screen: CoverScreen; featured?: boolean }) {
+function FortuneCover({ kind, promo, year, screen, onSelect, featured = false }: { kind: CoverKey; promo: Promo; year: number; screen: CoverScreen; onSelect?: (item: Item) => void; featured?: boolean }) {
   const cover = covers[kind];
   const label = kind === 'newyear' ? `${year} 신년운세` : kind === 'life' ? '평생운' : '상세 사주 해석';
-  const onPress = usePromoTrack(screen, promo.track, promo.go);
   const { owned } = usePremium();
   const wideMountain = featured && kind === 'life';
   const smallAlmanac = !featured && kind === 'newyear';
   const item = kind === 'newyear' ? newYearFor(year, owned) : promo.item;
   const isOwned = owned(item.key);
+  const onPress = usePromoTrack(screen, promo.track, onSelect ? () => onSelect(item) : promo.go);
 
   return (
     <PressableScale onPress={onPress} accessibilityLabel={`${label}, ${cover.question.replace('\n', ' ')}${isOwned ? ', 다시 보기' : ''}`}
@@ -64,16 +64,16 @@ function FortuneCover({ kind, promo, year, screen, featured = false }: { kind: C
           <Text style={s.extra}>1~12월 월별 상세운세 포함</Text>
         ) : null}
       </View>
-      <View style={s.footer}>
+      <View style={[s.footer, screen === 'landing' && s.landingFooter]}>
         {isOwned ? <View style={s.cta}><Text style={s.ctaText}>다시 보기  →</Text></View> : null}
-        {!isOwned && <View style={s.price}><PriceTag item={item} small variant="figma" /></View>}
+        {!isOwned && screen !== 'landing' && <View style={s.price}><PriceTag item={item} small variant="figma" /></View>}
         {!isOwned && <Text style={s.arrow}>→</Text>}
       </View>
     </PressableScale>
   );
 }
 
-export default function FortuneCovers({ today, promos, screen }: { today: string; screen: CoverScreen; promos: Record<CoverKey, Promo> }) {
+export default function FortuneCovers({ today, promos, screen, onSelect }: { onSelect?: (item: Item) => void; today: string; screen: CoverScreen; promos: Record<CoverKey, Promo> }) {
   const { width, fontScale } = useWindowDimensions();
   const year = newYearOf(today);
   const seasonal = isNewYearSeason(today);
@@ -81,10 +81,10 @@ export default function FortuneCovers({ today, promos, screen }: { today: string
   const other = seasonal ? 'life' : 'newyear';
   return (
     <View style={s.group}>
-      <FortuneCover kind={hero} promo={promos[hero]} year={year} screen={screen} featured />
+      <FortuneCover kind={hero} promo={promos[hero]} year={year} screen={screen} onSelect={onSelect} featured />
       <View style={[s.row, width / fontScale < 320 && s.stacked]}>
-        <FortuneCover kind={other} promo={promos[other]} year={year} screen={screen} />
-        <FortuneCover kind="sajuDeep" promo={promos.sajuDeep} year={year} screen={screen} />
+        <FortuneCover kind={other} promo={promos[other]} year={year} screen={screen} onSelect={onSelect} />
+        <FortuneCover kind="sajuDeep" promo={promos.sajuDeep} year={year} screen={screen} onSelect={onSelect} />
       </View>
     </View>
   );
@@ -108,6 +108,7 @@ const s = StyleSheet.create({
   featuredQuestion: { fontSize: 22, lineHeight: 28, letterSpacing: -1.1 },
   extra: { ...sansW('600'), color: '#E6CB93', fontSize: 11.5, lineHeight: 16, letterSpacing: -0.2, marginTop: 6 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' },
+  landingFooter: { justifyContent: 'flex-end' },
   cta: { backgroundColor: '#FFFDF8', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 18 },
   ctaText: { ...sansW('700'), color: '#17252C', fontSize: 13, lineHeight: 18, letterSpacing: -0.4 },
   price: { borderRadius: 12, padding: 2, backgroundColor: '#FFFCF5' },
