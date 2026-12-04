@@ -102,7 +102,7 @@ export function PreviewTeaser({ title, caption, rows, toc, tocCaption, item }: {
           </Card>
         </>
       ) : null}
-      <SubHead title="리포트에 담긴 것" caption={tocCaption ?? `${toc.length}개 섹션 · 한 번 열면 계속 볼 수 있어요`} />
+      <SubHead title="리포트에 담긴 것" caption={tocCaption ?? `${toc.length}개 섹션 · ${item?.scope ?? '한 번 열면 계속 볼 수 있어요'}`} />
       <Card style={{ paddingVertical: 4, paddingHorizontal: 16 }}>
         {toc.map(([name, what], i) => (
           <View key={name} style={[s.tocRow, i ? s.line : null]}>

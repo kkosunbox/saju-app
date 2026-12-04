@@ -13,13 +13,14 @@ import Disclaimer from '../../components/Disclaimer';
 import { BodyState, Bullet, ChipSelect, FortuneCalendar, HeadRow, LockCard, LockGate, Para, scoreColor } from '../../components/premium/Kit';
 import { Closing, InfoRows, SajuHeading, SajuIconName, SubHead } from '../../components/premium/SajuParts';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
+import { PreviewTeaser, TeaserIcon } from '../../components/premium/PreviewTeaser';
 import { PREVIEW_STEPS, PreviewMakingCard, PreviewReveal, usePreviewMaking } from '../../components/premium/PreviewMaking';
 import { ReadingReveal, ReadingStepsScreen, useReadingGate } from '../../components/premium/ReadingGate';
 import { useApp } from '../../context/AppContext';
 import { useSharedArg } from '../../context/SharedViewContext';
 import { usePremium } from '../../context/PremiumContext';
 import { RootStackParamList } from '../../navigation/types';
-import { ITEMS, newYearFor } from '../../services/premium/catalog';
+import { ITEMS, Item, newYearFor } from '../../services/premium/catalog';
 import { useScopedPremium } from '../../context/ContentScopeContext';
 import { WEEK, dayPillar, daysInMonth, monthPillarOf, pText, pad2 } from '../../services/premium/helpers';
 import { MonthPreview, MonthReport, SajuFull } from '../../types/premium';
@@ -88,7 +89,7 @@ export default function MonthlyScreen() {
       : top ? (
         <PreviewReveal gate={making}><View style={s.hero}>
           <Image source={require('../../../assets/figma/monthly/hero.webp')} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
-          <ScoreRing key={item.key} score={top.avg} size={87} stroke={6} label="이달 평균" labelStyle={s.ringLabel} />
+          <ScoreRing key={item.key} score={top.avg} size={87} stroke={6} label="이달 점수" labelStyle={s.ringLabel} />
           <View style={{ flex: 1 }}>
             <Text style={s.eyebrow}>{u.nickname}님의 {sel.m}월 · {pText(mp)}월</Text>
             {/* 결제 전에 보여준 문장 그대로 (AI 한 줄은 본문 01에) */}
@@ -102,7 +103,7 @@ export default function MonthlyScreen() {
         <LockCard mt={12} title={`${sel.y}년 신년운세로 12달 모두 보기`} item={newYearFor(sel.y, owned)}
           onPress={() => nav.navigate('NewYear', { year: sel.y })} />
       ) : null}
-      {!content.open ? <LockGate key={item.key} item={item} />
+      {!content.open ? <>{making.making ? null : <PreviewReveal gate={making}><MonthTeaser m={sel.m} hints={preview.data?.hints} item={item} /></PreviewReveal>}<LockGate key={item.key} item={item} plain /></>
         : R && F ? <ReadingReveal on={gate.appeared}><MonthlyBody key={item.key} R={R} F={F} reading={reading} onRetry={retry} /></ReadingReveal>
         : <BodyState error={content.isError} onRetry={() => content.refetch()} />}
       {/* 운알이 알림은 풀이를 다 읽은 여기서 (아래 공유·배너까지 내려가지 않아도) */}
@@ -110,6 +111,36 @@ export default function MonthlyScreen() {
       <ShareCta item={item} spec={spec} />
       <Disclaimer compact mt={24} />
     </Screen>
+  );
+}
+
+/** 결제 전 · 리포트에 담긴 것 (본문 섹션 제목과 같은 순서) */
+const monthToc = (m: number): [string, string][] => [
+  [`${m}월 총운`, '이달을 한 줄로 · 전체 흐름'],
+  ['이달의 사주 기운', '월운 십성 · 12운성이 내게 주는 뜻'],
+  ['분야별 운세', '연애 · 재물 · 일 · 관계, 분야마다 할 일'],
+  ['주차별 흐름', '1주부터 마지막 주까지 한 줄씩'],
+  ['운세 달력', '날짜마다 점수 · 그날의 운세'],
+  ['좋은 날과 조심할 날', '움직일 날 · 피할 날과 그 이유'],
+  ['이달의 개운법', '용신에 맞춘 색 · 숫자 · 방향'],
+  ['이달의 미션', '이달 기운에 맞춘 작은 실천'],
+];
+
+/** 결제 전 · 그달 월운에서 계산한 기운(제목만) + 목차. 제목 줄은 미리보기가 오면 채운다 (예전 서버면 목차만) */
+function MonthTeaser({ m, hints, item }: { m: number; hints?: MonthPreview['hints']; item: Item }) {
+  return (
+    <PreviewTeaser
+      title={`${m}월, 내게 들어오는 것`}
+      caption="내 사주와 그달 기운으로 계산한 것"
+      rows={hints ? [
+        { icon: <TeaserIcon name="puzzle" />, label: '이달 들어오는 기운 · 십성과 12운성', title: hints.energy },
+        { icon: <TeaserIcon name="saju" />, label: '특별한 기운', title: hints.special },
+        { icon: <TeaserIcon name="coins" />, label: '가장 힘이 실리는 분야', title: hints.field },
+        { icon: <TeaserIcon name="luck-season" />, label: '주차별 흐름 · 운세 달력', title: '언제 움직이고 언제 쉴지' },
+      ] : []}
+      toc={monthToc(m)}
+      item={item}
+    />
   );
 }
 

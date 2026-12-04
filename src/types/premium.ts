@@ -138,11 +138,20 @@ export type YearPreview = Pick<YearData, 'y' | 'yp' | 'rel' | 'total' | 'kws' | 
   /** energy "편재 · 정관 · 제왕" · special "도화가 들어오는 해" · field "재물운 84점"(좋은 달·조심할 달은 열어야 보인다) */
   hints?: { energy: string; special: string; field: string };
 };
-export type MonthPreview = Pick<MonthReport, 'y' | 'm' | 'n' | 'avg' | 'kws' | 'line'>;
-export type ThemePreview =
+export type MonthPreview = Pick<MonthReport, 'y' | 'm' | 'n' | 'avg' | 'kws' | 'line'> & {
+  /** energy "편관 · 정인 · 목욕" · special "도화월 · 귀인월"(없으면 '') · field "연애운 83점"(좋은 날·조심할 날은 열어야 보인다) */
+  hints?: { energy: string; special: string; field: string };
+};
+/** 테마 미리보기 hints: 원국에서 계산한 유형만 (좋은 해·달·대운은 열어야 보인다) */
+export type ThemeHints =
+  | { kind: 'love'; partner: string; animals: string }
+  | { kind: 'money'; wealth: string }
+  | { kind: 'career'; type: string; leadership: string };
+export type ThemePreview = (
   | { kind: 'love'; st: string; blood: string }
   | { kind: 'money'; t: MoneyType }
-  | { kind: 'career'; jobs: string[] };
+  | { kind: 'career'; jobs: string[] }
+) & { hints?: ThemeHints };
 /** 길일 미리보기: TOP 5 중 마지막 날만 날짜·근거를 공개하고, 나머지는 순위별 점수만 (1위는 열람 후) */
 export interface LuckyPreview {
   pick?: { rank: number; iso: string; s: number; dp: Pillar; gw: boolean; harmony: boolean; tg: number; st: number; hit: string[]; luckyTime: string };

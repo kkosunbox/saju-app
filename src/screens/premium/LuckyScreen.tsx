@@ -8,6 +8,7 @@ import SolidIcon, { SolidIconName } from '../../components/SolidIcon';
 import Disclaimer from '../../components/Disclaimer';
 import { BodyState, Bullet, HeadRow, LockGate, Para, Pill, Rank, SubHead } from '../../components/premium/Kit';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
+import { PreviewTeaser } from '../../components/premium/PreviewTeaser';
 import { PREVIEW_STEPS, PreviewMakingCard, PreviewReveal, usePreviewMaking } from '../../components/premium/PreviewMaking';
 import { ReadingReveal, ReadingStepsScreen, useReadingGate } from '../../components/premium/ReadingGate';
 import { LuckyReading, ReadingView } from '../../types/reading';
@@ -88,7 +89,7 @@ export default function LuckyScreen() {
         </Card>
       ) : <TopFivePreview p={preview.data} pk={pk} today={today} />}</PreviewReveal>}
 
-      {!content.open ? <LockGate key={item.key} item={item} />
+      {!content.open ? <>{making.making ? null : <PreviewReveal gate={making}><PreviewTeaser title="" caption="" rows={[]} toc={luckyToc(pk)} item={item} /></PreviewReveal>}<LockGate key={item.key} item={item} plain /></>
         : L && content.data?.F ? <ReadingReveal on={gate.appeared}><LuckyBody key={item.key} L={L} F={content.data.F} pk={pk} reading={reading} onRetry={retry} /></ReadingReveal>
         : <BodyState error={content.isError} onRetry={() => content.refetch()} />}
       {/* 운알이 알림은 풀이를 다 읽은 여기서 (아래 공유·배너까지 내려가지 않아도) */}
@@ -98,6 +99,13 @@ export default function LuckyScreen() {
     </Screen>
   );
 }
+
+/** 결제 전 · 리포트에 담긴 것 (본문 섹션 제목과 같은 순서) */
+const luckyToc = (pk: PurposeKey): [string, string][] => [
+  [`${PURPOSE_LABEL[pk]}하기 좋은 날 TOP 5`, '날짜 · 행운의 시간 · 그날을 고른 사주 근거'],
+  ['피하면 좋은 날', '앞으로 45일 중 미룰 날과 그 이유'],
+  [`${PURPOSE_LABEL[pk]} 당일 팁`, '그날 챙길 색 · 방향 · 행동'],
+];
 
 const PURPOSE_LABEL = Object.fromEntries(PURPOSE.map(([k, , l]) => [k, l])) as Record<PurposeKey, string>;
 

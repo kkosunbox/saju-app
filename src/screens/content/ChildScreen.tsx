@@ -16,6 +16,7 @@ import ShareCta, { ShareIconButton } from '../../components/ShareCta';
 import ProfileForm from '../../components/profile/ProfileForm';
 import { BodyState, LockGate, Para, Rank, SubHead, Tip } from '../../components/premium/Kit';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
+import { PreviewTeaser } from '../../components/premium/PreviewTeaser';
 import { PREVIEW_STEPS, PreviewMakingCard, PreviewReveal, usePreviewMaking } from '../../components/premium/PreviewMaking';
 import { ReadingReveal, ReadingStepsScreen, useReadingGate } from '../../components/premium/ReadingGate';
 import { useApp } from '../../context/AppContext';
@@ -70,6 +71,20 @@ const callOf = (w: string) => {
 const waGwa = (w: string) => `${w}${josa(w, '과', '와')}`;
 /** 궁합 제목: 함께 본 보호자의 호칭대로 (아빠와의 궁합 · 엄마·아빠와의 궁합) */
 const bondTitle = (titles: string[]) => titles.length ? `${waGwa(titles.join('·'))}의 궁합` : '엄마·아빠와의 궁합';
+/** 결제 전 · 리포트에 담긴 것 (본문 섹션 제목과 같은 순서) */
+const childToc = (name: string, parents: string[]): [string, string][] => {
+  const call = callOf(name);
+  return [
+    [`${call}의 타고난 기질`, '일간과 기질 유형으로 본 바탕'],
+    ['타고난 재능', '사주 속 다섯 가지 힘'],
+    ['맞는 공부 방식', '집중하는 법 · 동기를 주는 법'],
+    [`${waGwa(call)} 지내는 법`, '훈육 · 친구 · 마음'],
+    [bondTitle(parents), '서로의 사주 속 자리로'],
+    [`${call}의 자라는 흐름`, '10년마다 바뀌는 대운으로'],
+    ['올해의 ' + call, '올해 키워드 · 챙길 것'],
+    [`${call}에게 필요한 기운`, '채워 주면 좋은 오행 · 생활 속 방법'],
+  ];
+};
 const dot = (iso: string) => iso.replace(/-/g, '.');
 /** 결과를 만든 방법 — 예전 구조로 고정된 결과에는 그때의 설명 */
 const METHOD = '아이의 생년월일시로 네 기둥을 세워, 일간이 그리는 타고난 바탕과 사주에서 가장 강한 십성이 그리는 기질 유형을 겹쳐 봤어요. 훈육·친구·감정은 그 기질과 일간, 기운의 크기로 읽었어요. 엄마·아빠와의 사이는 아이 사주 속 엄마(인성)·아빠(재성)의 자리와 부모 사주 속 아이(엄마는 식상, 아빠는 관성)의 자리, 두 사람의 일간과 일지로 봤어요. 자라는 흐름은 실제로 대운이 바뀌는 나이로 나눴어요. 사주는 타고난 경향일 뿐이고, 아이는 사랑과 경험 속에서 얼마든지 새롭게 자라요.';
@@ -389,7 +404,7 @@ function ChildResult({ id, set, sets, onPick, onAdd, onRemoved }: {
         </View>
       </PreviewReveal>
 
-      {!content.open ? <View style={{ marginTop: 16 }}><LockGate item={item} /></View>
+      {!content.open ? <><PreviewTeaser title="" caption="" rows={[]} toc={childToc(name, sum.parents.map(p => p.title))} item={item} /><LockGate item={item} plain /></>
         : R ? <ReadingReveal on={gate.appeared}>{isLegacyChild(R)
           ? <LegacyChildBody R={R} reading={reading as unknown as ReadingView<LegacyChildReading> | null} onRetry={retry} />
           : <ChildBody R={R} reading={reading} onRetry={retry} />}</ReadingReveal>

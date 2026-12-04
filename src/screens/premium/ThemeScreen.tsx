@@ -8,14 +8,15 @@ import { BodyState, Bullet, DarkChip, HeadRow, LockGate, Para, SubHead, heroTxt,
 import { Image } from 'expo-image';
 import { Closing, InfoRows, SajuIcon, SajuIconName } from '../../components/premium/SajuParts';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
+import { PreviewTeaser, TeaserIcon, TeaserRow } from '../../components/premium/PreviewTeaser';
 import { PREVIEW_STEPS, PreviewMakingCard, PreviewReveal, usePreviewMaking } from '../../components/premium/PreviewMaking';
 import { ReadingReveal, ReadingStepsKind, ReadingStepsScreen, useReadingGate } from '../../components/premium/ReadingGate';
 import { useApp } from '../../context/AppContext';
 import { useSharedArg } from '../../context/SharedViewContext';
 import { RootStackParamList } from '../../navigation/types';
-import { ITEMS, ThemeKind } from '../../services/premium/catalog';
+import { ITEMS, Item, ThemeKind } from '../../services/premium/catalog';
 import { pText } from '../../services/premium/helpers';
-import { SajuFull, ThemeCareer, ThemeContent, ThemeLove, ThemeMoney, ThemePreview } from '../../types/premium';
+import { SajuFull, ThemeCareer, ThemeContent, ThemeHints, ThemeLove, ThemeMoney, ThemePreview } from '../../types/premium';
 import { Pillar } from '../../types/content';
 import { ReadingView, ThemeReading } from '../../types/reading';
 import { usePremiumContent, usePremiumPreview, useReading } from '../../services/server/premiumApi';
@@ -95,7 +96,7 @@ export default function ThemeScreen() {
     <Screen talk={content.open ? contentChatSource(content.key, item.title, content.data?.entitlementId) : undefined} title={item.title} back right={<ShareIconButton item={item} spec={spec} />}>
       <HeadRow item={item} caption={`${pText(u.natal.chart.day)}일주 · ${u.mbti}`} />
       {making.making ? <PreviewMakingCard gate={making} steps={PREVIEW_STEPS[kind]} /> : top ? <PreviewReveal gate={making}>{hero}</PreviewReveal> : hero}
-      {!content.open ? <LockGate key={item.key} item={item} />
+      {!content.open ? <>{making.making ? null : <PreviewReveal gate={making}><ThemeTeaser kind={kind} hints={preview.data?.kind === kind ? preview.data.hints : undefined} item={item} /></PreviewReveal>}<LockGate key={item.key} item={item} plain /></>
         : data && F ? <ReadingReveal on={gate.appeared}><ThemeBody key={item.key} kind={kind} D={data.details} F={F} reading={reading} onRetry={retry} /></ReadingReveal>
         : <BodyState error={content.isError} onRetry={() => content.refetch()} />}
       {/* 운알이 알림은 풀이를 다 읽은 여기서 (아래 공유·배너까지 내려가지 않아도) */}
@@ -103,6 +104,69 @@ export default function ThemeScreen() {
       <ShareCta item={item} spec={spec} />
       <Disclaimer compact mt={24} />
     </Screen>
+  );
+}
+
+/** 결제 전 · 리포트에 담긴 것 (본문 섹션 제목과 같은 순서) */
+const THEME_TOC: Record<ThemeKind, [string, string][]> = {
+  love: [
+    ['연애 패턴', '시작할 때 · 깊어질 때 · 다툴 때 · 회복할 때'],
+    ['매력 포인트', '사주로 본 나의 끌림'],
+    ['잘 맞는 사람', '사주 · 띠 · MBTI로 본 인연의 결'],
+    ['연애할 때 조심할 점', '반복되는 실수와 푸는 법'],
+    ['앞으로 5년 연애 흐름', '해마다 연애운 점수 · 흐름'],
+    ['연애운이 좋은 달', '앞으로 1년 안에서'],
+    ['연애에 힘이 실리는 대운', '10년 대운 기준'],
+    ['지금 할 일', '지금 흐름에 맞춘 행동 · 마지막 한마디'],
+  ],
+  money: [
+    ['돈 버는 방식', '재성으로 본 나의 수입 구조'],
+    ['돈 쓰는 습관', '새는 곳과 지키는 법'],
+    ['맞춤 관리법', '내 성향에 맞는 저축 · 투자 방식'],
+    ['앞으로 5년 재물 흐름', '해마다 재물운 점수 · 흐름'],
+    ['재물운이 좋은 달', '앞으로 1년 안에서'],
+    ['재물에 힘이 실리는 대운', '10년 대운 기준'],
+    ['지금 할 일', '지금 흐름에 맞춘 행동'],
+    ['재물 개운법', '행운의 색 · 숫자 · 방향 · 마지막 한마디'],
+  ],
+  career: [
+    ['직업 유형', '타고난 일의 기질'],
+    ['잘 맞는 일', '기질별 직군 · 용신 업종'],
+    ['일하는 방식', '일할 때의 강점 · 맞는 환경'],
+    ['강점과 보완점', '살릴 것과 채울 것'],
+    ['앞으로 5년 커리어 흐름', '해마다 커리어운 점수 · 흐름'],
+    ['커리어운이 좋은 달', '앞으로 1년 안에서'],
+    ['커리어에 힘이 실리는 대운', '10년 대운 기준'],
+    ['지금 할 일', '지금 흐름에 맞춘 행동'],
+    ['이직·승진·창업 타이밍', '움직일 때와 버틸 때 · 마지막 한마디'],
+  ],
+};
+
+/** 결제 전 · 원국에서 계산한 유형(제목만) + 목차. 제목 줄은 미리보기가 오면 채운다 (예전 서버면 목차만) */
+function ThemeTeaser({ kind, hints, item }: { kind: ThemeKind; hints?: ThemeHints; item: Item }) {
+  let rows: TeaserRow[] = [];
+  if (hints?.kind === 'love') rows = [
+    { icon: <TeaserIcon name="heart" />, label: '끌리는 상대 · 일간', title: hints.partner },
+    { icon: <TeaserIcon name="users" />, label: '잘 맞는 띠', title: hints.animals },
+    { icon: <TeaserIcon name="luck-season" />, label: '연애운이 좋은 달 · 대운', title: '언제 인연이 가까워지는지' },
+  ];
+  else if (hints?.kind === 'money') rows = [
+    { icon: <TeaserIcon name="database" />, label: '돈 버는 방식 · 재성', title: hints.wealth },
+    { icon: <TeaserIcon name="luck-season" />, label: '재물운이 좋은 달 · 대운', title: '언제 벌고 언제 지킬지' },
+  ];
+  else if (hints?.kind === 'career') rows = [
+    { icon: <TeaserIcon name="work" />, label: '직업 유형', title: hints.type },
+    { icon: <TeaserIcon name="puzzle" />, label: '일할 때의 리더십', title: hints.leadership },
+    { icon: <TeaserIcon name="luck-season" />, label: '이직·승진·창업 타이밍', title: '언제 움직이고 언제 버틸지' },
+  ];
+  return (
+    <PreviewTeaser
+      title="내 사주에서 찾은 것"
+      caption="태어난 사주로 계산한 것"
+      rows={rows}
+      toc={THEME_TOC[kind]}
+      item={item}
+    />
   );
 }
 
