@@ -8,7 +8,7 @@ const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.Modu
 const moduleExports = {};
 new Function('exports', compiled)(moduleExports);
 const { getResultMascot } = moduleExports;
-const scores = { totalScore: 75, love: 70, money: 70, work: 70, relationship: 70 };
+const scores = { totalScore: 80, love: 70, money: 70, work: 70, relationship: 70 };
 const pose = s => getResultMascot(s).pose;
 
 test('unrevealed and malformed scores keep the original mascot', () => {
@@ -16,18 +16,18 @@ test('unrevealed and malformed scores keep the original mascot', () => {
   [NaN, Infinity, -1, 101].forEach(totalScore => assert.equal(pose({ ...scores, totalScore }), null));
 });
 test('the total chooses crown, question and rain at their exact thresholds', () => {
-  assert.equal(pose({ ...scores, totalScore: 85 }), 'crown');
-  assert.equal(pose({ ...scores, totalScore: 84 }), 'breeze');
-  assert.equal(pose({ ...scores, totalScore: 66 }), 'breeze');
-  assert.equal(pose({ ...scores, totalScore: 65, love: 100 }), 'question');
-  assert.equal(pose({ ...scores, totalScore: 60 }), 'question');
-  assert.equal(pose({ ...scores, totalScore: 59, love: 100 }), 'rain');
+  assert.equal(pose({ ...scores, totalScore: 89 }), 'crown');
+  assert.equal(pose({ ...scores, totalScore: 88 }), 'breeze');
+  assert.equal(pose({ ...scores, totalScore: 72 }), 'breeze');
+  assert.equal(pose({ ...scores, totalScore: 71, love: 100 }), 'question');
+  assert.equal(pose({ ...scores, totalScore: 68 }), 'question');
+  assert.equal(pose({ ...scores, totalScore: 67, love: 100 }), 'rain');
 });
 test('a standout category chooses its pose, including exact threshold', () => {
   for (const [key, expected] of [['love', 'hearts'], ['money', 'clover'], ['work', 'checklist'], ['relationship', 'hearts']]) {
-    assert.equal(pose({ ...scores, [key]: 80 }), expected);
+    assert.equal(pose({ ...scores, [key]: 86 }), expected);
   }
-  assert.equal(pose({ ...scores, love: 79 }), 'breeze');
+  assert.equal(pose({ ...scores, love: 85 }), 'breeze');
 });
 test('ties are stable and sleepy is never chosen by score', () => {
   assert.equal(pose({ ...scores, money: 90, work: 90 }), 'clover');

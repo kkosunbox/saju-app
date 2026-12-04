@@ -17,11 +17,11 @@ export const MASCOT_LABELS: Record<MascotPose, string> = {
   rain: `${NAME}, 비구름 아래에서 쉬어가자고 해요`,
   sleepy: `${NAME}, 꾸벅꾸벅 졸고 있어요`,
 };
-/** 점수 분포(평균 74 · 66 미만 약 18%)에 맞춘 경계 */
-const CROWN_FROM = 85;
-const CAREFUL_BELOW = 66;
-const RAIN_BELOW = 60;
-const STANDOUT_FROM = 80;
+/** 점수 분포(평균 80 · 72 미만 약 12%)에 맞춘 경계 */
+const CROWN_FROM = 89;
+const CAREFUL_BELOW = 72;
+const RAIN_BELOW = 68;
+const STANDOUT_FROM = 86;
 const THEMES = [
   { key: 'love', pose: 'hearts' },
   { key: 'money', pose: 'clover' },

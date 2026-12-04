@@ -130,7 +130,7 @@ export default function CombinedAnalysisContent({ fortune, today }: { fortune: D
 
       {/* 쉬어 가는 날은 고민 상담, 힘이 실리는 날은 이달의 좋은 날 */}
       <SectionHeader variant="figma" title="더 깊이 보기" />
-      {f.totalScore < 66
+      {f.totalScore < 72
         ? <PromoSlot screen="combined" promo={promosOf(nav, today).consult} tone="mint" title="마음에 걸리는 일이 있다면" />
         : <PromoSlot screen="combined" promo={promosOf(nav, today).monthly} tone="gold" teaser />}
       <Disclaimer compact />

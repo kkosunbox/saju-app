@@ -59,7 +59,7 @@ export default function CategoryDetailScreen() {
               {/* 어제 대비: 링이 다 차오른 뒤 톡 */}
               <ScoreDelta now={score} before={yesterday} prefix="어제보다" delay={1250} />
             </View>
-            <Text style={s.scoreNote}>{score >= 83 ? '힘이 실리는 날이에요. 미뤄 둔 일을 꺼내 보세요.' : score >= 66 ? '무난하게 흘러가는 날이에요. 평소 리듬을 지켜요.' : '한 박자 쉬어 가면 좋은 날이에요. 무리하지 마세요.'}</Text>
+            <Text style={s.scoreNote}>{score >= 87 ? '힘이 실리는 날이에요. 미뤄 둔 일을 꺼내 보세요.' : score >= 72 ? '무난하게 흘러가는 날이에요. 평소 리듬을 지켜요.' : '한 박자 쉬어 가면 좋은 날이에요. 무리하지 마세요.'}</Text>
           </View>
         </View>
       </AlmanacHero>
@@ -91,7 +91,7 @@ export default function CategoryDetailScreen() {
       <Ledger tone={t.color} rows={[
         [f.goodActions[0], ACTION_NOTE[f.goodActions[0]] ?? '오늘 한 번 해 보세요.'],
         [`행운의 시간 ${f.luckyTime}`, '중요한 연락이나 결정은 이 시간대에 잡아 보세요.'],
-        ...(score < 66 ? [[`오늘은 피하기 · ${f.avoidActions[0]}`, ACTION_NOTE[f.avoidActions[0]] ?? '오늘은 한 걸음 물러서도 괜찮아요.']] as [string, string][] : []),
+        ...(score < 72 ? [[`오늘은 피하기 · ${f.avoidActions[0]}`, ACTION_NOTE[f.avoidActions[0]] ?? '오늘은 한 걸음 물러서도 괜찮아요.']] as [string, string][] : []),
       ]} />
 
       {/* 같은 분야를 더 깊이 보는 유료 콘텐츠 하나 — 직장운은 Figma의 고정 문구를 쓴다 */}
@@ -99,7 +99,7 @@ export default function CategoryDetailScreen() {
       <PromoSlot
         screen={`category_${params.category}`} promo={promosOf(nav, today)[PROMO_OF_CATEGORY[params.category]]} tone="mint"
         teaser={params.category !== 'work'}
-        title={params.category !== 'work' && score < 66 ? (params.category === 'relationship' ? '사람 때문에 고민이라면' : `오늘 ${t.label}이 아쉽다면`) : undefined}
+        title={params.category !== 'work' && score < 72 ? (params.category === 'relationship' ? '사람 때문에 고민이라면' : `오늘 ${t.label}이 아쉽다면`) : undefined}
       />
       <Disclaimer compact />
     </Screen>
