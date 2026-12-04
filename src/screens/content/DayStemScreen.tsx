@@ -30,7 +30,7 @@ import { useFreeContent } from '../../services/server/contentApi';
 import { inputOf } from '../../services/server/profileApi';
 import LoadingScreen from '../../components/LoadingScreen';
 import { QuickReadingLoader } from '../../components/premium/ReadingLoaders';
-import { dayStemSpec } from '../../services/share/shareSpecs';
+import { dayStemSpec, josa } from '../../services/share/shareSpecs';
 import { DAY_STEM_TITLE } from '../../content/dayStem';
 import { MBTI_INFO, MBTI_LIST } from '../../data/mbtiData';
 import type { MBTI } from '../../types';
@@ -90,19 +90,24 @@ export default function DayStemScreen() {
 
       <CompareCard d={d} tone={tone} />
 
-      <Section title={`${d.stemName}, ${d.image}의 기운`} />
-      <View style={s.card}>
-        <Text style={s.body}>{d.story}</Text>
+      <Section title="태어난 날로 보는 나, 일간" />
+      <View style={[s.card, s.glance]}>
+        <View style={s.glanceHead}>
+          <SolidIcon name="book" size={20} color={tone.accent} />
+          <Text accessibilityRole="header" style={s.glanceTitle}>{d.stemName}({d.hanja}), {d.image}의 기운</Text>
+        </View>
+        <Text style={[s.body, { marginTop: 6 }]}>{d.story}</Text>
         <View style={s.list}>
           {d.strengths.map(line => <Bullet key={line} text={line} color={tone.accent} />)}
         </View>
       </View>
 
-      <Section title="MBTI로 보는 나만의 성향" />
+      {/* MBTI는 모두 J·P(제이·피)로 끝나서 늘 '와' */}
+      <Section title={`${d.mbti}와 ${d.stemName}${josa(d.stemName, '이', '가')} 만나면`} />
       <View style={[s.card, s.glance]}>
         <View style={s.glanceHead}>
           <SolidIcon name="book" size={20} color={tone.accent} />
-          <Text accessibilityRole="header" style={s.glanceTitle}>한눈에 보는 {d.mbti} × {d.stemName}</Text>
+          <Text accessibilityRole="header" style={s.glanceTitle}>{d.summary ?? `${d.mbti} × ${d.stemName}`}</Text>
         </View>
         {d.meet.map((p, i) => <Text key={i} style={[s.body, { marginTop: i > 0 ? 10 : 6 }]}>{p}</Text>)}
       </View>

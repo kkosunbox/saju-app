@@ -139,6 +139,8 @@ export interface DayStemMbti {
   /** 예: ISTP × 무토남 */
   title: string;
   tags: string[];
+  /** 이 조합의 성향 한 줄 (예: 좋아하는 것 앞에서 누구보다 뜨거워지는 순수한 사람) — 예전 서버에는 없다 */
+  summary?: string;
   /** 일간오행 풀이 */
   story: string;
   strengths: string[];
