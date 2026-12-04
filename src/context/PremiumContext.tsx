@@ -371,13 +371,20 @@ export function usePremium() {
 
 /* ---------- 시트 내용 · 토스트 ---------- */
 /** value 가 숫자면 [마스코트]숫자로 보여 준다 (sign: '−' 등) */
-function SumRow({ label, value, color, sign }: { label: string; value: string | number; color?: string; sign?: string }) {
+/** was: 할인 전 값 — 값 앞에 취소선으로 긋는다 */
+function SumRow({ label, value, color, sign, was }: { label: string; value: string | number; color?: string; sign?: string; was?: string }) {
+  const val = typeof value === 'number'
+    ? <Amount value={value} sign={sign} size={15} style={[s.sumVal, color ? { color } : null]} />
+    : <Text style={[s.sumVal, color ? { color } : null]}>{value}</Text>;
   return (
     <View style={s.sumRow}>
       <Text style={txt.small}>{label}</Text>
-      {typeof value === 'number'
-        ? <Amount value={value} sign={sign} size={15} style={[s.sumVal, color ? { color } : null]} />
-        : <Text style={[s.sumVal, color ? { color } : null]}>{value}</Text>}
+      {was ? (
+        <View style={s.sumValWrap}>
+          <Text style={s.sumWas}>{was}</Text>
+          {val}
+        </View>
+      ) : val}
     </View>
   );
 }
@@ -468,8 +475,8 @@ function UnlockSheet({ item: it, wallet, loadingWallet, free, busy, who, again, 
       {titleRow(0)}
       {againLine}
       <View style={s.sumBox}>
-        {it.event && it.orig ? <SumRow label={it.key === 'spouse' ? '이벤트 할인' : '할인'} value={`${fmtP(it.orig)} → ${fmtP(it.credited ?? it.cost)}`} color={colors.purple} /> : null}
-        {it.credited ? <SumRow label="이미 연 달 빼기" value={`${fmtP(it.credited)} → ${fmtP(it.cost)}`} color={colors.purple} /> : null}
+        {it.event && it.orig ? <SumRow label={it.key === 'spouse' ? '이벤트 할인' : '할인'} was={fmtP(it.orig)} value={fmtP(it.credited ?? it.cost)} color={colors.purple} /> : null}
+        {it.credited ? <SumRow label="이미 연 달 빼기" was={fmtP(it.credited)} value={fmtP(it.cost)} color={colors.purple} /> : null}
         <SumRow label="보유 알" value={points} />
         <SumRow label="사용할 알" value={it.cost} sign="−" color={colors.love} />
         <View style={s.hr} />
@@ -493,6 +500,7 @@ function UnlockSheet({ item: it, wallet, loadingWallet, free, busy, who, again, 
               style={{ marginTop: 8 }}
             />
           ) : null}
+          <PrimaryButton label="다른 충전 상품 보기" variant="text" small onPress={onWallet} disabled={sharing} />
         </>
       ) : <PrimaryButton label={busy ? '여는 중…' : `${it.cost}${ro(it.cost)} 열기`} icon={busy ? undefined : <Coin size={18} />} onPress={onConfirm} disabled={busy} />}
       {pack ? (
@@ -520,7 +528,6 @@ function UnlockSheet({ item: it, wallet, loadingWallet, free, busy, who, again, 
               />
             </View>
           </View>
-          <PrimaryButton label="다른 충전 상품 보기" variant="text" small onPress={onWallet} disabled={sharing} />
         </>
       ) : <PrimaryButton label="취소" variant="soft" onPress={onClose} style={{ marginTop: 8 }} />}
     </View>
@@ -616,6 +623,8 @@ const s = StyleSheet.create({
   earnIndicator: { width: 17, alignItems: 'center' },
   sumRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sumVal: { fontSize: 15, fontWeight: '700', color: colors.ink },
+  sumValWrap: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  sumWas: { fontSize: 13, fontWeight: '500', color: colors.inkMute, textDecorationLine: 'line-through' },
   hr: { height: 1, backgroundColor: colors.lineStrong },
   plusTag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.xs, backgroundColor: colors.accent },
   plusTagText: { ...sansW('800'), fontSize: 12, lineHeight: 15, letterSpacing: -0.2, color: '#FFFFFF' },
