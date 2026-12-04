@@ -10,7 +10,7 @@ import { FullWindowOverlay } from 'react-native-screens';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery } from '@tanstack/react-query';
 import { useApp } from './AppContext';
-import { Item, PACKS, Pack, fmtP, newYearKeyOfMonth, packBonus, packFor, ro } from '../services/premium/catalog';
+import { Item, PACKS, Pack, fmtN, fmtP, newYearKeyOfMonth, packBonus, packDoubles, packFor, ro } from '../services/premium/catalog';
 import { announceReadingDone } from '../services/readingDone';
 import Icon from '../components/Icon';
 import { Amount, Coin } from '../components/Amount';
@@ -451,7 +451,16 @@ function UnlockSheet({ item: it, wallet, loadingWallet, free, busy, who, again, 
   // 모자라면 한 번에 채우는 가장 작은 충전 상품을 권한다 (첫 충전이면 1+1로 계산)
   const pack = enough ? null : packFor(it.cost - points, firstCharge);
   const bonus = pack ? packBonus(pack, firstCharge) : 0;
-  const doubled = !!pack && firstCharge && bonus > pack[2];
+  // 첫 충전인데 모자란 만큼만 채우는 상품이 1+1이 없는 작은 상품(900원)이면, 1+1이 붙는 가장 작은 상품을 위에 함께 권한다.
+  // 첫 결제 화면에서 1+1이 있다는 걸 알리고, 작은 상품은 아래에 남겨 둔다
+  const firstPack = pack && firstCharge && !packDoubles(pack) ? PACKS.find(packDoubles) ?? null : null;
+  // 위에 크게 권하는 상품: 1+1 상품이 따로 있으면 그것, 아니면 모자란 만큼 채우는 상품
+  const mainPack = firstPack ?? pack;
+  const mainBonus = mainPack ? packBonus(mainPack, firstCharge) : 0;
+  const mainDoubled = !!mainPack && firstCharge && packDoubles(mainPack);
+  // 1+1이 붙으면 "300+300알"처럼 상품 알과 보너스 알을 나눠 쓴다
+  const chargeLabel = (p: Pack, extra: number, { only = false, plus = false } = {}) =>
+    `${plus ? `${fmtN(p[1])}+${fmtP(extra)}` : fmtP(p[1] + extra)}${only ? '만' : ''} 충전하기${Platform.OS === 'web' ? ` · ${p[0].toLocaleString('ko-KR')}원` : ''}`;
   const sharedToday = wallet.shareRewardsLeft === 0;
   const canShare = supportsRewardedShare();
   return (
@@ -467,10 +476,25 @@ function UnlockSheet({ item: it, wallet, loadingWallet, free, busy, who, again, 
         <SumRow label={enough ? '사용 후 잔액' : '부족한 알'} value={enough ? points - it.cost : it.cost - points} color={enough ? colors.purple : colors.danger} />
       </View>
       <Text style={[txt.caption, s.center, { marginBottom: 14 }]}>{it.scope}</Text>
-      {pack && doubled ? <Text style={s.firstLine}>첫 충전 1+1 · {fmtP(pack[1])}만 사도 {fmtP(pack[1] + bonus)}</Text> : null}
-      {pack
-        ? <PrimaryButton label={Platform.OS === 'web' ? `${fmtP(pack[1] + bonus)} 충전하기 · ${pack[0].toLocaleString('ko-KR')}원` : `${fmtP(pack[1] + bonus)} 충전하기`} onPress={() => onCharge(pack)} disabled={sharing} />
-        : <PrimaryButton label={busy ? '여는 중…' : `${it.cost}${ro(it.cost)} 열기`} icon={busy ? undefined : <Coin size={18} />} onPress={onConfirm} disabled={busy} />}
+      {mainPack ? (
+        <>
+          <PrimaryButton
+            label={chargeLabel(mainPack, mainBonus, { plus: mainDoubled })}
+            icon={mainDoubled ? <PlusTag /> : undefined}
+            onPress={() => { if (firstPack) trackAction('unlock_charge_first_pack'); onCharge(mainPack); }}
+            disabled={sharing}
+          />
+          {pack && firstPack ? (
+            <PrimaryButton
+              label={chargeLabel(pack, bonus, { only: true })}
+              variant="outline"
+              onPress={() => { trackAction('unlock_charge_small_pack'); onCharge(pack); }}
+              disabled={sharing}
+              style={{ marginTop: 8 }}
+            />
+          ) : null}
+        </>
+      ) : <PrimaryButton label={busy ? '여는 중…' : `${it.cost}${ro(it.cost)} 열기`} icon={busy ? undefined : <Coin size={18} />} onPress={onConfirm} disabled={busy} />}
       {pack ? (
         <>
           <View style={s.earnSection}>
@@ -499,6 +523,15 @@ function UnlockSheet({ item: it, wallet, loadingWallet, free, busy, who, again, 
           <PrimaryButton label="다른 충전 상품 보기" variant="text" small onPress={onWallet} disabled={sharing} />
         </>
       ) : <PrimaryButton label="취소" variant="soft" onPress={onClose} style={{ marginTop: 8 }} />}
+    </View>
+  );
+}
+
+/** 첫 충전 1+1이 붙는 충전 버튼의 글자 앞 "1+1" 딱지 */
+function PlusTag() {
+  return (
+    <View style={s.plusTag}>
+      <Text style={s.plusTagText}>1+1</Text>
     </View>
   );
 }
@@ -568,7 +601,7 @@ const s = StyleSheet.create({
   whoChipText: { ...txt.caption, fontSize: 12, color: colors.purpleSoft },
   center: { textAlign: 'center' },
   sumBox: { backgroundColor: colors.cream, borderRadius: radius.lg, padding: 16, marginTop: 18, marginBottom: 12, gap: 10 },
-  earnSection: { marginTop: 18, gap: 8 },
+  earnSection: { marginTop: 28, gap: 8 },
   earnHeading: { ...txt.bodyStrong, fontSize: 14 },
   earnBox: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.lineStrong, backgroundColor: colors.cream },
   earnRow: { minHeight: 58, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -584,7 +617,8 @@ const s = StyleSheet.create({
   sumRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sumVal: { fontSize: 15, fontWeight: '700', color: colors.ink },
   hr: { height: 1, backgroundColor: colors.lineStrong },
-  firstLine: { ...sansW('600'), fontSize: 13, letterSpacing: -0.52, color: colors.accent, textAlign: 'center', marginBottom: 10 },
+  plusTag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.xs, backgroundColor: colors.accent },
+  plusTagText: { ...sansW('800'), fontSize: 12, lineHeight: 15, letterSpacing: -0.2, color: '#FFFFFF' },
   toast: { position: 'absolute', alignSelf: 'center', backgroundColor: colors.heroBg, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 10, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
   // 누를 수 있는 토스트는 여백까지 누를 수 있게 안쪽(Pressable)에 여백을 둔다
   toastPressable: { paddingHorizontal: 0, paddingVertical: 0 },
