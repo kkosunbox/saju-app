@@ -7,7 +7,7 @@ import { useNavigation } from '@/navigation/compat';
 import { useIsFocused } from 'expo-router';
 import PressableScale from './PressableScale';
 import Icon from './Icon';
-import AskUnalPopup from './AskUnalPopup';
+import AskUnalPopup, { type TalkAction } from './AskUnalPopup';
 import type { ChatSource } from '../services/server/consultApi';
 import { colors, gradients } from '../theme/colors';
 import { SCREEN_PX, txt } from '../theme/typography';
@@ -46,6 +46,7 @@ interface Props {
    * 공유 링크로 연 화면에서는 띄우지 않는다
    */
   talk?: ChatSource;
+  talkAction?: TalkAction;
 }
 
 /** 본문 끝 표시가 없는 화면: 페이지 끝에서 이만큼 남았을 때 운알이를 띄운다 */
@@ -67,7 +68,7 @@ export function TalkEnd() {
   return <View ref={register} collapsable={false} pointerEvents="none" style={{ height: 0 }} />;
 }
 
-export default function Screen({ children, title, titleStyle, largeTitle, back, scroll = true, scrollRef, scrollEnabled = true, right, left, contentStyle, bg = colors.cream, sky, refreshControl, footer, onBack, floatingBar, talk }: Props) {
+export default function Screen({ children, title, titleStyle, largeTitle, back, scroll = true, scrollRef, scrollEnabled = true, right, left, contentStyle, bg = colors.cream, sky, refreshControl, footer, onBack, floatingBar, talk, talkAction }: Props) {
   const nav = useNavigation();
   const insets = useSafeAreaInsets();
   // 상단 바 자리: 보통은 안전 영역과 같고, 상태 표시가 모서리에 있는 화면(iPhone Duo)에서는 그 옆까지 올라가 그 쪽만 비켜 선다
@@ -186,7 +187,7 @@ export default function Screen({ children, title, titleStyle, largeTitle, back, 
         <View style={[{ flex: 1 }, contentStyle]}>{children}</View>
       )}
       {/* 운알이는 화면 위쪽, 상단 바 바로 아래에 본문 위로 떠오른다 */}
-      {asksTalk && talk ? <AskUnalPopup key={`${talkKey}#${visit}`} source={talk} visible={nearEnd} top={floating ? BAR_H : 0} bg={bg} /> : null}
+      {asksTalk && talk ? <AskUnalPopup key={`${talkKey}#${visit}`} source={talk} action={talkAction} visible={nearEnd && focused} top={floating ? BAR_H : 0} bg={bg} /> : null}
       {footer ? <View style={[s.footer, { paddingBottom: footerBottom }]}>{footer}</View> : null}
       </KeyboardAvoidingView>
       {floating ? (

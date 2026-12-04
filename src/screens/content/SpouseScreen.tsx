@@ -79,7 +79,7 @@ export default function SpouseScreen() {
   return (
     <View style={s.frame}>
       <View style={s.frame} importantForAccessibility={spotlight.visible ? 'no-hide-descendants' : 'auto'} aria-hidden={spotlight.visible}>
-        <Screen talk={content.open ? contentChatSource(content.key, item.title, content.data?.entitlementId) : undefined} title="미래 배우자 리포트" back right={<ShareIconButton item={item} spec={spec} onOpen={spotlight.dismiss} />}>
+        <Screen talkAction={recommendations ? { label: '다음 사주 풀이 둘러보기', onPress: () => router.navigate('/content') } : undefined} talk={content.open ? contentChatSource(content.key, item.title, content.data?.entitlementId) : undefined} title="미래 배우자 리포트" back right={<ShareIconButton item={item} spec={spec} onOpen={spotlight.dismiss} />}>
           <FriendCompare route="Spouse" spec={spec} />
           <HeadRow item={item} caption={`배우자의 별 · ${el.ko}(${el.hanja})`} />
           <PreviewReveal gate={making}>

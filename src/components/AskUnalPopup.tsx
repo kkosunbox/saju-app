@@ -21,7 +21,9 @@ const MASCOT = require('../../assets/figma/consult/counselor-mascot.webp');
  * 보내면 이 화면 내용을 기억한 운알톡 대화로 넘어간다. 닫으면 이 화면에서는 다시 뜨지 않는다.
  * Screen이 끝 근처인지(visible)를 정하고, 상단 바 바로 아래(top)에 본문 위로 띄운다.
  */
-export default function AskUnalPopup({ source, visible, top, bg }: { source: ChatSource; visible: boolean; top: number; bg: string }) {
+export type TalkAction = { label: string; onPress(): void };
+
+export default function AskUnalPopup({ source, visible, top, bg, action }: { source: ChatSource; visible: boolean; top: number; bg: string; action?: TalkAction }) {
   const { user } = useApp();
   const { ask, cost } = useAskConsult('content_popup');
   const { confirm: confirmCost, sheet: costSheet } = useChatCostConfirm();
@@ -94,6 +96,11 @@ export default function AskUnalPopup({ source, visible, top, bg }: { source: Cha
             <View style={s.ctaPill}><Text style={s.cta}>물어보기 →</Text></View>
           </PressableScale>
         )}
+        {!composing && action ? (
+          <PressableScale style={s.next} onPress={() => { setDismissed(true); action.onPress(); }}>
+            <Text style={s.nextText}>{action.label}  →</Text>
+          </PressableScale>
+        ) : null}
       </View>
       </LinearGradient>
       {/* 닫기 — 카드 오른쪽 위 모서리에 걸친 동그라미 */}
@@ -136,6 +143,8 @@ const s = StyleSheet.create({
   // 물어보기는 먹남색 알약 버튼 (앱의 기본 버튼색)
   ctaPill: { backgroundColor: colors.navy, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8 },
   cta: { fontSize: 12.5, fontWeight: '600', color: colors.white, letterSpacing: -0.3 },
+  next: { marginTop: 10, paddingTop: 10, minHeight: 40, justifyContent: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.lineStrong },
+  nextText: { fontSize: 14, fontWeight: '600', color: colors.ink },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   input: { flex: 1, minHeight: 36, maxHeight: 110, paddingTop: 8, paddingBottom: 8, fontSize: 14, lineHeight: 20, color: colors.ink, letterSpacing: -0.6 },
   send: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
