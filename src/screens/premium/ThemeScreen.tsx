@@ -142,6 +142,13 @@ const THEME_TOC: Record<ThemeKind, [string, string][]> = {
   ],
 };
 
+/** 미리보기 제목 · 캡션: 카드가 실제로 계산한 근거 (연애 = 일간 천간합 · 태어난 해 띠, 재물 = 재성, 커리어 = 십성 분포) */
+const THEME_TEASER_HEAD: Record<ThemeKind, [string, string]> = {
+  love: ['내 사주 속 연애의 단서', '일간의 짝과 태어난 해 띠로 계산한 것'],
+  money: ['내 사주 속 돈의 그릇', '사주 속 재성으로 계산한 것'],
+  career: ['내 사주 속 일의 기질', '십성의 분포로 계산한 것'],
+};
+
 /** 결제 전 · 원국에서 계산한 유형(제목만) + 목차. 제목 줄은 미리보기가 오면 채운다 (예전 서버면 목차만) */
 function ThemeTeaser({ kind, hints, item }: { kind: ThemeKind; hints?: ThemeHints; item: Item }) {
   let rows: TeaserRow[] = [];
@@ -161,8 +168,8 @@ function ThemeTeaser({ kind, hints, item }: { kind: ThemeKind; hints?: ThemeHint
   ];
   return (
     <PreviewTeaser
-      title="내 사주에서 찾은 것"
-      caption="태어난 사주로 계산한 것"
+      title={THEME_TEASER_HEAD[kind][0]}
+      caption={THEME_TEASER_HEAD[kind][1]}
       rows={rows}
       toc={THEME_TOC[kind]}
       item={item}
