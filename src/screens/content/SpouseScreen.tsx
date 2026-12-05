@@ -37,6 +37,8 @@ import LoadingScreen from '../../components/LoadingScreen';
 import { Logo } from '../../components/Mascot';
 import SpouseShareSpotlight, { useSpouseShareSpotlight } from './SpouseShareSpotlight';
 import { spousePortraitFor } from './spousePortraits';
+import { useExperiment } from '../../services/experiments';
+import { trackAction } from '../../services/screenViews';
 
 /** 프리미엄: 미래 배우자 리포트 — 첫 화면은 무료로 보여주고 나머지는 잠금 */
 export default function SpouseScreen() {
@@ -51,6 +53,15 @@ export default function SpouseScreen() {
   const preview = usePremiumPreview<SpousePreview>({ kind: 'spouse' }, !content.open);
   const making = usePreviewMaking('spouse', !!preview.data, !content.open && !preview.isError, PREVIEW_STEPS.spouse.length);
   const spotlight = useSpouseShareSpotlight(content.open && !!content.data?.data && !gate.show && !making.making);
+  // A/B: 결제 전 화면 (services/experiments.ts). 그룹이 정해지기 전엔 잠긴 부분을 그리지 않는다
+  const variant = useExperiment('spouse_preview');
+  const lockedShown = !content.open && !!preview.data && !making.making && !!variant && !shared;
+  // 잠긴 화면을 본 그룹을 남긴다 (게스트가 가입하면 회원으로 한 번 더). 루트의 화면 기록이 이 화면으로 바뀐 뒤 보내도록 한 틱 미룬다
+  React.useEffect(() => {
+    if (!lockedShown) return;
+    const t = setTimeout(() => trackAction(`spouse_preview_${variant}`), 0);
+    return () => clearTimeout(t);
+  }, [lockedShown, variant, account?.id]);
   if (!u) return null;
   const item = ITEMS.spouse();
   if (content.open && gate.show) return <ReadingStepsScreen title="미래 배우자 리포트" kind="spouse" reading={reading} />;
@@ -73,6 +84,7 @@ export default function SpouseScreen() {
   const portrait = spousePortraitFor(content.data?.person ?? u, sum.spouseEl, R?.persona.hanja);
   const showBlurredPortrait = !account && !content.open;
   const portraitSource = showBlurredPortrait ? portrait?.preview : portrait?.full;
+  const guestLockLabel = portraitSource ? '가입하고 배우자 이미지 보기' : '가입하고 미리보기 이어가기';
   const spec = spouseSpec(u, sum, content.open && R ? portrait?.full : undefined);
   const recommendations = content.open && R && !shared ? promosOf(nav, today) : null;
 
@@ -103,14 +115,19 @@ export default function SpouseScreen() {
                 </View>
               </View>
             </View>
-            {showBlurredPortrait && portraitSource ? <PrimaryButton label="가입하고 배우자 이미지 보기" onPress={() => openUnlock(item)} style={{ marginTop: 12 }} /> : null}
+            {variant === 'a' && showBlurredPortrait && portraitSource ? <PrimaryButton label="가입하고 배우자 이미지 보기" onPress={() => openUnlock(item)} style={{ marginTop: 12 }} /> : null}
             <View style={s.stats}>
               <View style={s.stat}><Text style={s.statLabel}>올해 인연 지수</Text><Text style={s.statNum}>{sum.thisYear}</Text></View>
               <View style={s.stat}><Text style={s.statLabel}>인연이 가장 강한 해</Text><Text style={s.statNum}>{sum.bestYear}</Text></View>
             </View>
           </PreviewReveal>
 
-          {!content.open ? <><PreviewDetail why={sum.why} item={item} /><LockGate item={item} plain guestActionLabel={portraitSource ? '가입하고 배우자 이미지 보기' : '가입하고 미리보기 이어가기'} /></>
+          {/* a: 열기 패널을 요약 바로 아래에 두고 그 밑에 왜 이런 사람일까 · 목차 / b: 12-04 이전 화면 (흐린 본문 위 열기 패널) */}
+          {!content.open ? (
+            variant === 'a' ? <><LockGate item={item} plain guestActionLabel={guestLockLabel} /><PreviewDetail why={sum.why} item={item} /></>
+              : variant === 'b' ? <LockGate item={item} guestActionLabel={guestLockLabel} />
+              : null
+          )
             : R ? <ReadingReveal on={gate.appeared}><SpouseBody R={R} reading={reading} onRetry={retry} /></ReadingReveal>
             : <BodyState error={content.isError} onRetry={() => content.refetch()} />}
           {/* 운알이 알림은 풀이를 다 읽은 여기서 (아래 공유·배너까지 내려가지 않아도) */}

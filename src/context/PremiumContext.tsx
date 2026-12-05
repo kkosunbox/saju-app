@@ -308,6 +308,8 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
       if (owned(item.key, profileId)) { onDone?.(); return; }
       // 신년운세에 포함된 달은 확인 시트 없이 바로 연다 (알을 쓰지 않는다)
       if (yearCovered(item.key, profileId)) { void doUnlock(item, onDone, profileId); return; }
+      // 어느 콘텐츠의 시트인지는 함께 남는 화면 경로로 안다
+      trackAction('unlock_sheet_open');
       setSheet({ type: 'unlock', item, onDone, profileId, returnTo: contentReturnTo(profileId) });
     },
     openCharge: (i, returnTo) => { if (!requireLogin('charge')) doCharge(i, returnTo); },
@@ -348,9 +350,9 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
             again={records(sheet.item.key, sheet.profileId).length > 0}
             onShare={shareForPoints}
             onCharge={pack => { setSheet(null); doCharge(PACKS.indexOf(pack), sheet.returnTo); }}
-            onConfirm={() => doUnlock(sheet.item, sheet.onDone, sheet.profileId)}
+            onConfirm={() => { trackAction('unlock_sheet_confirm'); void doUnlock(sheet.item, sheet.onDone, sheet.profileId); }}
             onClose={() => setSheet(null)}
-            onWallet={() => { setSheet(null); goWalletRef.current?.(); }}
+            onWallet={() => { trackAction('unlock_sheet_wallet'); setSheet(null); goWalletRef.current?.(); }}
           />
         ) : null}
       </BottomSheet>
@@ -488,7 +490,7 @@ function UnlockSheet({ item: it, wallet, loadingWallet, free, busy, who, again, 
           <PrimaryButton
             label={chargeLabel(mainPack, mainBonus, { plus: mainDoubled })}
             icon={mainDoubled ? <PlusTag /> : undefined}
-            onPress={() => { if (firstPack) trackAction('unlock_charge_first_pack'); onCharge(mainPack); }}
+            onPress={() => { trackAction(firstPack ? 'unlock_charge_first_pack' : 'unlock_charge_pack'); onCharge(mainPack); }}
             disabled={sharing}
           />
           {pack && firstPack ? (
