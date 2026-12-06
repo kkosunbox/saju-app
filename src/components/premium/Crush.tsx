@@ -48,10 +48,6 @@ export default function CrushView({ r, R, reading, onRetry, shareAction }: {
           <Text style={s.heroSummary}>{heart?.headline ?? R.oneLine}</Text>
         </View>
       </Hero>
-      <View style={s.chance}>
-        <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ink }}>{CHANCE_LABEL[R.asked?.situation ?? 'crush']}</Text>
-        <Text style={{ ...sansW('600'), fontSize: 22, color: colors.love }}>{R.chance}%</Text>
-      </View>
       {R.stage ? <StageBar stage={R.stage} /> : null}
       {heart ? <Card style={{ marginTop: 12 }}><Para mt={0}>{heart.summary}</Para></Card> : null}
 
@@ -175,14 +171,6 @@ export default function CrushView({ r, R, reading, onRetry, shareAction }: {
   );
 }
 
-/** 발전 가능성의 이름 — 지금 상황에 맞춰 (연애 중에 "연인으로 발전"은 어색하다) */
-const CHANCE_LABEL: Record<NonNullable<CrushAsked['situation']>, string> = {
-  crush: '연인으로 발전할 가능성',
-  some: '연인으로 발전할 가능성',
-  dating: '관계가 깊어질 가능성',
-  apart: '다시 가까워질 가능성',
-};
-
 /** 잠긴 속마음 — 열기 전에 지금 상황·고민을 고를 수 있다 (모두 선택) */
 export function CrushLockedCard({ item }: { item: Item }) {
   const [asked, setAsked] = useState<CrushAsked | null>(null);
@@ -260,7 +248,6 @@ const s = StyleSheet.create({
   flowTail: { width: 0, height: 0, borderLeftWidth: 4, borderRightWidth: 4, borderTopWidth: 4, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
   flowMonth: { ...sansW('400'), position: 'absolute', top: CH.label, textAlign: 'center', fontSize: 13, lineHeight: 18, letterSpacing: -0.65, color: colors.inkMute },
   heroSummary: { ...heroTxt.summ, ...sansW('600') },
-  chance: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, padding: 16, borderRadius: radius.lg, backgroundColor: colors.loveBg },
   day: { flex: 1, minHeight: 63, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, backgroundColor: isDark ? colors.loveBg : '#FFE7E7' },
   dayDate: { ...sansW('700'), fontSize: 18, lineHeight: 21, fontWeight: '700', letterSpacing: -0.72, color: colors.blood },
   dayWeek: { ...sansW('400'), fontSize: 13, lineHeight: 18, letterSpacing: -0.65, color: colors.inkMute },

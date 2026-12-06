@@ -286,7 +286,8 @@ export function crushSpec(u: User, r: CompatibilityResult, R: CrushReport): Shar
   return {
     kind: '그 사람의 속마음', seal: '心', eyebrow: '그 사람이 나를 생각하는 마음',
     headline: R.oneLine, big: { value: String(R.temp), unit: '℃', label: '마음 온도' },
-    stats: [['연애 지수', `${R.chance}점`], ['나는 그에게', relationCopy(R.tg, R.feel)], ['연락하기 좋은 날', md(R.contact[0].iso)]],
+    // 발전 가능성(%)은 단정처럼 읽혀 뺐다 — 머릿속 비율이 없는 예전 리포트는 두 칸만
+    stats: [...(R.mind?.[0] ? [['그 사람 머릿속', `${R.mind[0].label}이 가장 커요`] as [string, string]] : []), ['나는 그에게', relationCopy(R.tg, R.feel)], ['연락하기 좋은 날', md(R.contact[0].iso)]],
     teaser: '마음을 표현하기 가장 좋은 날',
     hook: '그 사람의 마음은 어떨까?',
     text: `${u.nickname}님을 향한 그 사람의 마음 온도는 ${R.temp}℃예요.\n생일만 넣으면 궁금한 그 사람의 마음도 바로 볼 수 있어요.`, file: 'woonpick-crush', route: 'Compatibility', short: `마음 온도 ${R.temp}℃`,

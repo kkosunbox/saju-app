@@ -104,6 +104,7 @@ export interface SpouseWhy {
 }
 
 export interface CrushReport {
+  /** chance: 연인으로 발전할 가능성 — 단정처럼 읽혀 화면에서 뺐다 (예전 앱이 읽어서 서버는 계속 보낸다) */
   temp: number; chance: number; tg: string; feel: string; relLine: string; pull: string;
   signals: string[]; pace: string[]; caution: string; flow: { label: string; v: number }[];
   contact: { iso: string; label: string }[]; confess: { label: string; time: string; place: string };
