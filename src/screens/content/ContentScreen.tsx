@@ -9,7 +9,7 @@ import PrimaryButton from '../../components/PrimaryButton';
 import Disclaimer from '../../components/Disclaimer';
 import BottomSheet from '../../components/BottomSheet';
 import { ContentEntry, UPCOMING, loadNotify, toggleNotify } from '../../services/content/registry';
-import { CostPill, LineTag, PriceTag } from '../../components/premium/Kit';
+import { CostPill, LineTag, OWNED_GREEN, PriceTag } from '../../components/premium/Kit';
 import { useApp } from '../../context/AppContext';
 import { usePremium } from '../../context/PremiumContext';
 import { BUNDLE, ITEMS, bundleFor, fmtN } from '../../services/premium/catalog';
@@ -65,7 +65,7 @@ export default function ContentScreen() {
   const { sendInvite: invite, inviteShareSheet } = useInviteShare();
   const nav = useNavigation();
   const { user, today } = useApp();
-  const { owned, openUnlock, toast } = usePremium();
+  const { owned, openUnlock, toast, entitlements } = usePremium();
   const [notify, setNotify] = useState<string[]>([]);
   const [peek, setPeek] = useState<ContentEntry | null>(null);
   const [soonAll, setSoonAll] = useState(false);
@@ -85,6 +85,8 @@ export default function ContentScreen() {
     ['friends', '친구 궁합 초대', '링크 하나로 궁합보기', invite],
   ];
   const spouseOwned = owned(ITEMS.spouse().key);
+  // 반려동물 궁합은 아이마다 따로 사지만, 한 마리라도 열어 뒀으면 보유중으로 보인다
+  const petOwned = entitlements.some(e => e.contentKey.startsWith('pet:') && e.current);
   const soon = UPCOMING.filter(c => c.status === 'soon');
   const BANNERS: Banner[] = [
     { key: 'spouse', bg: require('../../../assets/figma/content/banner-spouse.webp'), title: [['나의 미래'], [' 배우자는?', '#F3C5DD']], sub: '나의 미래 배우자 확인하기 →', go: () => nav.navigate('Spouse') },
@@ -101,7 +103,7 @@ export default function ContentScreen() {
   // 피그마에 없는 우리 아이 사주 · 궁합도 빠지지 않게 같은 줄에 둔다 (화면으로 바로 간다)
   const tile = (src: number) => <Image source={src} style={s.extraArt} contentFit="contain" accessible={false} />;
   const EXTRA: [string, React.ReactNode, string, string, React.ReactNode, () => void][] = [
-    ['pet', tile(require('../../../assets/figma/content/tile-pet.webp')), '반려동물 궁합', '댕냥이와 나의 궁합은?', <CostPill key="pet" cost={ITEMS.pet(0, '').cost} small variant="figma" />, () => nav.navigate('Pet')],
+    ['pet', tile(require('../../../assets/figma/content/tile-pet.webp')), '반려동물 궁합', '댕냥이와 나의 궁합은?', petOwned ? <LineTag key="pet" label="보유" color={OWNED_GREEN} variant="figma" /> : <CostPill key="pet" cost={ITEMS.pet(0, '').cost} small variant="figma" />, () => nav.navigate('Pet')],
     ['spouse', tile(require('../../../assets/figma/content/tile-spouse.webp')), '미래의 배우자', '나의 미래 배우자는 누구?', <PriceTag key="spouse" item={ITEMS.spouse()} small variant="figma" />, () => nav.navigate('Spouse')],
     // 아이마다 따로 사서 보유 표시 대신 가격만
     ['child', <Mascot key="child" name="soon-baby" size={39} />, '우리 아이 사주', '기질 · 재능 · 공부 방식', <CostPill key="child" cost={ITEMS.child(0, '').cost} small variant="figma" />, () => nav.navigate('Child')],
@@ -182,7 +184,7 @@ export default function ContentScreen() {
         <TrackedPromoCard
           screen="content" item="pet"
           tone="lime" variant="recommendation" title="반려동물 궁합" desc="댕냥이와 나는 어떤 사이? 성격부터 함께 놀기 좋은 날까지"
-          coin cta={`${ITEMS.pet(0, '').cost}알 · 미리보기 무료 →`} base={require('../../../assets/figma/content/promo-pet-base.webp')}
+          owned={petOwned} coin={!petOwned} cta={petOwned ? '궁합 다시보기 →' : `${ITEMS.pet(0, '').cost}알 · 미리보기 무료 →`} base={require('../../../assets/figma/content/promo-pet-base.webp')}
           onPress={() => nav.navigate('Pet')}
         />
       </View>
