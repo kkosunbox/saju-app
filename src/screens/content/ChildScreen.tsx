@@ -1,7 +1,7 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Screen, { TalkEnd } from '../../components/Screen';
 import Card from '../../components/Card';
 import Disclaimer from '../../components/Disclaimer';
@@ -40,6 +40,7 @@ import { radius, sansW, txt } from '../../theme/typography';
 /** 입력 화면 위 배너 · 결과 첫 카드 배경 (아기 그림까지 한 장, Figma 그대로) */
 const INTRO_ART = require('../../../assets/images/child-intro.webp');
 const HERO_ART = require('../../../assets/images/child-hero.webp');
+const SAJU_BANNER_ART = require('../../../assets/images/child-saju-banner.webp');
 /** Figma 우리 아이 사주 전용 색 */
 const LIKE_LINE = '#92D8FF';
 const CARE_LINE = '#FFB1B1';
@@ -412,6 +413,7 @@ function ChildResult({ id, set, sets, onPick, onAdd, onRemoved }: {
 
       {/* 운알이 알림은 풀이를 다 읽은 여기서 (아래 공유·배너까지 내려가지 않아도) */}
       <TalkEnd />
+      {!shared && content.open && R && set ? <ChildSajuLink set={set} /> : null}
       <Card style={{ marginTop: 32 }}>
         <Text style={txt.h3}>이 결과는 어떻게 만들었나요?</Text>
         <Para>{legacy ? LEGACY_METHOD : METHOD}</Para>
@@ -430,6 +432,64 @@ function ChildResult({ id, set, sets, onPick, onAdd, onRemoved }: {
         <PrimaryButton label="취소" variant="soft" onPress={() => setConfirm(false)} style={{ marginTop: 8 }} />
       </BottomSheet>
     </Screen>
+  );
+}
+
+function ChildSajuLink({ set }: { set: ChildSet }) {
+  const { refreshProfiles } = useApp();
+  const [opening, setOpening] = useState(false);
+  const [error, setError] = useState('');
+  const request = useRef<symbol | null>(null);
+  useFocusEffect(useCallback(() => {
+    setOpening(false);
+    return () => { request.current = null; };
+  }, []));
+
+  const open = async () => {
+    if (request.current) return;
+    const attempt = Symbol();
+    request.current = attempt;
+    setOpening(true);
+    setError('');
+    try {
+      const { profileId } = await childApi.ensureProfile(set.id);
+      await refreshProfiles();
+      if (profileId !== set.child.profileId) void refreshChildSets();
+      if (request.current === attempt) router.push({ pathname: '/premium/saju', params: { profileId } });
+    } catch (cause) {
+      if (request.current === attempt) {
+        setError(cause instanceof ApiError && cause.code === 'BAD_REQUEST'
+          ? '프로필을 더 추가할 수 없어요. 내 프로필에서 자리를 비운 뒤 다시 눌러 주세요.'
+          : '아이 프로필을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+      }
+    } finally {
+      if (request.current === attempt) {
+        request.current = null;
+        setOpening(false);
+      }
+    }
+  };
+  return (
+    <View style={{ marginTop: 24 }}>
+      <PressableScale
+        style={s.sajuBanner} onPress={open} disabled={opening} scaleTo={0.98}
+        accessibilityLabel={opening ? '프로필 확인 중' : `${callOf(set.child.nickname)}의 상세사주 보기`}
+        accessibilityHint="아이 프로필이 없으면 입력한 정보로 추가해요."
+        accessibilityState={{ disabled: opening, busy: opening }}
+      >
+        <Image source={SAJU_BANNER_ART} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
+        <View style={s.sajuBannerCopy}>
+          <Text style={s.sajuBannerTitle}>{'우리 아이 사주,\n더 깊이 읽어볼까요?'}</Text>
+          <Text style={s.sajuBannerDesc}>사주의 네 기둥을 따라 아이의 겉모습과 속마음을 함께 살펴봐요.</Text>
+          <View style={s.sajuBannerAction}>
+            <Text style={s.sajuBannerActionText}>{opening ? '프로필 확인 중…' : '상세사주 이어보기'}</Text>
+            {opening ? null : <Icon name="chevronRight" size={14} color="#FFFFFF" strokeWidth={2.2} />}
+          </View>
+        </View>
+      </PressableScale>
+      <Text style={[txt.caption, { marginTop: 8 }]}>아이 프로필이 없으면 입력한 정보로 추가해요.</Text>
+      {error ? <Text accessibilityRole="alert" style={[txt.small, { color: colors.danger, marginTop: 8 }]}>{error}</Text> : null}
+    </View>
   );
 }
 
@@ -776,6 +836,12 @@ function LevelDots({ level }: { level: ChildLevel }) {
 }
 
 const s = StyleSheet.create({
+  sajuBanner: { minHeight: 130, justifyContent: 'center', overflow: 'hidden', borderRadius: 12, backgroundColor: '#C5DCFA' },
+  sajuBannerCopy: { width: '60%', paddingLeft: 20, paddingVertical: '5%', alignItems: 'flex-start', gap: 10 },
+  sajuBannerTitle: { ...sansW('700'), fontSize: 19, lineHeight: 25, letterSpacing: -0.7, color: '#242448' },
+  sajuBannerDesc: { ...sansW('500'), fontSize: 13, lineHeight: 18, letterSpacing: -0.4, color: '#383852' },
+  sajuBannerAction: { flexDirection: 'row', alignItems: 'center', gap: 3, maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: '#333257' },
+  sajuBannerActionText: { ...sansW('600'), fontSize: 13, lineHeight: 18, color: '#FFFFFF', flexShrink: 1 },
   // 결과 첫 카드 (Figma 327×282, 안쪽 28/24, 줄 사이 10)
   hero: { minHeight: 282, marginTop: 12, paddingTop: 28, paddingBottom: 24, paddingHorizontal: 24, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.accentSoft, gap: 10 },
   heroEyebrow: { ...sansW('400'), fontSize: 13, lineHeight: 18, letterSpacing: -0.65, color: HERO_SUB },

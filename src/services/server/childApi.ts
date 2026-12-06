@@ -1,6 +1,6 @@
 /** 우리 아이 사주 — 등록한 가족(아이 + 보호자 1~2명)과 각 가족의 무료 미리보기. 가족은 고칠 수 없고 지우기만 된다. */
 import { useQuery } from '@tanstack/react-query';
-import { api, call } from '../../api/client';
+import { api, call, requestData } from '../../api/client';
 import { queryClient } from '../../api/query';
 import { useApp } from '../../context/AppContext';
 import { useSharedView } from '../../context/SharedViewContext';
@@ -18,6 +18,7 @@ export interface ChildSetInput { child: ChildMemberInput; parents: ChildMemberIn
 export const childApi = {
   list: async () => (await call<{ list: ChildSet[] }>(api.GET('/v1/children'))).list,
   create: (input: ChildSetInput) => call<ChildSet>(api.POST('/v1/children', { body: input as never })),
+  ensureProfile: (id: number) => requestData<{ profileId: number }>(`/v1/children/${id}/profile`, {}),
   remove: (id: number) => call(api.DELETE('/v1/children/{id}', { params: { path: { id } } })),
 };
 
