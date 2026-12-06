@@ -113,7 +113,6 @@ function Demo({ mode, guest, onBack }: { mode: Mode; guest: boolean; onBack(): v
     <Screen title="미래 배우자 리포트" onBack={onBack}>
       <View style={s.banner}><Text style={s.bannerText}>{meta.name} · {meta.desc}</Text></View>
       <SpouseHero guest={guest} compact={mode === 'timing'} />
-      {mode === 'applied' && guest ? <PrimaryButton label="가입하고 배우자 이미지 보기" onPress={() => undefined} style={{ marginTop: 12 }} /> : null}
       {mode !== 'timing' ? <Stats /> : null}
       {mode === 'applied' ? <><PreviewDetail why={{ chain: SAMPLE.why[0].title, seat: SAMPLE.why[1].title, seatWord: '생활을 함께 꾸리는 사람', fit: SAMPLE.why[2].title }} /><FakeGate guest={guest} ghost={false} contents={false} /></> : null}
       {mode === 'current' ? <FakeGate guest={guest} /> : null}

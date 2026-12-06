@@ -16,9 +16,8 @@ import { PREVIEW_STEPS, PreviewMakingCard, PreviewReveal, usePreviewMaking } fro
 import { ReadingReveal, ReadingStepsScreen, useReadingGate } from '../../components/premium/ReadingGate';
 import { ReadingView, SpouseReading } from '../../types/reading';
 import { useApp } from '../../context/AppContext';
-import { useContentScope, useScopedPremium } from '../../context/ContentScopeContext';
+import { useContentScope } from '../../context/ContentScopeContext';
 import { PreviewTeaser, TeaserRow } from '../../components/premium/PreviewTeaser';
-import PrimaryButton from '../../components/PrimaryButton';
 import { useSharedView } from '../../context/SharedViewContext';
 import { ITEMS, Item } from '../../services/premium/catalog';
 import { pText } from '../../services/premium/helpers';
@@ -46,7 +45,6 @@ export default function SpouseScreen() {
   const nav = useNavigation();
   const profileId = useContentScope()?.profileId ?? undefined;
   const shared = useSharedView();
-  const { openUnlock } = useScopedPremium();
   const content = usePremiumContent<SpouseReport>({ kind: 'spouse' });
   const { reading, retry } = useReading<SpouseReading>(content);
   const gate = useReadingGate(content.open ? reading : null, content);
@@ -115,7 +113,6 @@ export default function SpouseScreen() {
                 </View>
               </View>
             </View>
-            {variant === 'a' && showBlurredPortrait && portraitSource ? <PrimaryButton label="가입하고 배우자 이미지 보기" onPress={() => openUnlock(item)} style={{ marginTop: 12 }} /> : null}
             <View style={s.stats}>
               <View style={s.stat}><Text style={s.statLabel}>올해 인연 지수</Text><Text style={s.statNum}>{sum.thisYear}</Text></View>
               <View style={s.stat}><Text style={s.statLabel}>인연이 가장 강한 해</Text><Text style={s.statNum}>{sum.bestYear}</Text></View>
