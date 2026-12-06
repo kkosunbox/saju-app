@@ -124,17 +124,25 @@ export interface SpouseReading {
 
 /** 심층 궁합 (server: pair.reading.ts). */
 export interface CompatReading {
-  bond: { headline: string; summary: string; bond: string; partnerToMe: string; meToPartner: string; attraction: string; views: string };
+  /** views: compat-v16까지 (MBTI·점성술 관점) · zodiac: compat-v17부터 (띠로 본 두 사람) */
+  bond: { headline: string; summary: string; bond: string; partnerToMe: string; meToPartner: string; attraction: string; views?: string; zodiac?: string };
+  /** compat-v17부터: 오행과 용신·기신으로 본 두 사람 */
+  energy?: { headline: string; meaning: string; give: string; tire: string; tip: string };
   fields: Record<'love' | 'life' | 'talk' | 'money', FieldText>;
   together: {
     frictions: { title: string; text: string; say: string }[];
     forMe: string; forPartner: string; lasting: string[]; dateIdeas: string[]; closing: string;
   };
+  /** compat-v16부터 (그 전에 쓴 풀이에는 없다) */
+  scenes?: { scenes: { title: string; text: string }[] };
 }
 
 /** 그 사람의 속마음 (server: pair.reading.ts). */
 export interface CrushReading {
-  heart: { headline: string; summary: string; feel: string; pull: string; hesitate: string; signals: string[] };
+  /** signals: crush-v14까지 · diary: crush-v15에만 (상상으로 써 본 그 사람의 일기) */
+  heart: { headline: string; summary: string; feel: string; pull: string; hesitate: string; signals?: string[]; diary?: string };
+  /** crush-v16부터, 열 때 상황·고민을 남겼을 때만: 고민에 대한 답 */
+  answer?: { headline: string; read: string; steps: { title: string; why: string }[] };
   approach: {
     pace: string; misunderstand: string; flow: string[]; contact: string;
     dos: string[]; donts: string[]; topics: string[]; messages: string[]; closing: string;

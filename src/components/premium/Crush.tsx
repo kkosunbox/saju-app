@@ -4,14 +4,17 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import Card from '../Card';
 import ScoreRing from '../ScoreRing';
-import { ActRow, Bullet, Hero, Para, SoftCard, SubHead, heroTxt } from './Kit';
+import { ActRow, Bullet, Hero, LockedCard, Para, SoftCard, SubHead, heroTxt } from './Kit';
 import { Closing } from './SajuParts';
 import { PartPending, ReadingBanner } from './Reading';
+import { CrushAskForm, CrushAskedLine, DiaryCard, MindChart, SignalChecklist, StageBar } from './PairPlay';
 import { ReadingPart, useReadingSections } from './ReadingGate';
 import { parseISO, weekdayOf } from '../../utils/date';
 import { WEEK } from '../../services/premium/helpers';
 import { CompatibilityResult } from '../../types';
-import { CrushReport } from '../../types/premium';
+import { CrushAsked, CrushReport } from '../../types/premium';
+import { Item } from '../../services/premium/catalog';
+import type { UnlockInput } from '../../services/server/pointsApi';
 import { CrushReading, ReadingView } from '../../types/reading';
 import { colors, isDark } from '../../theme/colors';
 import { radius, sansW, txt } from '../../theme/typography';
@@ -20,10 +23,15 @@ export default function CrushView({ r, R, reading, onRetry, shareAction }: {
   r: CompatibilityResult; R: CrushReport; reading: ReadingView<CrushReading> | null; onRetry(): void; shareAction?: React.ReactNode;
 }) {
   const writing = reading?.status === 'writing';
-  const { heart, approach } = reading?.parts ?? {};
+  const { heart, answer, approach } = reading?.parts ?? {};
   const pending = (lines = 3) => <PartPending writing={writing} lines={lines} />;
   // C방식: 아직 안 쓴 파트의 섹션은 숨기고 그 자리에 로딩 카드 하나
-  const S = useReadingSections(reading, 'crush');
+  // 열 때 상황·고민을 남겼으면 "고민에 대한 답" 파트가 더해진다
+  const S = useReadingSections(reading, R.asked ? 'crushAsked' : 'crush');
+  // 섹션 번호 — crush-v15부터 섹션이 늘어서, 보이는 섹션 순서대로 매긴다
+  let no = 0;
+  const n = (title: string) => `${String(++no).padStart(2, '0')} · ${title}`;
+  const oldSignals = heart?.signals ?? R.signals;
   return (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -31,6 +39,7 @@ export default function CrushView({ r, R, reading, onRetry, shareAction }: {
         {shareAction}
       </View>
       <ReadingBanner reading={reading} onRetry={onRetry} />
+      {R.asked ? <CrushAskedLine asked={R.asked} /> : null}
       <ReadingPart s={S} part="heart" lead>
       <Hero style={{ marginTop: 0, flexDirection: 'row', alignItems: 'center', gap: 18 }}>
         <ScoreRing score={R.temp} size={100} stroke={8} label="마음 온도" />
@@ -40,12 +49,20 @@ export default function CrushView({ r, R, reading, onRetry, shareAction }: {
         </View>
       </Hero>
       <View style={s.chance}>
-        <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ink }}>연인으로 발전할 가능성</Text>
+        <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ink }}>{CHANCE_LABEL[R.asked?.situation ?? 'crush']}</Text>
         <Text style={{ ...sansW('600'), fontSize: 22, color: colors.love }}>{R.chance}%</Text>
       </View>
+      {R.stage ? <StageBar stage={R.stage} /> : null}
       {heart ? <Card style={{ marginTop: 12 }}><Para mt={0}>{heart.summary}</Para></Card> : null}
 
-      <SubHead variant="figma" title="01 · 그 사람에게 나는" />
+      {R.mind ? (
+        <>
+          <SubHead variant="figma" title={n('그 사람 머릿속')} caption="나를 떠올릴 때 마음의 비율" />
+          <MindChart mind={R.mind} line={R.mindLine} />
+        </>
+      ) : null}
+
+      <SubHead variant="figma" title={n('그 사람에게 나는')} />
       <Card>
         <Text style={txt.h3}>{R.tg} — 이런 사람으로 느끼기 쉬워요</Text>
         {heart ? <Para>{heart.feel}</Para> : pending(3)}
@@ -55,13 +72,54 @@ export default function CrushView({ r, R, reading, onRetry, shareAction }: {
         {heart ? <Para mt={4}>{heart.hesitate}</Para> : pending(2)}
       </Card>
 
-      <SubHead variant="figma" title="02 · 그 사람의 호감 신호" caption={r.target.mbti ? `${r.target.mbti} 성향이 마음을 보일 때` : '그 사람이 마음을 보일 때'} />
-      <Card style={{ gap: 10 }}>{heart ? heart.signals.map(t => <ActRow variant="figma" key={t} icon="sparkle">{t}</ActRow>) : pending(4)}</Card>
+      {heart?.diary ? (
+        <>
+          <SubHead variant="figma" title={n('그 사람의 상상 일기')} caption="사주로 그려 본 속마음" />
+          <DiaryCard name={r.target.nickname} diary={heart.diary} />
+        </>
+      ) : null}
+
+      {R.checks ? (
+        <>
+          <SubHead variant="figma" title={n('호감 신호 체크리스트')} caption="실제로 본 신호를 눌러 보세요" />
+          <SignalChecklist storeKey={String(r.id ?? r.target.nickname)} temp={R.temp} checks={R.checks} />
+        </>
+      ) : (
+        <>
+          <SubHead variant="figma" title={n('그 사람의 호감 신호')} caption={r.target.mbti ? `${r.target.mbti} 성향이 마음을 보일 때` : '그 사람이 마음을 보일 때'} />
+          <Card style={{ gap: 10 }}>{heart || !writing ? oldSignals.map(t => <ActRow variant="figma" key={t} icon="sparkle">{t}</ActRow>) : pending(4)}</Card>
+        </>
+      )}
       </ReadingPart>
+
+      {R.asked ? (
+        <ReadingPart s={S} part="answer" lead>
+        {answer ? (
+          <>
+            <SubHead variant="figma" title={n('고민에 대한 답')} caption="남겨 주신 상황을 두 사람의 사주로 풀어 봤어요" />
+            <Card>
+              <Text style={txt.h3}>{answer.headline}</Text>
+              <Para>{answer.read}</Para>
+            </Card>
+            <SoftCard style={{ marginTop: 10 }}>
+              <Text style={[txt.h3, { color: colors.purple }]}>이렇게 해 보세요</Text>
+              <View style={{ gap: 12, marginTop: 10 }}>
+                {answer.steps.map((st, i) => (
+                  <View key={i}>
+                    <Text style={s.stepTitle}>{i + 1}. {st.title}</Text>
+                    <Text style={s.stepWhy}>{st.why}</Text>
+                  </View>
+                ))}
+              </View>
+            </SoftCard>
+          </>
+        ) : null}
+        </ReadingPart>
+      ) : null}
 
       <ReadingPart s={S} part="approach" lead>
 
-      <SubHead variant="figma" title="03 · 관계의 속도" />
+      <SubHead variant="figma" title={n('관계의 속도')} />
       <Card>
         <Text style={txt.h3}>{R.pace[0]}</Text>
         {approach ? <Para>{approach.pace}</Para> : pending(3)}
@@ -69,11 +127,11 @@ export default function CrushView({ r, R, reading, onRetry, shareAction }: {
         {approach ? <Para>{approach.misunderstand}</Para> : pending(3)}
       </Card>
 
-      <SubHead variant="figma" title="04 · 앞으로 3개월 관계 흐름" />
+      <SubHead variant="figma" title={n('앞으로 3개월 관계 흐름')} />
       <FlowChart flow={R.flow} />
       {approach ? <Card style={{ marginTop: 10 }}>{approach.flow.map((t, i) => <Bullet key={i} color={colors.love}>{`${R.flow[i]?.label} · ${dropLeadMonth(t)}`}</Bullet>)}</Card> : null}
 
-      <SubHead variant="figma" title="05 · 연락하기 좋은 날" caption="앞으로 3주 중 두 사람의 연애 흐름이 겹치는 날" />
+      <SubHead variant="figma" title={n('연락하기 좋은 날')} caption="앞으로 3주 중 두 사람의 연애 흐름이 겹치는 날" />
       <View style={{ flexDirection: 'row', gap: 16 }}>
         {R.contact.map(c => (
           <View key={c.iso} style={s.day}>
@@ -89,7 +147,7 @@ export default function CrushView({ r, R, reading, onRetry, shareAction }: {
         {approach ? <Para mt={10}>{approach.contact}</Para> : pending(2)}
       </Card>
 
-      <SubHead variant="figma" title="06 · 이렇게 다가가 보세요" />
+      <SubHead variant="figma" title={n('이렇게 다가가 보세요')} />
       <Card style={{ gap: 10 }}>
         {approach ? (
           <>
@@ -114,6 +172,27 @@ export default function CrushView({ r, R, reading, onRetry, shareAction }: {
       </ReadingPart>
       <Text style={[txt.caption, { textAlign: 'center', marginTop: 12 }]}>재미로 보는 콘텐츠예요. 상대의 진짜 마음은 대화로 확인해 주세요.</Text>
     </>
+  );
+}
+
+/** 발전 가능성의 이름 — 지금 상황에 맞춰 (연애 중에 "연인으로 발전"은 어색하다) */
+const CHANCE_LABEL: Record<NonNullable<CrushAsked['situation']>, string> = {
+  crush: '연인으로 발전할 가능성',
+  some: '연인으로 발전할 가능성',
+  dating: '관계가 깊어질 가능성',
+  apart: '다시 가까워질 가능성',
+};
+
+/** 잠긴 속마음 — 열기 전에 지금 상황·고민을 고를 수 있다 (모두 선택) */
+export function CrushLockedCard({ item }: { item: Item }) {
+  const [asked, setAsked] = useState<CrushAsked | null>(null);
+  const input: UnlockInput | undefined = asked && (asked.situation || asked.concern || asked.memo)
+    ? { situation: asked.situation ?? undefined, concern: asked.concern ?? undefined, memo: asked.memo ?? undefined }
+    : undefined;
+  return (
+    <LockedCard item={item} input={input}>
+      <CrushAskForm onChange={setAsked} />
+    </LockedCard>
   );
 }
 
@@ -186,4 +265,6 @@ const s = StyleSheet.create({
   dayDate: { ...sansW('700'), fontSize: 18, lineHeight: 21, fontWeight: '700', letterSpacing: -0.72, color: colors.blood },
   dayWeek: { ...sansW('400'), fontSize: 13, lineHeight: 18, letterSpacing: -0.65, color: colors.inkMute },
   label: { fontSize: 12, fontWeight: '700', color: colors.inkSub },
+  stepTitle: { ...sansW('700'), fontSize: 14, lineHeight: 19, fontWeight: '700', letterSpacing: -0.56, color: colors.ink },
+  stepWhy: { ...sansW('400'), marginTop: 2, fontSize: 14, lineHeight: 22, letterSpacing: -0.5, color: colors.ink },
 });

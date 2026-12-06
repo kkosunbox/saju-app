@@ -8,6 +8,7 @@ import { RelationIcon } from '../SolidIcon';
 import { ART } from '../Mascot';
 import { Bullet, Para, SoftCard, SubHead, Tip } from './Kit';
 import { PartPending, ReadingBanner } from './Reading';
+import { ChemiCard, EnergyBars, SceneCards, VersusList } from './PairPlay';
 import { ReadingPart, useReadingSections } from './ReadingGate';
 import { CompatibilityResult, User } from '../../types';
 import { WEEK, pText, toSajuFull } from '../../services/premium/helpers';
@@ -35,7 +36,7 @@ export default function CompatDeep({ u, r, D, reading, onRetry }: {
   const nmA = u.nickname, nmB = p.nickname;
   const [adviceFor, setAdviceFor] = useState<'me' | 'partner'>('me');
   const writing = reading?.status === 'writing';
-  const { bond, fields, together } = reading?.parts ?? {};
+  const { bond, energy, fields, scenes, together } = reading?.parts ?? {};
   const pending = (lines = 3) => <PartPending writing={writing} lines={lines} />;
   // C방식: 아직 안 쓴 파트의 섹션은 숨기고 그 자리에 로딩 카드 하나
   const S = useReadingSections(reading, 'compat');
@@ -63,6 +64,7 @@ export default function CompatDeep({ u, r, D, reading, onRetry }: {
       <ReadingBanner reading={reading} onRetry={onRetry} />
       <ReadingPart s={S} part="bond" lead>
       <Card style={{ marginTop: 16 }}>{bond ? <><Text style={txt.h3}>{bond.headline}</Text><Para>{bond.summary}</Para></> : pending(4)}</Card>
+      {D.play ? <ChemiCard chemi={D.play.chemi} /> : null}
 
       <SubHead variant="figma" title="두 사람 한눈에" caption={privatePartner ? '상대 프로필은 비공개로 보호해요' : undefined} />
       <View style={s.table}>
@@ -85,6 +87,12 @@ export default function CompatDeep({ u, r, D, reading, onRetry }: {
       <SubHead variant="figma" title="사주로 본 인연" />
       {tags.length ? <View style={s.chips}>{tags.map((t, i) => <View key={t} style={[s.tag, { backgroundColor: isDark ? (i % 2 ? colors.mbtiBg : colors.workBg) : (i % 2 ? '#DEF4FF' : '#E7F0FF') }]}><Text style={s.tagText}>{t}</Text></View>)}</View> : null}
       {bond || writing ? <Card style={{ marginTop: tags.length ? 16 : 0, padding: 16 }}>{bond ? <Text style={s.body}>{bond.bond}</Text> : pending(4)}</Card> : null}
+      {bond?.zodiac ? (
+        <Card style={{ marginTop: 12, padding: 16 }}>
+          <Text style={s.title}>{B ? `띠로 본 두 사람 · ${BRANCHES[A.ch.year.branch].animal}띠 × ${BRANCHES[B.ch.year.branch].animal}띠` : '두 사람이 가까워지는 방식'}</Text>
+          <Text style={[s.body, { marginTop: 6 }]}>{bond.zodiac}</Text>
+        </Card>
+      ) : null}
 
       <SubHead variant="figma" title="서로에게 어떤 사람일까" />
       <Card style={{ padding: 16, gap: 16 }}>
@@ -102,6 +110,8 @@ export default function CompatDeep({ u, r, D, reading, onRetry }: {
         </View>
       </Card>
 
+      {/* compat-v16까지 쓴 풀이에만 있는 섹션 (그때 산 리포트는 그대로 보여 준다) */}
+      {bond?.views ? <>
       <SubHead variant="figma" title="다른 관점으로 본 두 사람" caption="MBTI · 점성술" />
       {theirMbti
         ? (
@@ -117,8 +127,33 @@ export default function CompatDeep({ u, r, D, reading, onRetry }: {
           </View>
         )
         : <Text style={txt.caption}>{privatePartner ? '상대의 개인 성향 정보는 공개하지 않고, 두 사람의 궁합을 풀이해요.' : `${nmB}님의 MBTI를 몰라 MBTI 비교는 빼고 봤어요.`}</Text>}
-      {bond || writing ? <Card style={{ marginTop: 16, padding: 16 }}>{bond ? <Text style={s.body}>{bond.views}</Text> : pending(3)}</Card> : null}
+      <Card style={{ marginTop: 16, padding: 16 }}><Text style={s.body}>{bond.views}</Text></Card>
+      </> : null}
 
+      </ReadingPart>
+
+      <ReadingPart s={S} part="energy" lead>
+      {energy ? (
+        <>
+          <SubHead variant="figma" title="두 사람의 기운" caption="오행과 용신·기신으로 본 두 사람" />
+          <EnergyBars people={[
+            { name: nmA, counts: A.elc, yong: A.yong, gi: A.gi },
+            ...(B ? [{ name: nmB, counts: B.elc, yong: B.yong, gi: B.gi }] : []),
+          ]} />
+          <Card style={{ marginTop: 12, padding: 16 }}>
+            <Text style={s.title}>{energy.headline}</Text>
+            <SoftCard style={{ marginTop: 10, padding: 12, backgroundColor: colors.surface, borderRadius: radius.sm }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.purpleSoft }}>용신과 기신이란?</Text>
+              <Text style={[s.body, { marginTop: 4 }]}>{energy.meaning}</Text>
+            </SoftCard>
+            <Text style={[s.title, { marginTop: 14 }]}>서로 채워 주는 기운</Text>
+            <Text style={[s.body, { marginTop: 4 }]}>{energy.give}</Text>
+            <Text style={[s.title, { marginTop: 14 }]}>서로에게 버거울 수 있는 기운</Text>
+            <Text style={[s.body, { marginTop: 4 }]}>{energy.tire}</Text>
+            <Text style={[s.body, { marginTop: 10, color: colors.purpleSoft }]}>이렇게 살려 보세요 · {energy.tip}</Text>
+          </Card>
+        </>
+      ) : null}
       </ReadingPart>
 
       <ReadingPart s={S} part="fields" lead>
@@ -136,6 +171,21 @@ export default function CompatDeep({ u, r, D, reading, onRetry }: {
         })}
       </Card>
 
+      </ReadingPart>
+
+      <ReadingPart s={S} part="scenes" lead>
+      {D.play ? (
+        <>
+          <SubHead variant="figma" title="누가 더?" caption="사주와 성향으로 겨뤄 본 두 사람" />
+          <VersusList versus={D.play.versus} me={nmA} partner={nmB} />
+        </>
+      ) : null}
+      {scenes ? (
+        <>
+          <SubHead variant="figma" title="이럴 때 두 사람은" />
+          <SceneCards scenes={scenes.scenes} />
+        </>
+      ) : null}
       </ReadingPart>
 
       <ReadingPart s={S} part="together" lead>

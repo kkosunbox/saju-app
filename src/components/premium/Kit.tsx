@@ -15,6 +15,7 @@ import ProfileSwitch, { ProfileSheet } from './ProfileSwitch';
 import { SubscriptionBadge } from './SubscriptionBadge';
 import { useSharedView } from '../../context/SharedViewContext';
 import { Item, fmtP, ro } from '../../services/premium/catalog';
+import type { UnlockInput } from '../../services/server/pointsApi';
 import { SrcKey } from '../../types/premium';
 import { analysisTheme, colors, isDark } from '../../theme/colors';
 import Svg, { Circle, Defs, G, Line, LinearGradient as SvgGrad, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
@@ -392,7 +393,8 @@ export function PriceCard({ item, onUnlocked }: { item: Item; onUnlocked?(): voi
 }
 
 /** 잠긴 리포트 카드 (궁합 결과 아래) — 하늘색 테두리 · 마스코트 · 남색 "◎150으로 전부 열기" */
-export function LockedCard({ item, onUnlocked }: { item: Item; onUnlocked?(): void }) {
+/** children: 설명과 버튼 사이에 두는 입력 (속마음의 지금 상황·고민) · input: 열 때 함께 보낼 값 */
+export function LockedCard({ item, onUnlocked, children, input }: { item: Item; onUnlocked?(): void; children?: React.ReactNode; input?: UnlockInput }) {
   const { openUnlock } = usePremium();
   return (
     <GradientBorder width={1.5} outer={{ marginTop: 24 }} style={{ padding: 16 }}>
@@ -402,7 +404,8 @@ export function LockedCard({ item, onUnlocked }: { item: Item; onUnlocked?(): vo
         <View style={s.lockedChip}><Icon name="lock" size={12} color={FREE_BLUE} strokeWidth={2} /><Text style={s.lockedChipText}>잠김</Text></View>
       </View>
       <ItemContents desc={item.desc} style={{ marginTop: 10 }} />
-      <PressableScale onPress={() => openUnlock(item, onUnlocked)} style={s.lockedBtn} scaleTo={0.98} accessibilityLabel={`${item.title} ${item.cost}알로 열기`}>
+      {children}
+      <PressableScale onPress={() => openUnlock(item, onUnlocked, input)} style={s.lockedBtn} scaleTo={0.98} accessibilityLabel={`${item.title} ${item.cost}알로 열기`}>
         <Coin size={14} />
         <Text style={s.lockedBtnText}>{item.cost.toLocaleString('ko-KR')}으로 전부 열기</Text>
       </PressableScale>

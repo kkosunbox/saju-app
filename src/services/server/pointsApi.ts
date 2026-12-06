@@ -1,5 +1,8 @@
 /** Points wallet, history, unlocks (entitlements) and the web Toss charge. Members only. */
 import { api, call, requestData } from '../../api/client';
+import type { components } from '../../api/schema';
+
+export type UnlockInput = components['schemas']['UnlockInput'];
 
 export interface Wallet {
   balance: number;
@@ -133,8 +136,9 @@ export const pointsApi = {
 
   /** Already open → charged 0. Price is the server's. viaSubscription: 구독 혜택으로 열었음 (이번 달 월별 상세운세) */
   /** profileId: 어느 프로필로 열지 (없으면 대표 프로필) */
-  unlock: (contentKey: string, profileId?: number) =>
-    call<{ charged: number; viaSubscription: boolean; balance: number; entitlements: Entitlement[] }>(api.POST('/v1/premium/unlocks', { body: { contentKey, profileId } })),
+  /** input: 속마음을 열 때 남기는 지금 상황·고민 (다른 콘텐츠는 서버가 무시한다) */
+  unlock: (contentKey: string, profileId?: number, input?: UnlockInput) =>
+    call<{ charged: number; viaSubscription: boolean; balance: number; entitlements: Entitlement[] }>(api.POST('/v1/premium/unlocks', { body: { contentKey, profileId, input } })),
 
   createTossOrder: (productId: string) => call<TossOrder>(api.POST('/v1/payments/toss/orders', { body: { productId } as never })),
 

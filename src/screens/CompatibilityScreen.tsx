@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RouteProp, useFocusEffect, useNavigation, useRoute } from '@/navigation/compat';
 import { TabParamList } from '../navigation/types';
-import CrushView from '../components/premium/Crush';
+import CrushView, { CrushLockedCard } from '../components/premium/Crush';
 import { Image, ImageBackground, ImageSourcePropType, Keyboard, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Stop } from 'react-native-svg';
@@ -296,7 +296,7 @@ export default function CompatibilityScreen() {
     const me: User = { ...meProfile, nickname: result.myNickname ?? meProfile.nickname };
     const Appear = isFresh ? Reveal : React.Fragment;
     // 심층 궁합을 열었으면 공유 버튼에서 전체 리포트 링크도 고를 수 있다
-    const deepItem = result.id != null ? ITEMS.compat(result.id, result.target.nickname, result.relationship, !!result.target.mbti) : null;
+    const deepItem = result.id != null ? ITEMS.compat(result.id, result.target.nickname, result.relationship) : null;
     const shareItem = deepItem && owned(deepItem.key) ? deepItem : undefined;
     return (
       <Screen title="우리 둘의 궁합" titleStyle={{ lineHeight: 21, letterSpacing: 0, color: isDark ? colors.ink : '#000000' }} contentStyle={{ paddingTop: 5 }} onBack={sharedView ? () => nav.goBack() : () => setResult(null)} right={<ShareIconButton item={shareItem} spec={compatSpec(me, result)} />}>
@@ -557,7 +557,7 @@ export default function CompatibilityScreen() {
 
 /** 심층 궁합: 열기 전엔 가격 카드, 열면 서버가 계산한 두 사람 비교 */
 function DeepSection({ u, r, id }: { u: User; r: CompatibilityResult; id: number }) {
-  const item = ITEMS.compat(id, r.target.nickname, r.relationship, !!r.target.mbti);
+  const item = ITEMS.compat(id, r.target.nickname, r.relationship);
   const content = usePremiumContent<DeepCompatibility>({ kind: 'compat', id });
   const { reading, retry } = useReading<CompatReading>(content);
   const fetching = useJustOpenedFetching(content);
@@ -581,7 +581,7 @@ function CrushSection({ u, r, id }: { u: User; r: CompatibilityResult; id: numbe
   const fetching = useJustOpenedFetching(content);
   const shared = useSharedView();
   if (shared && shared.contentKey !== item.key) return null;
-  if (!content.open) return <LockedCard item={item} />;
+  if (!content.open) return <CrushLockedCard item={item} />;
   if (!content.data) return fetching ? <ReadingOpeningCard kind="crush" /> : <BodyState error={content.isError} onRetry={() => content.refetch()} />;
   return (
     <>

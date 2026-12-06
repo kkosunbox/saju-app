@@ -15,7 +15,7 @@ import { announceReadingDone } from '../services/readingDone';
 import Icon from '../components/Icon';
 import { Amount, Coin } from '../components/Amount';
 import { ownedContents } from '../services/premium/owned';
-import { Entitlement, MySubscription, type Wallet, pointsApi, pointsKeys } from '../services/server/pointsApi';
+import { Entitlement, MySubscription, type UnlockInput, type Wallet, pointsApi, pointsKeys } from '../services/server/pointsApi';
 import { SubscriptionBadge } from '../components/premium/SubscriptionBadge';
 import { listReadings, readingsKey } from '../services/server/premiumReadings';
 import { ApiError } from '../api/client';
@@ -29,7 +29,7 @@ import { trackAction } from '../services/screenViews';
 import { colors } from '../theme/colors';
 import { radius, sansW, txt } from '../theme/typography';
 
-type Sheet = { type: 'unlock'; item: Item; onDone?(): void; profileId?: number; returnTo: string } | null;
+type Sheet = { type: 'unlock'; item: Item; onDone?(): void; profileId?: number; input?: UnlockInput; returnTo: string } | null;
 
 interface PremiumState {
   ready: boolean;
@@ -57,7 +57,8 @@ interface PremiumState {
   entitlements: Entitlement[];
   ownedCount: number;
   /** profileId: 어느 프로필로 열지 (없으면 대표 프로필) */
-  openUnlock(item: Item, onDone?: () => void, profileId?: number): void;
+  /** input: 속마음을 열 때 남기는 지금 상황·고민 */
+  openUnlock(item: Item, onDone?: () => void, profileId?: number, input?: UnlockInput): void;
   /** returnTo: 충전을 마치면 돌아갈 화면 (없으면 내 알 화면) */
   openCharge(i: number, returnTo?: string): void;
   /** 아직 알을 충전한 적이 없어 다음 충전이 1+1 (게스트는 가입하면 받을 수 있어 true) */
@@ -195,11 +196,11 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
     toastTimer.current = setTimeout(() => setToastMsg(null), onPress ? 4000 : 2200);
   }, []);
 
-  async function doUnlock(it: Item, onDone?: () => void, profileId?: number) {
+  async function doUnlock(it: Item, onDone?: () => void, profileId?: number, input?: UnlockInput) {
     if (busy) return;
     setBusy(true);
     try {
-      const r = await pointsApi.unlock(it.key, profileId);
+      const r = await pointsApi.unlock(it.key, profileId, input);
       await refreshPoints();
       setSheet(null);
       toast(r.viaSubscription ? `구독 혜택으로 ${it.title}이(가) 무료로 열렸어요` : `${it.title}이(가) 열렸어요`);
@@ -303,14 +304,14 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
     // 모든 프로필에서 연 콘텐츠 (같은 콘텐츠를 다른 프로필 · 바뀐 정보로 다시 연 것도 따로 센다, 패키지 자체는 빼고)
     // 프로필 × 콘텐츠 하나씩 (보유 콘텐츠 목록과 같은 기준)
     ownedCount: ownedContents(entitlements, primaryId).length,
-    openUnlock: (item, onDone, profileId) => {
+    openUnlock: (item, onDone, profileId, input) => {
       if (requireLogin('unlock', item)) return;
       if (owned(item.key, profileId)) { onDone?.(); return; }
       // 신년운세에 포함된 달은 확인 시트 없이 바로 연다 (알을 쓰지 않는다)
-      if (yearCovered(item.key, profileId)) { void doUnlock(item, onDone, profileId); return; }
+      if (yearCovered(item.key, profileId)) { void doUnlock(item, onDone, profileId, input); return; }
       // 어느 콘텐츠의 시트인지는 함께 남는 화면 경로로 안다
       trackAction('unlock_sheet_open');
-      setSheet({ type: 'unlock', item, onDone, profileId, returnTo: contentReturnTo(profileId) });
+      setSheet({ type: 'unlock', item, onDone, profileId, input, returnTo: contentReturnTo(profileId) });
     },
     openCharge: (i, returnTo) => { if (!requireLogin('charge')) doCharge(i, returnTo); },
     firstCharge,
@@ -350,7 +351,7 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
             again={records(sheet.item.key, sheet.profileId).length > 0}
             onShare={shareForPoints}
             onCharge={pack => { setSheet(null); doCharge(PACKS.indexOf(pack), sheet.returnTo); }}
-            onConfirm={() => { trackAction('unlock_sheet_confirm'); void doUnlock(sheet.item, sheet.onDone, sheet.profileId); }}
+            onConfirm={() => { trackAction('unlock_sheet_confirm'); void doUnlock(sheet.item, sheet.onDone, sheet.profileId, sheet.input); }}
             onClose={() => setSheet(null)}
             onWallet={() => { trackAction('unlock_sheet_wallet'); setSheet(null); goWalletRef.current?.(); }}
           />

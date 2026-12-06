@@ -108,6 +108,38 @@ export interface CrushReport {
   signals: string[]; pace: string[]; caution: string; flow: { label: string; v: number }[];
   contact: { iso: string; label: string }[]; confess: { label: string; time: string; place: string };
   topics: string[]; messages: string[]; dos: string[]; donts: string[]; oneLine: string; today: number;
+  /* crush-v15부터 (그 전에 연 리포트에는 없다) */
+  /** 그 사람 머릿속 비율 — 큰 것부터, 합 100 */
+  mind?: { key: 'curious' | 'flutter' | 'comfort' | 'hesitate'; label: string; pct: number }[];
+  mindLine?: string;
+  /** 관계 단계: steps 중 step번째 — crush-v15에만 (단정할 수 없어 뺐다, 그때 연 리포트는 그대로 보여 준다) */
+  stage?: { step: number; steps: string[]; line: string };
+  /** 호감 신호 체크리스트 — 체크한 weight만큼 체감 온도가 오른다 */
+  checks?: { text: string; weight: number }[];
+  /** crush-v16부터: 열 때 남긴 지금 상황·고민 (안 남겼으면 null, 그 전에 연 리포트에는 없다) */
+  asked?: CrushAsked | null;
+}
+
+/** 속마음을 열 때 고르는 지금 상황·고민 — 서버 crush-situation.ts와 같은 키 */
+export const CRUSH_SITUATIONS = {
+  crush: '혼자 좋아하는 중',
+  some: '썸 타는 중',
+  dating: '연애 중',
+  apart: '헤어진 뒤',
+} as const;
+export const CRUSH_CONCERNS = {
+  heart: '그 사람 마음을 모르겠어요',
+  contact: '연락이 뜸해졌어요',
+  confess: '마음을 전할지 고민돼요',
+  closer: '더 가까워지고 싶어요',
+  fight: '다툰 뒤 어색해요',
+  again: '다시 잘 지내고 싶어요',
+} as const;
+export const CRUSH_MEMO_MAX = 100;
+export interface CrushAsked {
+  situation: keyof typeof CRUSH_SITUATIONS | null;
+  concern: keyof typeof CRUSH_CONCERNS | null;
+  memo: string | null;
 }
 
 /** 심층 궁합의 근거 데이터 (서버 DeepCompatibility). */
@@ -120,6 +152,16 @@ export interface DeepCompatibility {
   partnerHasMyYongsin: boolean; meHasPartnerYongsin: boolean;
   sameAxes: number[]; differentAxes: number[];
   goodDays: { iso: string; d: number; s: number }[];
+  /** 케미 타입과 "누가 더?" (그 전에 연 리포트에는 없다) */
+  play?: PairPlay;
+}
+
+/** 심층 궁합의 재미 요소 (서버 pair-play) */
+export interface PairPlay {
+  /** elements: 나·상대의 일간 오행 (비공개 상대면 null) */
+  chemi: { name: string; line: string; elements: [Element, Element] | null };
+  /** me: 나의 몫 0~100. why: 앞선 사람의 이유 (비슷하거나 비공개 상대가 앞서면 null) */
+  versus: { key: string; question: string; me: number; winner: 'me' | 'partner' | 'even'; why: string | null }[];
 }
 
 /* ---------- 미리보기 (열기 전 무료 상단) ---------- */

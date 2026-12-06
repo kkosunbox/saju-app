@@ -83,12 +83,20 @@ export const READING_STEPS = {
   ] },
   // C방식 (무료 결과 안의 유료 섹션) — 화면에 나오는 순서와 같다
   compat: { title: '심층 궁합을 풀고 있어요', steps: [
-    { key: 'bond', label: '두 사람의 인연', sub: '사주로 본 인연 · 서로에게 어떤 사람인지' },
+    { key: 'bond', label: '두 사람의 인연', sub: '사주로 본 인연 · 띠 · 서로에게 어떤 사람인지' },
+    { key: 'energy', label: '두 사람의 기운', sub: '오행 · 용신과 기신 · 서로 채워 주는 기운' },
     { key: 'fields', label: '분야별 궁합', sub: '연애 · 생활 · 대화 · 돈' },
+    { key: 'scenes', label: '이럴 때 두 사람은', sub: '누가 더? · 상황별 두 사람' },
     { key: 'together', label: '함께하는 법', sub: '부딪히는 순간 · 서로를 위한 조언 · 좋은 날' },
   ] },
   crush: { title: '그 사람의 속마음을 풀고 있어요', steps: [
-    { key: 'heart', label: '그 사람의 마음', sub: '나를 느끼는 방식 · 호감 신호' },
+    { key: 'heart', label: '그 사람의 마음', sub: '나를 느끼는 방식 · 끌리는 이유' },
+    { key: 'approach', label: '다가가는 법', sub: '관계의 속도 · 연락하기 좋은 날 · 대화' },
+  ] },
+  // 열 때 지금 상황·고민을 남긴 속마음
+  crushAsked: { title: '그 사람의 속마음을 풀고 있어요', steps: [
+    { key: 'heart', label: '그 사람의 마음', sub: '나를 느끼는 방식 · 끌리는 이유' },
+    { key: 'answer', label: '고민에 대한 답', sub: '지금 상황 풀이 · 해 볼 것' },
     { key: 'approach', label: '다가가는 법', sub: '관계의 속도 · 연락하기 좋은 날 · 대화' },
   ] },
   pet: { title: '아이와의 궁합을 풀고 있어요', steps: [

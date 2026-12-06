@@ -13,7 +13,7 @@ import { AppStateOverride, useApp } from './AppContext';
 import { usePremium } from './PremiumContext';
 import { useSharedView } from './SharedViewContext';
 import { ContentPerson, personToUser } from '../services/server/profileApi';
-import { Entitlement } from '../services/server/pointsApi';
+import { Entitlement, type UnlockInput } from '../services/server/pointsApi';
 import { Item } from '../services/premium/catalog';
 import { User } from '../types';
 
@@ -149,7 +149,7 @@ export function useScopedPremium() {
     owned: (key: string) => (viewing?.contentKey === key) || p.owned(key, pid),
     subscriptionFree: (key: string) => !(viewing?.contentKey === key) && p.subscriptionFree(key, pid),
     yearCovered: (key: string) => !(viewing?.contentKey === key) && p.yearCovered(key, pid),
-    openUnlock: (item: Item, onDone?: () => void) => p.openUnlock(item, onDone, pid),
+    openUnlock: (item: Item, onDone?: () => void, input?: UnlockInput) => p.openUnlock(item, onDone, pid, input),
     /** 이 프로필로 이 콘텐츠를 산 기록 (지금 정보로 연 것 포함, 최근 순) */
     records: (key: string) => p.records(key, pid),
   };

@@ -2439,13 +2439,13 @@ export interface paths {
         };
         /**
          * 유료 콘텐츠 피드백을 이미 받았는지
-         * @description 열람권마다 한 번만 묻습니다. 별점을 남겼거나 넘어갔으면 asked=true
+         * @description 열람권마다 한 번만 묻습니다. 창을 띄웠거나 별점을 남겼거나 넘어갔으면 asked=true
          */
         get: operations["ContentFeedbackController_asked_v1"];
         put?: never;
         /**
          * 유료 콘텐츠 피드백 남기기
-         * @description 다 본 유료 콘텐츠에 별점(필수)과 한 줄(선택)을 남기거나, 넘어갔다고 기록합니다. 이미 별점을 남긴 열람권은 바꾸지 않고, 넘어간 뒤 별점을 남기면 별점으로 바꿉니다.
+         * @description 다 본 유료 콘텐츠에 별점(필수)과 한 줄(선택)을 남기거나, 넘어갔다고, 또는 창을 띄웠다고 기록합니다. 띄움 → 넘어감 → 별점 순으로만 바뀝니다 (이미 별점을 남긴 열람권은 바꾸지 않고, 넘어간 뒤 별점을 남기면 별점으로).
          */
         post: operations["ContentFeedbackController_save_v1"];
         delete?: never;
@@ -3704,7 +3704,21 @@ export interface components {
             balance: number;
             entitlements: components["schemas"]["EntitlementDto"][];
         };
-        UnlockRequest: {
+        UnlockInput: {
+            /**
+             * @description 지금 상황
+             * @enum {string}
+             */
+            situation?: "crush" | "some" | "dating" | "apart";
+            /**
+             * @description 고민
+             * @enum {string}
+             */
+            concern?: "heart" | "contact" | "confess" | "closer" | "fight" | "again";
+            /** @description 한 줄 메모 */
+            memo?: string;
+        };
+        UnlockWithInputRequest: {
             /**
              * @description 열람 키 (docs/payment-design.md 3.2). 가격은 서버가 정합니다
              * @example monthly:2026-10
@@ -3712,6 +3726,8 @@ export interface components {
             contentKey: string;
             /** @description 어느 프로필로 열지 (없으면 대표 프로필). 심층 궁합 · 속마음은 궁합 기록의 프로필로 정해집니다 */
             profileId?: number;
+            /** @description 속마음을 열 때 남기는 지금 상황·고민 (다른 콘텐츠에서는 무시합니다) */
+            input?: components["schemas"]["UnlockInput"];
         };
         StoreAccountDto: {
             appAccountToken: string;
@@ -8554,7 +8570,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UnlockRequest"];
+                "application/json": components["schemas"]["UnlockWithInputRequest"];
             };
         };
         responses: {
