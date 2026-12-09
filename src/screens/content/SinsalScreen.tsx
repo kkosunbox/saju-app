@@ -1,27 +1,31 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import Card from '../../components/Card';
-import Icon, { type IconName } from '../../components/Icon';
+import Icon from '../../components/Icon';
 import PressableScale from '../../components/PressableScale';
 import { usePromoTrack } from '../../components/PromoSlot';
 import Screen, { TalkEnd } from '../../components/Screen';
-import SinsalSky, { SINSAL_MASCOT, SINSAL_SKY_BASE } from '../../components/SinsalSky';
+import SinsalSky, { SINSAL_MASCOT } from '../../components/SinsalSky';
 import { SajuPreviewBanner } from '../../components/home/FortuneCovers';
 import { BodyState, HeadRow } from '../../components/premium/Kit';
-import { SINSAL_INTRO, SINSAL_TITLE } from '../../content/sinsal';
+import SinsalList from '../../components/sinsal/SinsalList';
+import ShareActions from '../../components/ShareActions';
+import { ShareIconButton } from '../../components/ShareCta';
+import { isKnownSinsal, SINSAL_INFO, SINSAL_TITLE } from '../../content/sinsal';
 import { useApp } from '../../context/AppContext';
 import { useContentScope, useScopedPremium } from '../../context/ContentScopeContext';
 import { BRANCHES, STEMS } from '../../data/sajuData';
+import { useOpened } from '../../services/content/opened';
 import { ITEMS } from '../../services/premium/catalog';
-import { SINSAL } from '../../services/premium/data';
 import { sinsalChatSource } from '../../services/server/consultApi';
+import { type ShareSpec, sinsalSpec } from '../../services/share/shareSpecs';
 import { type SinsalMark, type SinsalReason, useNatalSinsal } from '../../services/server/contentApi';
-import { colors, isDark } from '../../theme/colors';
+import { colors } from '../../theme/colors';
 import { sansW, txt } from '../../theme/typography';
-import type { SajuChart, SinsalKey } from '../../types/premium';
+import type { NatalSinsalKey, SajuChart } from '../../types/premium';
 import { haptic } from '../../utils/haptic';
 import { motion, useReducedMotion } from '../../utils/motion';
 
@@ -29,15 +33,23 @@ export default function SinsalScreen() {
   const { user } = useApp();
   const scope = useContentScope();
   const result = useNatalSinsal();
+  // 프로필마다 처음 한 번은 버튼을 눌러 찾는 연출을 보고, 그다음부터는 결과를 바로 연다
+  const draw = useOpened('sinsal');
   // 운알이는 신살을 다 펼친 뒤에만 — 찾는 연출 중에 짧은 화면이라고 먼저 뜨지 않게
   const [shown, setShown] = useState(false);
+  const found = useMemo(() => result.data?.sinsal.filter(isKnownSinsal), [result.data]);
   if (!user) return null;
   const birthday = user.birthDateInput ?? user.birthDate;
+  const spec = found ? sinsalSpec(user, found) : null;
   return (
-    <Screen title={SINSAL_TITLE} back talk={shown ? sinsalChatSource(SINSAL_TITLE, scope?.profileId ?? user.profileId) : undefined}>
+    <Screen title={SINSAL_TITLE} back talk={shown ? sinsalChatSource(SINSAL_TITLE, scope?.profileId ?? user.profileId) : undefined}
+      // 공유는 결과를 펼친 뒤에만 (찾는 연출 중에 결과가 먼저 새지 않게)
+      right={shown && spec ? <ShareIconButton spec={spec} /> : undefined}>
       <HeadRow caption={`${user.calendarType === 'lunar' ? '음력' : '양력'} ${birthday.replace(/-/g, '.')}`} />
-      <SinsalExperience key={`${user.profileId}:${user.version}`} nickname={user.nickname}
-        profileId={user.profileId} result={result} onShown={() => setShown(true)} />
+      {draw.ready ? (
+        <SinsalExperience key={`${user.profileId}:${user.version}`} nickname={user.nickname} played={draw.opened} spec={spec}
+          profileId={user.profileId} result={result} onShown={played => { setShown(true); if (!played) draw.open(); }} />
+      ) : <BodyState />}
     </Screen>
   );
 }
@@ -46,28 +58,36 @@ export default function SinsalScreen() {
 const SWEEP_MS = 1100;
 /** 훑고 나서 첫 신살을 찾기까지 */
 const FIND_DELAY = 260;
-/** 찾은 신살 사이 간격 — 많으면 조금씩 빨라진다 (모두 찾는 데 2.6초 안쪽) */
-const findGap = (n: number) => Math.max(420, Math.min(680, 2600 / Math.max(n, 1)));
+/** 찾은 신살 사이 간격 — 많으면 빨라진다 (열 개쯤이면 3초 안쪽, 그보다 많으면 0.24초씩) */
+const findGap = (n: number) => Math.max(240, Math.min(680, 3000 / Math.max(n, 1)));
 /** 다 찾은 뒤 "N가지를 찾았어요"를 보여 주는 시간 */
 const FOUND_HOLD = 950;
 const REVEAL_MS = 520;
 
-type Phase = 'scan' | 'find' | 'found' | 'leave';
-const NO_SIGNS: SinsalKey[] = [];
+/** idle: 버튼을 누르기 전 · scan: 글자를 훑는 중 · find: 신살을 하나씩 찾는 중 · found: 다 찾음 · leave: 결과로 */
+type Phase = 'idle' | 'scan' | 'find' | 'found' | 'leave';
+const NO_SIGNS: NatalSinsalKey[] = [];
 
-function SinsalExperience({ nickname, profileId, result, onShown }: {
-  nickname: string; profileId?: number; result: ReturnType<typeof useNatalSinsal>; onShown(): void;
+function SinsalExperience({ nickname, profileId, played, result, spec, onShown }: {
+  nickname: string; profileId?: number; played: boolean; result: ReturnType<typeof useNatalSinsal>; spec: ShareSpec | null;
+  /** 결과를 펼친 뒤 한 번 — played: 들어올 때 이미 본 적이 있었는지 */
+  onShown(played: boolean): void;
 }) {
   const reduced = useReducedMotion();
+  // 들어올 때 이미 본 적이 있으면 연출 없이 결과부터 (보는 중에 기록이 바뀌어도 그대로)
+  const [instant] = useState(played);
+  const quiet = reduced || instant;
   const [scan] = useState(() => new Animated.Value(0));
   const [transition] = useState(() => new Animated.Value(0));
-  const [phase, setPhase] = useState<Phase>('scan');
+  const [phase, setPhase] = useState<Phase>(instant ? 'leave' : 'idle');
   const [step, setStep] = useState(-1);
   const [revealed, setRevealed] = useState(false);
   const data = result.data;
   const failed = result.isError && !data;
-  const signs = data?.sinsal ?? NO_SIGNS;
-  const ready = !!data && (phase === 'leave' || reduced);
+  // 서버가 앱보다 새 신살을 먼저 보내도 아는 것만
+  const signs = useMemo(() => (data?.sinsal ?? NO_SIGNS).filter(isKnownSinsal), [data]);
+  const ready = !!data && (phase === 'leave' || (reduced && phase !== 'idle'));
+  const notified = useRef(false);
 
   // 기다리는 동안은 빛줄기가 빈 글자판 위를 계속 오가고, 결과가 오면 한 번 훑으며 글자를 밝힌다
   useEffect(() => {
@@ -98,27 +118,42 @@ function SinsalExperience({ nickname, profileId, result, onShown }: {
   useEffect(() => {
     if (!ready || revealed) return;
     const animation = Animated.timing(transition, {
-      toValue: 1, duration: reduced ? 0 : REVEAL_MS, easing: motion.easeOut, useNativeDriver: true,
+      toValue: 1, duration: quiet ? 0 : REVEAL_MS, easing: motion.easeOut, useNativeDriver: true,
     });
     animation.start(({ finished }) => { if (finished) setRevealed(true); });
     return () => animation.stop();
-  }, [ready, reduced, revealed, transition]);
+  }, [quiet, ready, revealed, transition]);
 
-  useEffect(() => { if (revealed || (ready && reduced)) onShown(); }, [onShown, ready, reduced, revealed]);
+  useEffect(() => {
+    if (notified.current || !(revealed || (ready && reduced))) return;
+    notified.current = true;
+    onShown(instant);
+  }, [instant, onShown, ready, reduced, revealed]);
 
   if (failed) return <BodyState error onRetry={result.refetch} />;
   const first = signs[0];
-  const next = <SajuNext profileId={profileId} signName={first ? SINSAL[first].name : undefined} />;
+  // 상세 사주 추천 다음, 맨 아래에 공유
+  const next = (
+    <>
+      <SajuNext profileId={profileId} signName={first ? SINSAL_INFO[first].name : undefined} />
+      {spec ? (
+        <ShareActions spec={spec} title="그 사람 사주엔 어떤 신살이 있을까?" sub="내 신살을 보내고, 상대의 신살도 찾아 보세요" pose="question" outlined marginTop={16} />
+      ) : null}
+    </>
+  );
   const reasons = new Map((data?.reasons ?? []).map(r => [r.key, r]));
   const skip = () => { if (data) setPhase('leave'); };
+  const start = () => { haptic.tap(); setPhase(reduced ? 'leave' : 'scan'); };
+  // 이미 본 결과인데 아직 불러오는 중이면 연출 대신 기다림 표시
+  if (instant && !data) return <BodyState />;
   return (
     <View>
       {ready && data ? (
-        <Animated.View style={reduced || revealed ? undefined : {
+        <Animated.View style={quiet || revealed ? undefined : {
           opacity: transition,
           transform: [{ translateY: transition.interpolate({ inputRange: [0, 1], outputRange: [72, 0] }) }],
         }}>
-          <SinsalIntro nickname={nickname} count={signs.length} />
+          <SinsalIntro nickname={nickname} signs={signs} />
           {!data.hasBirthTime ? (
             <View style={s.notice}>
               <Icon name="clock" size={16} color={colors.inkSub} />
@@ -127,12 +162,12 @@ function SinsalExperience({ nickname, profileId, result, onShown }: {
           ) : null}
 
           {signs.length ? (
-            <SinsalCards signs={signs} reasons={reasons} chart={data.chart} reduced={reduced} footer={next} />
+            <SinsalResults signs={signs} reasons={reasons} chart={data.chart} reduced={quiet} footer={next} />
           ) : (
             <View style={s.results}>
               <Card style={s.result}>
                 <Text style={txt.h3} accessibilityRole="header">확인된 신살이 없어요</Text>
-                <Text style={txt.body}>운픽에서 확인하는 8가지 신살이 이 사주에는 없어요. 사주의 성향과 재능은 오행과 십성으로도 살펴볼 수 있어요.</Text>
+                <Text style={txt.body}>운픽에서 확인하는 17가지 신살이 이 사주에는 없어요. 사주의 성향과 재능은 오행과 십성으로도 살펴볼 수 있어요.</Text>
               </Card>
               <TalkEnd />
               {next}
@@ -140,7 +175,7 @@ function SinsalExperience({ nickname, profileId, result, onShown }: {
           )}
         </Animated.View>
       ) : null}
-      {!revealed && !(ready && reduced) ? (
+      {!revealed && !(ready && quiet) ? (
         <Animated.View pointerEvents={ready ? 'none' : 'box-none'} accessibilityElementsHidden={ready} importantForAccessibility={ready ? 'no-hide-descendants' : 'auto'}
           style={ready ? [s.departing, {
             opacity: transition.interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 0, 0] }),
@@ -150,7 +185,8 @@ function SinsalExperience({ nickname, profileId, result, onShown }: {
             ],
           }] : undefined}>
           <SearchScene nickname={nickname} scan={scan} reduced={reduced} phase={phase} step={step}
-            signs={signs} reasons={reasons} chart={data?.chart} loaded={!!data} onSkip={data ? skip : undefined} />
+            signs={signs} reasons={reasons} chart={phase === 'idle' ? undefined : data?.chart} loaded={!!data}
+            onStart={start} onSkip={data ? skip : undefined} />
         </Animated.View>
       ) : null}
     </View>
@@ -169,9 +205,9 @@ const COLUMNS = [
 ] as const;
 const PARTS = ['stem', 'branch'] as const;
 
-function SearchScene({ nickname, scan, reduced, phase, step, signs, reasons, chart, loaded, onSkip }: {
+function SearchScene({ nickname, scan, reduced, phase, step, signs, reasons, chart, loaded, onStart, onSkip }: {
   nickname: string; scan: Animated.Value; reduced: boolean; phase: Phase; step: number;
-  signs: SinsalKey[]; reasons: Map<SinsalKey, SinsalReason>; chart?: SajuChart; loaded: boolean; onSkip?(): void;
+  signs: NatalSinsalKey[]; reasons: Map<NatalSinsalKey, SinsalReason>; chart?: SajuChart; loaded: boolean; onStart(): void; onSkip?(): void;
 }) {
   const { width, height } = useWindowDimensions();
   // 좁은 화면에서도 네 기둥이 한 줄에 들어가게 (화면 여백 · 패널 여백 · 글자판 여백 · 기둥 사이)
@@ -192,7 +228,9 @@ function SearchScene({ nickname, scan, reduced, phase, step, signs, reasons, cha
   const seen = new Set<SinsalMark>(signs.slice(0, step + 1).flatMap(k => reasons.get(k)?.marks ?? []));
   const found = phase === 'found' || phase === 'leave';
   const count = Math.min(step + 1, signs.length);
-  const title = !loaded || phase === 'scan' ? '여덟 글자에서 신살을 찾고 있어요'
+  const idle = phase === 'idle';
+  const title = idle ? '숨은 신살을 찾아볼까요?'
+    : !loaded || phase === 'scan' ? '여덟 글자에서 신살을 찾고 있어요'
     : found ? (signs.length ? `신살 ${signs.length}가지를 찾았어요` : '눈에 띄는 신살이 없어요')
     : count ? `신살 ${count}가지 발견` : '여덟 글자에서 신살을 찾고 있어요';
 
@@ -228,7 +266,7 @@ function SearchScene({ nickname, scan, reduced, phase, step, signs, reasons, cha
                 const index = pillar ? (part === 'stem' ? pillar.stem : pillar.branch) : -1;
                 const char = index < 0 ? null : part === 'stem' ? STEMS[index] : BRANCHES[index];
                 return (
-                  <BoardTile key={part} width={tileW} char={char} unknown={loaded && !!chart && !pillar}
+                  <BoardTile key={part} width={tileW} char={char} unknown={loaded && !!chart && !pillar} mystery={idle}
                     state={active.includes(mark) ? 'active' : seen.has(mark) ? 'found' : 'idle'}
                     reveal={reduced || !chart ? null : scan.interpolate({
                       inputRange: [(3 - c) / 4, (3 - c + 0.8) / 4], outputRange: [0, 1], extrapolate: 'clamp',
@@ -247,12 +285,22 @@ function SearchScene({ nickname, scan, reduced, phase, step, signs, reasons, cha
         ) : null}
       </View>
 
-      {/* 찾은 신살 — 하나씩 튀어나와 쌓인다 */}
-      <View style={s.foundList}>
-        {signs.slice(0, step + 1).map((key, i) => <FoundChip key={key} sign={key} active={i === step && !found} />)}
-      </View>
+      {idle ? (
+        <>
+          <Text style={s.teaser}>태어난 해·달·날·시의 여덟 글자로{'\n'}내 사주에 숨어 있는 신살을 찾아 드려요</Text>
+          <PressableScale onPress={onStart} scaleTo={0.97} style={s.startButton} accessibilityRole="button" accessibilityLabel="내 신살 찾기">
+            <Icon name="sparkle" size={16} color={PLUM_DEEP} filled />
+            <Text style={s.startText}>내 신살 찾기</Text>
+          </PressableScale>
+        </>
+      ) : (
+        /* 찾은 신살 — 하나씩 튀어나와 쌓인다 */
+        <View style={s.foundList}>
+          {signs.slice(0, step + 1).map((key, i) => <FoundChip key={key} sign={key} active={i === step && !found} />)}
+        </View>
+      )}
 
-      {onSkip && !found ? (
+      {idle ? null : onSkip && !found ? (
         <PressableScale onPress={onSkip} hitSlop={10} scaleTo={0.95} style={s.skip} accessibilityLabel="바로 결과 보기">
           <Text style={s.skipText}>바로 보기</Text>
         </PressableScale>
@@ -263,8 +311,8 @@ function SearchScene({ nickname, scan, reduced, phase, step, signs, reasons, cha
 
 const BEAM_W = 56;
 
-function BoardTile({ width, char, unknown, state, reveal }: {
-  width: number; char: { ko: string; hanja: string } | null; unknown: boolean; state: 'idle' | 'active' | 'found';
+function BoardTile({ width, char, unknown, mystery, state, reveal }: {
+  width: number; mystery: boolean; char: { ko: string; hanja: string } | null; unknown: boolean; state: 'idle' | 'active' | 'found';
   reveal: Animated.AnimatedInterpolation<number> | null;
 }) {
   const [glow] = useState(() => new Animated.Value(0));
@@ -284,19 +332,18 @@ function BoardTile({ width, char, unknown, state, reveal }: {
           <Text style={s.tileHanja}>{char.hanja}</Text>
           <Text style={s.tileKo}>{char.ko}</Text>
         </Animated.View>
-      ) : <Text style={s.tilePlaceholder}>{unknown ? '?' : '·'}</Text>}
+      ) : <Text style={s.tilePlaceholder}>{unknown || mystery ? '?' : '·'}</Text>}
     </Animated.View>
   );
 }
 
-function FoundChip({ sign, active }: { sign: SinsalKey; active: boolean }) {
+function FoundChip({ sign, active }: { sign: NatalSinsalKey; active: boolean }) {
   const [enter] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const animation = Animated.spring(enter, { toValue: 1, useNativeDriver: true, friction: 5, tension: 120 });
     animation.start();
     return () => animation.stop();
   }, [enter]);
-  const icon = signIcons[sign];
   return (
     <Animated.View style={[s.chip, active && s.chipActive, {
       opacity: enter.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
@@ -305,188 +352,57 @@ function FoundChip({ sign, active }: { sign: SinsalKey; active: boolean }) {
         { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) },
       ],
     }]}>
-      <Icon name={icon.name} size={13} color="#FFE7A6" />
-      <Text style={s.chipText}>{SINSAL[sign].name}</Text>
+      <Text style={s.chipText}>{SINSAL_INFO[sign].name}</Text>
     </Animated.View>
   );
 }
 
-const CARD_INTERVAL = 180;
-const CARD_SETTLE = 240;
-
-const signIcons: Record<SinsalKey, { name: IconName; color: string; background: string }> = {
-  gwiin: { name: 'link', color: colors.relation, background: colors.relationBg },
-  munchang: { name: 'bookOpen', color: colors.work, background: colors.workBg },
-  dohwa: { name: 'heart', color: colors.love, background: colors.loveBg },
-  yeokma: { name: 'mapPin', color: colors.mbti, background: colors.mbtiBg },
-  hwagae: { name: 'palette', color: colors.thai, background: colors.thaiBg },
-  yangin: { name: 'bolt', color: colors.saju, background: colors.sajuBg },
-  goegang: { name: 'crown', color: colors.mbti, background: colors.mbtiBg },
-  baekho: { name: 'target', color: colors.work, background: colors.workBg },
-};
-
-/** 글자 아래 이름 — 지지는 태어난 때로, 일간은 '나'로 */
-const MARK_PLACE: Record<SinsalMark, string> = {
-  'year.stem': '태어난 해', 'year.branch': '태어난 해', 'month.stem': '태어난 달', 'month.branch': '태어난 달',
-  'day.stem': '나 (일간)', 'day.branch': '태어난 날', 'hour.stem': '태어난 시', 'hour.branch': '태어난 시',
-};
-/** 삼합 무리 — 인오술 · 신자진 · 사유축 · 해묘미 (도화 · 역마 · 화개는 이 무리로 자리가 정해진다) */
-const SAMHAP = [[2, 6, 10], [8, 0, 4], [5, 9, 1], [11, 3, 7]];
-const SEAT: Partial<Record<SinsalKey, string>> = {
-  gwiin: '귀인', munchang: '문창', yangin: '양인', dohwa: '도화', yeokma: '역마', hwagae: '화개',
-};
-
-function markChar(chart: SajuChart, mark: SinsalMark): string | null {
-  const [pillarKey, part] = mark.split('.') as [keyof SajuChart, 'stem' | 'branch'];
-  const pillar = chart[pillarKey];
-  if (!pillar) return null;
-  return part === 'stem' ? STEMS[pillar.stem].hanja : BRANCHES[pillar.branch].hanja;
-}
-
-/**
- * 신살이 나온 이유를 그림으로 — 기준 글자에서 그 신살 자리에 놓인 글자로 화살표를 잇는다.
- * 괴강 · 백호는 일주 두 글자 자체가 그 신살이라 일주에서 신살로 잇는다. 문장은 읽어 주기로만 쓴다
- */
-function WhyDiagram({ sign, why, chart }: { sign: SinsalKey; why: SinsalReason; chart: SajuChart }) {
-  const icon = signIcons[sign];
-  const tiles = why.marks.flatMap(mark => {
-    const char = markChar(chart, mark);
-    return char ? [{ mark, char }] : [];
-  });
-  if (!tiles.length) return null;
-  const byPillar = sign === 'goegang' || sign === 'baekho';
-  const [source, ...targets] = byPillar ? [{ mark: 'day.stem' as SinsalMark, char: tiles.map(t => t.char).join('') }] : tiles;
-  let rule = `${SEAT[sign]} 자리`;
-  if (byPillar) rule = `${SINSAL[sign].name.replace('살', '')} 일주`;
-  else if (sign === 'dohwa' || sign === 'yeokma' || sign === 'hwagae') {
-    const branch = chart[source.mark.split('.')[0] as keyof SajuChart]?.branch;
-    const group = SAMHAP.find(g => branch != null && g.includes(branch));
-    if (group) rule = `${group.map(b => BRANCHES[b].ko).join('')} 무리의\n${SEAT[sign]} 자리`;
-  }
-
-  const tile = (t: { mark: SinsalMark; char: string }, wide = false) => (
-    <View key={t.mark} style={s.whyNode}>
-      <View style={[s.whyTile, wide && s.whyTileWide, { backgroundColor: icon.background }]}>
-        <Text style={[s.whyChar, { color: icon.color }]}>{t.char}</Text>
-      </View>
-      <Text style={s.whyPlace} numberOfLines={1}>{byPillar ? '태어난 날' : MARK_PLACE[t.mark]}</Text>
-    </View>
-  );
-  return (
-    <View style={s.why} accessible accessibilityLabel={why.reason}>
-      {tile(source, byPillar)}
-      <View style={s.whyLink}>
-        <Text style={[s.whyRule, { color: icon.color }]} numberOfLines={2}>{rule}</Text>
-        <View style={s.whyLine}>
-          <View style={[s.whyBar, { backgroundColor: icon.color }]} />
-          <Icon name="chevronRight" size={14} color={icon.color} strokeWidth={2.4} />
-        </View>
-      </View>
-      {targets.length ? (
-        <View style={s.whyTargets}>{targets.slice(0, 3).map(t => tile(t))}</View>
-      ) : (
-        <View style={s.whyNode}>
-          <View style={[s.whyTile, s.whySign, { borderColor: icon.color }]}>
-            <Icon name={icon.name} size={20} color={icon.color} />
-          </View>
-          <Text style={s.whyPlace} numberOfLines={1}>{SINSAL[sign].name}</Text>
-        </View>
-      )}
-    </View>
-  );
-}
-
-function SinsalCards({ signs, reasons, chart, reduced, footer }: {
-  signs: SinsalKey[]; reasons: Map<SinsalKey, SinsalReason>; chart?: SajuChart; reduced: boolean; footer: React.ReactNode;
+/** 결과 — 길신 · 양면 · 주의로 묶은 신살 카드, 그 아래 운알이 기준점과 다음 추천 */
+function SinsalResults({ signs, reasons, chart, reduced, footer }: {
+  signs: NatalSinsalKey[]; reasons: Map<NatalSinsalKey, SinsalReason>; chart?: SajuChart; reduced: boolean; footer: React.ReactNode;
 }) {
-  const [complete, setComplete] = useState(false);
-  const [elapsed] = useState(() => new Animated.Value(0));
-  const duration = (signs.length - 1) * CARD_INTERVAL + CARD_SETTLE;
-
+  const [enter] = useState(() => new Animated.Value(reduced ? 1 : 0));
   useEffect(() => {
-    if (reduced) {
-      elapsed.setValue(duration);
-      return;
-    }
-    const animation = Animated.timing(elapsed, {
-      toValue: duration, duration, delay: 160, easing: Easing.linear, useNativeDriver: true, isInteraction: false,
-    });
-    animation.start(({ finished }) => { if (finished) setComplete(true); });
+    if (reduced) return;
+    const animation = Animated.timing(enter, { toValue: 1, duration: 420, delay: 140, easing: motion.easeOut, useNativeDriver: true });
+    animation.start();
     return () => animation.stop();
-  }, [duration, elapsed, reduced]);
-
+  }, [enter, reduced]);
   return (
-    <View style={s.results}>
-      {signs.map((key, index) => {
-        const start = index * CARD_INTERVAL;
-        const sign = SINSAL[key];
-        const intro = SINSAL_INTRO[key];
-        const icon = signIcons[key];
-        const why = reasons.get(key);
-        return (
-          <Animated.View key={key} style={reduced ? undefined : {
-            opacity: elapsed.interpolate({
-              inputRange: [start, start + 60], outputRange: [0, 1], extrapolate: 'clamp',
-            }),
-            transform: [
-              { translateY: elapsed.interpolate({
-                inputRange: [start, start + 110, start + CARD_SETTLE], outputRange: [14, -2, 0], extrapolate: 'clamp',
-              }) },
-              { scale: elapsed.interpolate({
-                inputRange: [start, start + 105, start + CARD_SETTLE], outputRange: [0.97, 1.009, 1], extrapolate: 'clamp',
-              }) },
-            ],
-          }}>
-            <Card style={s.result}>
-              <View style={s.resultHeader}>
-                <View style={[s.icon, { backgroundColor: icon.background }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                  <Icon name={icon.name} size={22} color={icon.color} />
-                </View>
-                <View style={s.resultHeading}>
-                  <Text style={s.signName} accessibilityRole="header">
-                    {sign.name} <Text style={s.hanja}>{sign.h}</Text>
-                  </Text>
-                  <Text style={s.keyword}>{intro.keyword}</Text>
-                </View>
-              </View>
-              <Text style={s.meaning}>{intro.meaning}</Text>
-              {why && chart ? <WhyDiagram sign={key} why={why} chart={chart} /> : null}
-            </Card>
-          </Animated.View>
-        );
-      })}
-      {reduced || complete ? <><TalkEnd />{footer}</> : null}
-    </View>
+    <Animated.View style={[s.results, { opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }]}>
+      <SinsalList signs={signs} reasons={reasons} chart={chart} />
+      <TalkEnd />
+      {footer}
+    </Animated.View>
   );
 }
 
-const SPARKS = [
-  { left: '6%', top: 24, size: 17 },
-  { left: '76%', top: 14, size: 13 },
-  { left: '87%', top: 83, size: 19 },
-] as const;
-
-function SinsalIntro({ nickname, count }: { nickname: string; count: number }) {
+function SinsalIntro({ nickname, signs }: { nickname: string; signs: NatalSinsalKey[] }) {
   return (
     <View style={s.intro}>
       <SinsalSky />
+      <View style={s.dusk} />
       <View style={s.heroRow}>
         <View style={s.heroText}>
           <Text style={s.owner}>{nickname}님의 사주</Text>
           <Text style={s.heroTitle} accessibilityRole="header" accessibilityLiveRegion="polite"
-            accessibilityLabel={`${nickname}님의 신살 ${count}가지`}>
-            신살 <Text style={s.count}>{count}</Text>가지
+            accessibilityLabel={`${nickname}님의 신살 ${signs.length}가지`}>
+            신살 <Text style={s.count}>{signs.length}</Text>가지
           </Text>
         </View>
         <View style={s.scene} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Image source={SINSAL_MASCOT} style={s.mascot} contentFit="contain" accessible={false} />
-          {SPARKS.map(({ left, top, size }) => (
-            <View key={left} style={[s.spark, { left, top }]}>
-              <Icon name="sparkle" size={size} color="#FFF6CC" filled />
+        </View>
+      </View>
+      {signs.length ? (
+        <View style={s.heroChips} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {signs.map(key => (
+            <View key={key} style={s.chip}>
+              <Text style={s.chipText}>{SINSAL_INFO[key].name}</Text>
             </View>
           ))}
         </View>
-      </View>
+      ) : null}
       <Text style={s.introCopy}>사주 속 매력과 재능, 인연을 읽는 단서예요.</Text>
     </View>
   );
@@ -510,16 +426,18 @@ function SajuNext({ profileId, signName }: { profileId?: number; signName?: stri
   );
 }
 
-const ink = isDark ? '#F4E6FC' : '#382541';
 const GOLD = '#FFE7A6';
+/** 시작 버튼 글자 — 금빛 버튼 위 짙은 자주 */
+const PLUM_DEEP = '#2E2343';
 
 const s = StyleSheet.create({
-  intro: { marginTop: 16, borderRadius: 18, overflow: 'hidden', backgroundColor: SINSAL_SKY_BASE },
-  heroRow: { flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 6, minHeight: 132 },
-  heroText: { flex: 1, gap: 4, paddingVertical: 14 },
-  owner: { ...txt.bodyStrong, color: ink },
-  heroTitle: { ...sansW('800'), fontSize: 26, lineHeight: 42, letterSpacing: -1.2, color: ink },
-  count: { fontSize: 37 },
+  intro: { marginTop: 16, borderRadius: 22, overflow: 'hidden', backgroundColor: '#302841' },
+  heroRow: { flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8, minHeight: 124 },
+  heroText: { flex: 1, gap: 2, paddingTop: 18 },
+  owner: { ...txt.small, color: '#E6DFF3' },
+  heroTitle: { ...sansW('800'), fontSize: 26, lineHeight: 42, letterSpacing: -1.2, color: '#FFFFFF' },
+  count: { fontSize: 37, color: GOLD },
+  heroChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, paddingHorizontal: 20, paddingBottom: 16 },
   departing: { position: 'absolute', top: 0, left: 0, right: 0 },
   search: { marginTop: 16, borderRadius: 22, paddingHorizontal: 16, paddingTop: 22, paddingBottom: 14, overflow: 'hidden',
     alignItems: 'center', justifyContent: 'center', backgroundColor: '#302841' },
@@ -552,29 +470,13 @@ const s = StyleSheet.create({
   scene: { width: '43%', height: 120, justifyContent: 'center' },
   mascot: { width: '100%', height: 105 },
   spark: { position: 'absolute' },
-  introCopy: { ...txt.small, color: ink, backgroundColor: `${SINSAL_SKY_BASE}DB`, paddingHorizontal: 18, paddingVertical: 12 },
+  introCopy: { ...txt.small, color: '#D9D0EC', backgroundColor: 'rgba(20,14,40,0.45)', paddingHorizontal: 20, paddingVertical: 12 },
+  teaser: { ...sansW('500'), fontSize: 13, lineHeight: 20, color: '#CFC6E6', textAlign: 'center', marginTop: 18, letterSpacing: -0.4 },
+  startButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 18, height: 50,
+    alignSelf: 'stretch', marginHorizontal: 8, borderRadius: 14, backgroundColor: GOLD },
+  startText: { ...sansW('700'), fontSize: 16, lineHeight: 20, color: PLUM_DEEP, letterSpacing: -0.5 },
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 7, marginTop: 14 },
   noticeText: { flex: 1 },
   results: { marginTop: 18, gap: 10 },
   result: { gap: 12, padding: 18, borderRadius: 14 },
-  resultHeader: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  resultHeading: { flex: 1, gap: 1 },
-  signName: { ...txt.h2, ...sansW('700') },
-  hanja: { ...txt.caption, color: colors.inkSub },
-  keyword: { ...txt.small, color: colors.inkSub },
-  meaning: { ...txt.body, fontSize: 15, lineHeight: 23 },
-  why: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 10,
-    borderRadius: 12, backgroundColor: colors.surface },
-  whyNode: { alignItems: 'center', gap: 5 },
-  whyTile: { minWidth: 46, height: 50, paddingHorizontal: 8, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  whyTileWide: { minWidth: 72 },
-  whySign: { backgroundColor: 'transparent', borderWidth: 1.5, borderStyle: 'dashed' },
-  whyChar: { ...sansW('700'), fontSize: 22, lineHeight: 28, letterSpacing: 1 },
-  whyPlace: { ...sansW('500'), fontSize: 11, lineHeight: 14, color: colors.inkMute, letterSpacing: -0.3 },
-  whyLink: { flex: 1, height: 50, justifyContent: 'center', alignItems: 'center', gap: 3 },
-  whyRule: { ...sansW('700'), fontSize: 11.5, lineHeight: 14, letterSpacing: -0.4, textAlign: 'center' },
-  whyLine: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
-  whyBar: { flex: 1, height: 1.5, borderRadius: 1, marginRight: -6, opacity: 0.5 },
-  whyTargets: { flexDirection: 'row', gap: 6 },
 });

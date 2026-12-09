@@ -42,6 +42,8 @@ const ART = {
   Pet: { source: require('../../assets/images/soon-pet.webp'), x: -2.7, y: 0, w: 115.4, h: 110 },
   Child: { source: require('../../assets/images/soon-baby.webp'), x: -6.8, y: 0, w: 127.6, h: 110 },
   MbtiMatch: { source: require('../../assets/figma/share/mbti.webp'), x: -173.46, y: -74.08, w: 356.07, h: 444.52 },
+  // 내 신살 보기: 홈 배너의 운알이(390×250)를 잘리지 않게 칸 폭에 맞춰 가운데에 (값은 그릴 때 1.1배)
+  Sinsal: { source: require('../../assets/figma/home/popular-sinsal.webp'), x: 0, y: 17.95, w: 100, h: 64.1 },
 };
 
 /** Story image only: all content comes from the existing result; no private birth details. */

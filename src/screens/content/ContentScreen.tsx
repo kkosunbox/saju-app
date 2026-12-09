@@ -20,6 +20,8 @@ import { fonts, radius, sansW, txt } from '../../theme/typography';
 import { LinearGradient } from 'expo-linear-gradient';
 import Mascot, { ArtName, MascotPeek } from '../../components/Mascot';
 import { DAY_STEM_TITLE, dayStemCaption } from '../../content/dayStem';
+import { SINSAL_TITLE } from '../../content/sinsal';
+import { SINSAL_MASCOT } from '../../components/SinsalSky';
 import { StarMatchArt } from '../../components/home/HomeDesignAssets';
 import { TrackedPromoCard } from '../../components/PromoSlot';
 import GradientBorder from '../../components/GradientBorder';
@@ -74,12 +76,13 @@ export default function ContentScreen() {
   const bundle = owned(BUNDLE.key) ? null : bundleFor(owned);
 
 
-  const FREE: [ArtName | 'star', string, string, () => void][] = [
+  const FREE: [ArtName | 'star' | 'sinsal', string, string, () => void][] = [
     ['star', '연예인 궁합', '오늘의 천생연분', () => nav.navigate('StarMatch')],
     ['soon-tarot', '오늘의 타로', '주제와 카드 한 장을 골라요', () => nav.navigate('AnalysisDetail', { source: 'tarot' })],
     ['pastLife', '전생 테스트', '나는 전생에 누구였을까?', () => nav.navigate('PastLife')],
     ['tiger', '사주 캐릭터', '60가지 중 나는 누구?', () => nav.navigate('Character')],
     ['pose-saju', DAY_STEM_TITLE, dayStemCaption(user), () => nav.navigate('DayStem')],
+    ['sinsal', SINSAL_TITLE, '도화살, 역마살이 내 사주에도?', () => nav.navigate('Sinsal')],
     ['mbti', '찰떡 MBTI', '나와 가장 잘 맞는 유형', () => nav.navigate('MbtiMatch')],
     ['talisman', '오늘의 부적', '매일 바뀌는 행운 카드', () => nav.navigate('Talisman')],
     ['friends', '친구 궁합 초대', '링크 하나로 궁합보기', invite],
@@ -163,7 +166,7 @@ export default function ContentScreen() {
         {FREE.map(([art, t, d, go], i) => (
           <PressableScale key={t} onPress={go} style={[s.free, i === FREE.length - 1 && FREE.length % 2 === 1 && { width: '100%' }]} scaleTo={0.97} accessibilityLabel={t}>
             <View style={s.freeHead}>
-              {art === 'star' ? <StarMatchArt /> : <Mascot name={art} size={i === 3 ? 44 : 39} />}
+              {art === 'star' ? <StarMatchArt /> : art === 'sinsal' ? <Image source={SINSAL_MASCOT} style={s.sinsalArt} contentFit="contain" accessible={false} /> : <Mascot name={art} size={i === 3 ? 44 : 39} />}
               <LineTag label="무료" variant="figma" />
             </View>
             <Text style={s.freeT}>{t}</Text>
@@ -270,6 +273,7 @@ const s = StyleSheet.create({
   periodT: { ...sansW('700'), fontSize: 14, lineHeight: 17, includeFontPadding: false, color: colors.ink, letterSpacing: -0.56 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   free: { width: '47.5%', flexGrow: 1, minHeight: 118, padding: 15, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.cream, borderWidth: 1, borderColor: isDark ? colors.lineStrong : '#E8E8E8' },
+  sinsalArt: { width: 52, height: 40, marginLeft: -4 },
   freeHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', height: 40 },
   freeT: { ...sansW('700'), fontSize: 14, lineHeight: 17, includeFontPadding: false, color: colors.ink, letterSpacing: -0.56, marginTop: 7 },
   freeD: { ...sansW('500'), fontSize: 13, lineHeight: 18, includeFontPadding: false, color: colors.inkMute, letterSpacing: -0.65, marginTop: 4 },

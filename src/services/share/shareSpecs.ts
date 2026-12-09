@@ -13,6 +13,8 @@ import { parseISO, weekdayOf } from '../../utils/date';
 import { getResultMascot, type MascotPose } from '../../utils/resultMascot';
 import { carriedTalent, characterStrength, COMFORT, lifeRange, moneyCopy, personaCopy, PLAIN_ELEMENT, relationCopy } from './shareCopy';
 import type { TalismanPaperData } from '../../components/TalismanPaper';
+import { SINSAL_INFO, SINSAL_TONE_TITLE, SINSAL_TONES } from '../../content/sinsal';
+import type { NatalSinsalKey } from '../../types/premium';
 
 export interface ShareSpec {
   /** 상단 분류 (예: 미래 배우자 리포트) */
@@ -232,6 +234,25 @@ export function dayStemSpec(u: User, d: DayStemMbti): ShareSpec {
     teaser: '연애할 때의 나',
     hook: '너는 무슨 조합이야?',
     text: `${u.nickname}님은 '${d.title}'${ieyo(d.title)}.\n${seeMine('MBTI × 일간')}`, file: 'woonpick-daystem', route: 'DayStem', short: d.title,
+  };
+}
+
+/** 내 신살 보기 — 찾은 신살 이름과 묶음별 개수만 싣는다 (어느 글자에 붙었는지 · 생일은 넣지 않는다) */
+export function sinsalSpec(u: User, signs: NatalSinsalKey[]): ShareSpec {
+  const names = signs.map(k => SINSAL_INFO[k].name);
+  const first = signs[0] ? SINSAL_INFO[signs[0]] : null;
+  const short = names.length ? names.slice(0, 3).join(' · ') + (names.length > 3 ? ` 외 ${names.length - 3}` : '') : '신살 없는 담백한 사주';
+  return {
+    kind: '내 신살 보기', seal: '神', eyebrow: `${u.nickname}님의 사주에 깃든 신살`,
+    headline: first ? first.name : '담백한 사주', sub: first ? first.keyword : '두드러진 신살 없이 노력한 만큼 돌아오는 사주',
+    detail: { label: `찾은 신살 ${names.length}가지`, value: names.length > 1 ? names.slice(1, 4).join(' · ') + (names.length > 4 ? ` 외 ${names.length - 4}` : '') : first ? '단 하나의 신살' : '없음' },
+    stats: SINSAL_TONES.map(tone => [SINSAL_TONE_TITLE[tone], `${signs.filter(k => SINSAL_INFO[k].tone === tone).length}개`]),
+    teaser: '이 신살이 내 사주에 붙은 이유',
+    hook: '너의 사주엔 어떤 신살이 숨어 있을까?',
+    text: names.length
+      ? `${u.nickname}님의 사주에는 ${names.length > 3 ? `${names.slice(0, 3).join(' · ')} 외 ${names.length - 3}가지가` : `${names.join(' · ')}${josa(names[names.length - 1], '이', '가')}`} 깃들어 있어요.\n${seeMine('신살')}`
+      : `${u.nickname}님의 사주는 두드러진 신살이 없는 담백한 사주예요.\n${seeMine('신살')}`,
+    file: 'woonpick-sinsal', route: 'Sinsal', short,
   };
 }
 

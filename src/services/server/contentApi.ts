@@ -10,14 +10,18 @@ import { useApp } from '../../context/AppContext';
 import { useContentScope } from '../../context/ContentScopeContext';
 import { ContentPerson } from './profileApi';
 import { DayStemMbti, MbtiMatches, PastLife, SajuCharacter, Talisman } from '../../types/content';
-import type { SajuChart, SinsalKey } from '../../types/premium';
+import type { NatalSinsalKey, SajuChart } from '../../types/premium';
 
 /** 신살을 만든 글자 — 기둥과 천간·지지 (day.stem · hour.branch) */
 export type SinsalMark = `${'year' | 'month' | 'day' | 'hour'}.${'stem' | 'branch'}`;
-export interface SinsalReason { key: SinsalKey; reason: string; marks: SinsalMark[] }
+export interface SinsalReason {
+  key: NatalSinsalKey; reason: string; marks: SinsalMark[];
+  /** 기준이 된 글자(from)와 신살이 붙은 글자(to). 예전 서버는 주지 않는다 */
+  from?: SinsalMark[]; to?: SinsalMark[];
+}
 
 interface NatalSinsal {
-  sinsal: SinsalKey[];
+  sinsal: NatalSinsalKey[];
   hasBirthTime: boolean;
   /** 원국 네 기둥 — 예전 서버는 주지 않는다 */
   chart?: SajuChart;

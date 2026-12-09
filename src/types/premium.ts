@@ -9,6 +9,9 @@ import { Pillar } from './content';
 export type Cat = 'love' | 'money' | 'work' | 'relationship';
 export type SrcKey = 'saju' | 'thai' | 'mbti' | 'blood' | 'tarot';
 export type SinsalKey = 'gwiin' | 'munchang' | 'dohwa' | 'yeokma' | 'hwagae' | 'yangin' | 'goegang' | 'baekho';
+/** 내 신살 보기 · 상세 사주(2026-12부터 처음 연 결과)에만 더 나오는 신살 */
+export type ExtraSinsalKey = 'cheondeok' | 'woldeok' | 'jangseong' | 'banan' | 'geopsal' | 'mangsin' | 'wonjin' | 'gosin' | 'gwasuk';
+export type NatalSinsalKey = SinsalKey | ExtraSinsalKey;
 export type StrengthLevel = '극약' | '신약' | '중화' | '신강' | '극강';
 export interface SajuChart { year: Pillar; month: Pillar; day: Pillar; hour: Pillar | null }
 
