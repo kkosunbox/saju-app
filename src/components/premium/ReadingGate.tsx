@@ -53,17 +53,21 @@ export const READING_STEPS = {
     { key: 'overview', label: '이달의 흐름', sub: '분야별 운과 이달의 미션' },
     { key: 'days', label: '주별 · 날짜별 운', sub: '좋은 날과 조심할 날' },
   ] },
-  themeLove: { title: '연애운을 풀고 있어요', steps: [
+  themeLove: { title: '연애·결혼운을 풀고 있어요', steps: [
     { key: 'core', label: '나의 연애 성향', sub: '연애 패턴 · 매력 · 조심할 점' },
     { key: 'match', label: '잘 맞는 사람', sub: '어울리는 인연과 부딪히는 인연' },
-    { key: 'timing', label: '인연이 오는 시기', sub: '좋은 해 · 좋은 달 · 지금의 흐름' },
+    { key: 'timing', label: '인연이 오는 시기', sub: '좋은 해 · 좋은 달 · 개운법' },
+    { key: 'next', label: '결혼운과 지금 할 일', sub: '결혼이 가까운 해 · 상황별 조언' },
   ] },
   themeMoney: { title: '재물운을 풀고 있어요', steps: [
-    { key: 'core', label: '나의 돈 성향', sub: '버는 법 · 새는 곳 · 지키는 법' },
-    { key: 'timing', label: '재물이 들어오는 시기', sub: '좋은 해 · 좋은 달 · 지금의 흐름' },
+    { key: 'core', label: '나의 재물 그릇', sub: '감당하는 힘 · 버는 법' },
+    { key: 'habit', label: '돈을 쓰고 지키는 법', sub: '새는 곳 · 맞춤 관리법' },
+    { key: 'life', label: '돈과 사람, 인생의 흐름', sub: '함께 버는 법 · 돈이 모이는 때' },
+    { key: 'timing', label: '재물이 들어오는 시기', sub: '좋은 해 · 좋은 달 · 새기 쉬운 달' },
   ] },
   themeCareer: { title: '직업운을 풀고 있어요', steps: [
-    { key: 'core', label: '나에게 맞는 일', sub: '어울리는 직업 · 일하는 방식 · 리더십' },
+    { key: 'core', label: '나에게 맞는 일', sub: '직업 유형 · 어울리는 직군 · 강점과 보완점' },
+    { key: 'work', label: '일하는 방식', sub: '리더십 · 일터의 사람들 · 결이 덜 맞는 일' },
     { key: 'timing', label: '일이 풀리는 시기', sub: '좋은 해 · 좋은 달 · 지금의 흐름' },
   ] },
   lucky: { title: '길일을 풀고 있어요', steps: [

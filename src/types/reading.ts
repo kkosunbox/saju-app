@@ -89,25 +89,42 @@ export interface MonthReading {
 }
 
 /** 테마 운세 공통 시기 파트 (server: theme.reading.ts). */
-export interface ThemeTiming { years: Titled[]; months: string[]; periods: string[]; now: string; luck?: string; move?: string }
+/** cautionMonths: 재물의 돈이 새기 쉬운 달 (theme-money-v13부터) */
+export interface ThemeTiming { years: Titled[]; months: string[]; periods: string[]; now: string; luck?: string; move?: string; cautionMonths?: string[] }
 export interface ThemeLoveReading {
   core: { headline: string; summary: string; pattern: Titled[]; charms: string[]; cautions: string[]; closing: string };
   match: { match: Titled[]; clash: Titled; signals: string[] };
   timing: ThemeTiming;
+  /** 결혼운 · 상황별 조언 · 인연이 닿는 곳 (theme-love-v14부터. 그 전 풀이에는 없다) */
+  next: {
+    marriage: { text: string; years: string[]; ready: string };
+    single: string; dating: string; meet: string;
+  };
 }
+/**
+ * theme-money-v13부터: core에 재물 그릇(vessel)이 생기고 spend·manage는 habit 파트로 옮겼으며, life(인생의 재물 흐름 · 돈과 사람)가 생겼다.
+ * 그 전 풀이는 core에 spend·manage가 있고 habit·life가 없다.
+ */
 export interface ThemeMoneyReading {
   core: {
-    headline: string; summary: string;
-    earn: { text: string; ways: Titled[] }; spend: { text: string; leaks: string[] }; manage: { text: string; habits: string[] };
+    headline: string; summary: string; vessel?: Titled;
+    earn: { text: string; ways: Titled[] }; spend?: { text: string; leaks: string[] }; manage?: { text: string; habits: string[] };
     closing: string;
   };
+  habit?: { spend: { text: string; leaks: string[] }; manage: { text: string; habits: string[] } };
+  life?: { flow: string; people: string };
   timing: ThemeTiming;
 }
+/**
+ * theme-career-v19부터: style·leadership·environment는 work 파트로 옮겼고, work에 사람(people)·덜 맞는 일(avoid)·실력 쌓기(growth)가 생겼다.
+ * 그 전 풀이는 core에 style·leadership·environment가 있고 work가 없다.
+ */
 export interface ThemeCareerReading {
   core: {
-    headline: string; summary: string; type: string; jobs: Titled[]; style: string; leadership: string; environment: string;
+    headline: string; summary: string; type: string; jobs: Titled[]; style?: string; leadership?: string; environment?: string;
     strengths: string[]; weaknesses: string[]; closing: string;
   };
+  work?: { style: string; leadership: string; environment: string; people: string; avoid: Titled[]; growth: string };
   timing: ThemeTiming;
 }
 export type ThemeReading = Partial<ThemeLoveReading & ThemeMoneyReading & ThemeCareerReading>;
