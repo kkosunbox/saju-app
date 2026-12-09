@@ -16,6 +16,27 @@ export interface Titled { title: string; text: string }
 export interface FieldText { headline: string; text: string; tip: string }
 export interface Period { title: string; text: string }
 
+/**
+ * 신강약과 용신 글 (saju-v29~v33): 용신 채우는 법 3 · 희신 활용법 · 기신 조심할 때 2.
+ * 역할마다 머리에 놓는 역술가식 직언 한 줄은 saju-v30부터 있다
+ */
+export interface StrengthGuide {
+  text: string;
+  yongsinSaying?: string; yongsin: string[];
+  huisinSaying?: string; huisin: string;
+  gisinSaying?: string; gisin: string[];
+}
+
+/** 직언 한 줄과 그 아래 이 사람의 생활로 옮긴 글 */
+export interface RoleAdvice<R extends string> { role: R; saying: string; text: string }
+
+/** 신강약과 용신 글 (saju-v34부터): 병 → 해라(용신·희신) → 하지 마라(기신·구신) */
+export interface StrengthRemedy {
+  text: string;
+  dos: RoleAdvice<'용신' | '희신'>[];
+  donts: RoleAdvice<'기신' | '구신'>[];
+}
+
 /** 상세 사주 해석 (server: saju.reading.ts). */
 export interface SajuReading {
   core: {
@@ -24,7 +45,8 @@ export interface SajuReading {
   };
   structure: {
     elements: { text: string; balance: string[] };
-    strength: string;
+    /** saju-v28까지는 글 한 편(문자열), v29~v33은 용신·희신·기신으로, v34부터 병 → 해라 / 하지 마라 */
+    strength: string | StrengthGuide | StrengthRemedy;
     tenGods: { text: string; talents: Titled[] };
     sinsal: { key: string; text: string }[];
     crossView: string;

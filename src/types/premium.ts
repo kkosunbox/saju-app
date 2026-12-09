@@ -25,7 +25,7 @@ export interface SajuProfile {
   tenGodCounts: number[];
   elementCounts: Record<Element, number>;
   strength: { level: StrengthLevel; supportRatio: number };
-  yongsin: { yongsin: Element; huisin: Element; gisin: Element };
+  yongsin: { yongsin: Element; huisin: Element; gisin: Element; gusin?: Element };
   topTenGods: { index: number; count: number }[];
   sinsal: SinsalKey[];
   groupElements: Record<TenGodGroup, Element>;
@@ -37,7 +37,9 @@ export interface SajuProfile {
 export interface SajuFull {
   ch: SajuChart; ds: number; meE: Element; pillars: [string, Pillar | null][];
   grp: Record<TenGodGroup, number>; tgc: number[]; ratio: number; strength: '신강' | '신약' | '중화';
-  elc: Record<Element, number>; yong: Element; hee: Element; gi: Element; topTG: { i: number; c: number }[];
+  elc: Record<Element, number>; yong: Element; hee: Element; gi: Element;
+  /** 구신: 기신을 낳는 기운 */
+  gu: Element; topTG: { i: number; c: number }[];
   sinsal: SinsalKey[]; gE: Record<TenGodGroup, Element>; spouseGrp: TenGodGroup; dayStage: number;
 }
 

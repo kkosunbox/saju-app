@@ -92,6 +92,7 @@ export function toSajuFull(p: SajuProfile): SajuFull {
     ch: p.chart, ds: p.dayStem, meE: p.dayElement, pillars: p.pillars,
     grp: p.groupCounts, tgc: p.tenGodCounts, ratio: p.strength.supportRatio, strength: strength3(p.strength.level),
     elc: p.elementCounts, yong: p.yongsin.yongsin, hee: p.yongsin.huisin, gi: p.yongsin.gisin,
+    gu: p.yongsin.gusin ?? ELS[(ELS.indexOf(p.yongsin.gisin) + 4) % 5],
     topTG: p.topTenGods.map(t => ({ i: t.index, c: t.count })),
     sinsal: p.sinsal, gE: p.groupElements, spouseGrp: p.spouseGroup, dayStage: p.dayStage,
   };

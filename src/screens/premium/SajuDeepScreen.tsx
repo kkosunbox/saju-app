@@ -16,14 +16,15 @@ import { useSharedView } from '../../context/SharedViewContext';
 import { ITEMS, Item } from '../../services/premium/catalog';
 import { ELS, axisVerdict, elName, mainStem, stage12, strength3, tenGod, thaiDay } from '../../services/premium/helpers';
 import { CrossAxis, Daeun, DaeunTable, SajuFull, SajuPreview, SrcKey } from '../../types/premium';
-import { Period, ReadingView, SajuReading, Titled } from '../../types/reading';
+import { Period, ReadingView, RoleAdvice, SajuReading, StrengthGuide, StrengthRemedy, Titled } from '../../types/reading';
+import { isKnownSinsal, SINSAL_INFO } from '../../content/sinsal';
 import { usePremiumContent, usePremiumPreview, useReading } from '../../services/server/premiumApi';
 import { contentChatSource } from '../../services/server/consultApi';
 import { User } from '../../types';
 import {
   EL_LUCK, GROUP_DESC, GROUP_KO, HIDDEN, SINSAL, STAGE12, STEM_PERSONA, TG,
 } from '../../services/premium/data';
-import { BRANCHES, ELEMENT_INFO, STEMS, TenGodGroup } from '../../data/sajuData';
+import { BRANCHES, ELEMENT_INFO, Element, STEMS, TenGodGroup } from '../../data/sajuData';
 import { THAI_DAYS } from '../../data/thaiData';
 import { MBTI_INFO } from '../../data/mbtiData';
 import { analysisTheme, colors, isDark } from '../../theme/colors';
@@ -43,7 +44,11 @@ const CAUTION_HEX = isDark ? colors.thai : '#BA6F28';
 const coreBg = (hex: string) => (isDark ? undefined : { backgroundColor: hex });
 const CORE_BG = { outer: coreBg('#F1FAFF'), inner: coreBg('#FFF2F2'), last: coreBg('#FFFAF1') };
 
-interface SajuData { profile: unknown; axes: CrossAxis[]; daeun: DaeunTable }
+interface SajuData {
+  profile: unknown; axes: CrossAxis[]; daeun: DaeunTable;
+  /** 2026-12부터 처음 연 결과에만 — 신살 17가지. 없으면 예전처럼 원래 8가지만 */
+  natalSinsal?: { key: string }[];
+}
 
 function Cell({ p, stem }: { p: Pillar | null; stem: boolean }) {
   if (!p) return <View style={[s.pc, { backgroundColor: colors.line }]}><Text style={{ fontSize: 18, fontWeight: '700', color: colors.inkMute }}>?</Text></View>;
@@ -127,12 +132,68 @@ export default function SajuDeepScreen() {
   );
 }
 
+/**
+ * 신강약과 용신 글. v34부터 병 → 해라(용신·희신) → 하지 마라(기신·구신).
+ * 예전에 산 결과는 그때 모양 그대로: v29~v33은 채우는 법·활용법·조심할 때, v28까지는 글 한 편
+ */
+function StrengthText({ v, F }: { v: string | StrengthGuide | StrengthRemedy; F: SajuFull }) {
+  if (typeof v === 'string') return <Para mt={14}>{v}</Para>;
+  if ('dos' in v) return <StrengthRemedyText v={v} F={F} />;
+  const head = (role: string, e: Element, what: string, saying?: string) => (
+    <>
+      <View style={s.roleHead}>
+        <View style={[s.roleDot, { backgroundColor: EL_HEX[e] }]} />
+        <Text style={s.label}>{role} {elName(e)} · {what}</Text>
+      </View>
+      {saying ? <Text style={s.saying}>{saying}</Text> : null}
+    </>
+  );
+  return (
+    <>
+      <Para mt={14}>{v.text}</Para>
+      {head('용신', F.yong, '채우는 법', v.yongsinSaying)}
+      {v.yongsin.map((t, i) => <Bullet key={i}>{t}</Bullet>)}
+      {head('희신', F.hee, '활용법', v.huisinSaying)}
+      <Para mt={8}>{v.huisin}</Para>
+      {head('기신', F.gi, '조심할 때', v.gisinSaying)}
+      {v.gisin.map((t, i) => <Bullet key={i}>{t}</Bullet>)}
+    </>
+  );
+}
+
+/** 병 → 해라 / 하지 마라 (saju-v34부터) */
+function StrengthRemedyText({ v, F }: { v: StrengthRemedy; F: SajuFull }) {
+  const el = { 용신: F.yong, 희신: F.hee, 기신: F.gi, 구신: F.gu } as const;
+  const group = (title: string, tone: 'do' | 'dont', items: RoleAdvice<keyof typeof el>[]) => (
+    <>
+      <Text style={[s.remedyTitle, tone === 'dont' && s.remedyTitleDont]}>{title}</Text>
+      {items.map((a, i) => (
+        <View key={i} style={[s.remedyItem, tone === 'dont' && s.remedyItemDont]}>
+          <View style={s.remedyRole}>
+            <View style={[s.roleDot, { backgroundColor: EL_HEX[el[a.role]] }]} />
+            <Text style={s.remedyRoleT}>{a.role} {elName(el[a.role])}</Text>
+          </View>
+          <Text style={s.saying}>{a.saying}</Text>
+          <Para mt={6}>{a.text}</Para>
+        </View>
+      ))}
+    </>
+  );
+  return (
+    <>
+      <Para mt={14}>{v.text}</Para>
+      {group('이렇게 하세요', 'do', v.dos)}
+      {group('이건 하지 마세요', 'dont', v.donts)}
+    </>
+  );
+}
+
 /** 결제 전 · 리포트에 담긴 것 (본문 섹션 제목과 같은 순서) */
 const SAJU_TOC: [string, string][] = [
   ['타고난 성품', '겉모습 · 속마음 · 일주 · 강점과 보완할 점'],
   ['네 기둥 이야기', '년주 · 월주 · 시주, 자리마다 맡은 나'],
   ['오행의 균형', '다섯 기운의 치우침 · 채우는 생활습관'],
-  ['신강·신약과 용신', '나를 돕는 힘 · 용신 · 희신 · 기신'],
+  ['신강·신약과 용신', '내 사주의 병 · 이렇게 하세요 · 이건 하지 마세요'],
   ['십성과 재능', '열 가지 관계로 본 삶의 방식 · 재능'],
   ['신살', '사주에 깃든 특별한 별'],
   ['분야별 타고난 운', '연애 · 재물 · 일 · 관계 · 건강'],
@@ -180,6 +241,8 @@ function SajuBody({ u, F, data, reading, onRetry, today }: {
     ['다음 10년', data.daeun.list[nowIdx + 1], flow?.daeunNext],
   ];
   const curDaeun = data.daeun.list[nowIdx];
+  // 신살: 처음 연 때 남은 17가지가 있으면 그것을, 없으면(예전 결과) 원래 8가지. 앱이 모르는 신살은 건너뛴다
+  const sinsal = (data.natalSinsal?.map(r => r.key) ?? F.sinsal).filter(isKnownSinsal);
   // 섹션 번호는 보이는 섹션만 센다 (이전 풀이에는 네 기둥이, 새 풀이에는 대운이 없다)
   let no = 0;
   const num = (title: string) => `${String(++no).padStart(2, '0')} · ${title}`;
@@ -278,7 +341,7 @@ function SajuBody({ u, F, data, reading, onRetry, today }: {
             </View>
           ))}
         </View>
-        {structure ? <Para mt={14}>{structure.strength}</Para> : <PartPending writing={writing} />}
+        {structure ? <StrengthText v={structure.strength} F={F} /> : <PartPending writing={writing} />}
       </Card>
 
       <SubHead title={num('십성과 재능')} caption="열 가지 관계로 본 삶의 방식" />
@@ -308,10 +371,10 @@ function SajuBody({ u, F, data, reading, onRetry, today }: {
       ) : null}
 
       <SubHead title={num('신살')} caption="사주에 깃든 특별한 별" />
-      {F.sinsal.length ? (
+      {sinsal.length ? (
         <View style={{ gap: 10 }}>
-          {F.sinsal.map(k => {
-            const v = SINSAL[k];
+          {sinsal.map(k => {
+            const v = { ...SINSAL_INFO[k], desc: k in SINSAL ? SINSAL[k as keyof typeof SINSAL].desc : SINSAL_INFO[k].meaning };
             const text = structure?.sinsal.find(x => x.key === k)?.text;
             return (
               <Card key={k}>
@@ -480,6 +543,15 @@ const s = StyleSheet.create({
   cell3: { flex: 1, paddingVertical: 14, paddingHorizontal: 8, alignItems: 'center' },
   eld: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginVertical: 8 },
   label: { ...sansW('600'), fontSize: 16, lineHeight: 22, letterSpacing: -0.8, color: colors.ink },
+  roleHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 20 },
+  roleDot: { width: 10, height: 10, borderRadius: 5 },
+  saying: { ...sansW('600'), fontSize: 15, lineHeight: 22, letterSpacing: -0.6, color: colors.ink, marginTop: 8 },
+  remedyTitle: { ...sansW('700'), fontSize: 16, lineHeight: 22, letterSpacing: -0.8, color: colors.purple, marginTop: 24 },
+  remedyTitleDont: { color: colors.danger },
+  remedyItem: { marginTop: 12, paddingLeft: 12, borderLeftWidth: 3, borderLeftColor: colors.purple },
+  remedyItemDont: { borderLeftColor: colors.danger },
+  remedyRole: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  remedyRoleT: { ...sansW('500'), fontSize: 13, lineHeight: 18, letterSpacing: -0.4, color: colors.inkMute },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   axName: { ...sansW('600'), fontSize: 14, letterSpacing: -0.7, color: colors.ink },
   axEnd: { ...sansW('500'), fontSize: 13, lineHeight: 18, letterSpacing: -0.65, color: colors.inkMute },
