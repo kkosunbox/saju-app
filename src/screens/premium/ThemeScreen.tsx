@@ -4,7 +4,7 @@ import { RouteProp, useRoute } from '@/navigation/compat';
 import Screen, { TalkEnd } from '../../components/Screen';
 import Card from '../../components/Card';
 import Disclaimer from '../../components/Disclaimer';
-import { BodyState, Bullet, DarkChip, HeadRow, LockGate, Para, SubHead, heroTxt, scoreColor } from '../../components/premium/Kit';
+import { BodyState, Bullet, DarkChip, HeadRow, LockGate, Para, UnlockButton, SubHead, heroTxt, scoreColor } from '../../components/premium/Kit';
 import { Image } from 'expo-image';
 import { Closing, InfoRows, SajuIcon, SajuIconName } from '../../components/premium/SajuParts';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
@@ -59,6 +59,8 @@ export default function ThemeScreen() {
   const gate = useReadingGate(content.open ? reading : null, content);
   const preview = usePremiumPreview<ThemePreview>(ref, !content.open);
   const making = usePreviewMaking(kind, preview.data?.kind === kind, !content.open && !preview.isError, PREVIEW_STEPS[kind].length);
+  // 미리보기를 받기 전(만드는 중 포함)에는 잠금 · 가격을 띄우지 않는다
+  const previewShown = !making.making && (preview.data?.kind === kind || preview.isError);
   if (!u?.natal) return null;
   const item = ITEMS.theme(kind);
   if (content.open && gate.show) return <ReadingStepsScreen title={item.title} kind={THEME_STEPS[kind]} reading={reading} />;
@@ -95,8 +97,8 @@ export default function ThemeScreen() {
   return (
     <Screen talk={content.open ? contentChatSource(content.key, item.title, content.data?.entitlementId) : undefined} title={item.title} back right={<ShareIconButton item={item} spec={spec} />}>
       <HeadRow item={item} caption={`${pText(u.natal.chart.day)}일주 · ${u.mbti}`} />
-      {making.making ? <PreviewMakingCard gate={making} steps={PREVIEW_STEPS[kind]} /> : top ? <PreviewReveal gate={making}>{hero}</PreviewReveal> : hero}
-      {!content.open ? <>{making.making ? null : <PreviewReveal gate={making}><ThemeTeaser kind={kind} hints={preview.data?.kind === kind ? preview.data.hints : undefined} item={item} /></PreviewReveal>}<LockGate key={item.key} item={item} plain /></>
+      {making.making ? <PreviewMakingCard gate={making} steps={PREVIEW_STEPS[kind]} /> : top ? <PreviewReveal gate={making}>{hero}{content.open ? null : <UnlockButton key={item.key} item={item} style={{ marginTop: 12 }} />}</PreviewReveal> : hero}
+      {!content.open ? (previewShown ? <><PreviewReveal gate={making}><ThemeTeaser kind={kind} hints={preview.data?.kind === kind ? preview.data.hints : undefined} item={item} /></PreviewReveal><LockGate key={item.key} item={item} plain /></> : null)
         : data && F ? <ReadingReveal on={gate.appeared}><ThemeBody key={item.key} kind={kind} D={data.details} F={F} reading={reading} onRetry={retry} /></ReadingReveal>
         : <BodyState error={content.isError} onRetry={() => content.refetch()} />}
       {/* 운알이 알림은 풀이를 다 읽은 여기서 (아래 공유·배너까지 내려가지 않아도) */}

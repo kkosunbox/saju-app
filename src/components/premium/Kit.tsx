@@ -284,10 +284,37 @@ function GhostBody() {
   );
 }
 
+/**
+ * 열기 버튼 — 잠금 패널과 미리보기 바로 밑(메인 미리보기 아래)에서 같은 모양으로 쓴다. 열람했으면 그리지 않는다.
+ * 신년운세에 포함된 달 · 구독 무료 · 손님 · 프로필이 바뀐 뒤(새로 풀기)에 따라 글이 바뀐다.
+ */
+export function UnlockButton({ item, onUnlocked, guestActionLabel, style }: { item: Item; onUnlocked?(): void; guestActionLabel?: string; style?: StyleProp<ViewStyle> }) {
+  const { owned, openUnlock, subscriptionFree, yearCovered, records } = usePremium();
+  const { account } = useApp();
+  const scope = useContentScope();
+  if (owned(item.key)) return null;
+  const open = () => openUnlock(item, onUnlocked);
+  const st = [{ alignSelf: 'stretch' as const }, style];
+  if (yearCovered(item.key)) return <PrimaryButton label="잠금 해제하고 풀이 보기" onPress={open} style={st} />;
+  if (subscriptionFree(item.key)) return <PrimaryButton label="구독 혜택으로 무료 보기" onPress={open} style={st} />;
+  const guestAction = !account ? guestActionLabel : undefined;
+  const earlier = !!scope && records(item.key).some(e => !e.current);
+  return (
+    <PrimaryButton
+      label={guestAction ?? (earlier ? `${item.cost}${ro(item.cost)} 새로 풀기` : `${item.cost}${ro(item.cost)} 전체 보기`)}
+      icon={guestAction ? undefined : item.event && item.orig && !earlier
+        ? <View style={s.btnPrice}><Coin size={18} /><Text style={s.btnOrig}>{item.orig.toLocaleString('ko-KR')}</Text></View>
+        : <Coin size={18} />}
+      onPress={open}
+      style={st}
+    />
+  );
+}
+
 /** 잠긴 본문: 가짜 줄을 흐리게 깔고 그 위에 열람 패널. 열려 있으면 children(본문) */
 /** plain: 흐린 가짜 본문과 항목 칩 없이 결제 패널만 (화면이 목차를 따로 보여 줄 때) */
 export function LockGate({ item, children, onUnlocked, guestActionLabel, plain }: { item: Item; children?: React.ReactNode; onUnlocked?(): void; guestActionLabel?: string; plain?: boolean }) {
-  const { ready, owned, points, openUnlock, subscriptionFree, yearCovered, records } = usePremium();
+  const { ready, owned, points, subscriptionFree, yearCovered, records } = usePremium();
   const { account } = useApp();
   const scope = useContentScope();
   const [picking, setPicking] = useState(false);
@@ -324,18 +351,7 @@ export function LockGate({ item, children, onUnlocked, guestActionLabel, plain }
           ? <Text style={[txt.small, { marginTop: 2, textAlign: 'center' }]}>프로필이 바뀌었어요</Text>
           : plain ? null : <ItemContents desc={item.desc} center style={{ marginTop: 10 }} />}
         {earlier ? <PrimaryButton label="이전 풀이 보기" variant="soft" small onPress={showOlder} style={{ marginTop: 12, alignSelf: 'stretch' }} /> : null}
-        {viaYear
-          ? <PrimaryButton label="잠금 해제하고 풀이 보기" onPress={() => openUnlock(item, onUnlocked)} style={{ marginTop: 16, alignSelf: 'stretch' }} />
-          : free
-          ? <PrimaryButton label="구독 혜택으로 무료 보기" onPress={() => openUnlock(item, onUnlocked)} style={{ marginTop: 16, alignSelf: 'stretch' }} />
-          : <PrimaryButton
-              label={guestAction ?? (earlier ? `${item.cost}${ro(item.cost)} 새로 풀기` : `${item.cost}${ro(item.cost)} 전체 보기`)}
-              icon={guestAction ? undefined : item.event && item.orig && !earlier
-                ? <View style={s.btnPrice}><Coin size={18} /><Text style={s.btnOrig}>{item.orig.toLocaleString('ko-KR')}</Text></View>
-                : <Coin size={18} />}
-              onPress={() => openUnlock(item, onUnlocked)}
-              style={{ marginTop: earlier ? 8 : 16, alignSelf: 'stretch' }}
-            />}
+        <UnlockButton item={item} onUnlocked={onUnlocked} guestActionLabel={guestActionLabel} style={{ marginTop: earlier && !viaYear && !free ? 8 : 16 }} />
         <Text style={[txt.caption, { marginTop: 10, textAlign: 'center' }]}>{viaYear ? '알을 쓰지 않아요 · 신년운세에 포함된 달이에요' : free ? `알을 쓰지 않아요 · ${item.scope}` : caption}</Text>
       </View>
       <ProfileSheet contentKey={item.key} visible={picking} onClose={() => setPicking(false)} />

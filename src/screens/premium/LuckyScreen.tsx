@@ -6,7 +6,7 @@ import Card from '../../components/Card';
 import PressableScale from '../../components/PressableScale';
 import SolidIcon, { SolidIconName } from '../../components/SolidIcon';
 import Disclaimer from '../../components/Disclaimer';
-import { BodyState, Bullet, HeadRow, LockGate, Para, Pill, Rank, SubHead } from '../../components/premium/Kit';
+import { BodyState, Bullet, HeadRow, LockGate, Para, Pill, Rank, SubHead, UnlockButton } from '../../components/premium/Kit';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
 import { PreviewTeaser } from '../../components/premium/PreviewTeaser';
 import { PREVIEW_STEPS, PreviewMakingCard, PreviewReveal, usePreviewMaking } from '../../components/premium/PreviewMaking';
@@ -54,6 +54,8 @@ export default function LuckyScreen() {
   const gate = useReadingGate(content.open ? reading : null, content);
   const preview = usePremiumPreview<LuckyPreview>(ref, !content.open);
   const making = usePreviewMaking(pk, !!preview.data, !content.open && !preview.isError, PREVIEW_STEPS.lucky.length);
+  // 미리보기를 받기 전(만드는 중 포함)에는 잠금 · 가격을 띄우지 않는다
+  const previewShown = !making.making && (!!preview.data || preview.isError);
   if (!u) return null;
   const item = ITEMS.lucky(pk, today);
   if (content.open && gate.show) return <ReadingStepsScreen title="길일 찾기" kind="lucky" reading={reading} />;
@@ -87,9 +89,12 @@ export default function LuckyScreen() {
           </View>
           <Text style={s.score}>{top ? `${score(top.s)}점` : ''}</Text>
         </Card>
-      ) : <TopFivePreview p={preview.data} pk={pk} today={today} />}</PreviewReveal>}
+      ) : <>
+        <TopFivePreview p={preview.data} pk={pk} today={today} />
+        {preview.data ? <UnlockButton key={item.key} item={item} style={{ marginTop: 12 }} /> : null}
+      </>}</PreviewReveal>}
 
-      {!content.open ? <>{making.making ? null : <PreviewReveal gate={making}><PreviewTeaser title="" caption="" rows={[]} toc={luckyToc(pk)} item={item} /></PreviewReveal>}<LockGate key={item.key} item={item} plain /></>
+      {!content.open ? (previewShown ? <><PreviewReveal gate={making}><PreviewTeaser title="" caption="" rows={[]} toc={luckyToc(pk)} item={item} /></PreviewReveal><LockGate key={item.key} item={item} plain /></> : null)
         : L && content.data?.F ? <ReadingReveal on={gate.appeared}><LuckyBody key={item.key} L={L} F={content.data.F} pk={pk} reading={reading} onRetry={retry} /></ReadingReveal>
         : <BodyState error={content.isError} onRetry={() => content.refetch()} />}
       {/* 운알이 알림은 풀이를 다 읽은 여기서 (아래 공유·배너까지 내려가지 않아도) */}

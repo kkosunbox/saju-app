@@ -14,7 +14,7 @@ import FriendCompare from '../../components/FriendCompare';
 import LoadingScreen from '../../components/LoadingScreen';
 import ShareCta, { ShareIconButton } from '../../components/ShareCta';
 import ProfileForm from '../../components/profile/ProfileForm';
-import { BodyState, LockGate, Para, Rank, SubHead, Tip } from '../../components/premium/Kit';
+import { BodyState, LockGate, Para, Rank, SubHead, Tip, UnlockButton } from '../../components/premium/Kit';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
 import { PreviewTeaser } from '../../components/premium/PreviewTeaser';
 import { PREVIEW_STEPS, PreviewMakingCard, PreviewReveal, usePreviewMaking } from '../../components/premium/PreviewMaking';
@@ -374,6 +374,7 @@ function ChildResult({ id, set, sets, onPick, onAdd, onRemoved }: {
           </View>
           <View style={s.tags}>{sum.child.keywords.map(k => <View key={k} style={s.tag}><Text style={s.tagText}>#{k}</Text></View>)}</View>
         </View>
+        {content.open ? null : <UnlockButton item={item} style={{ marginTop: 12 }} />}
 
         <SubHead title={`${callOf(name)}의 타고난 재능 TOP 3`} caption="사주 속 가장 강한 힘" />
         <Card style={{ gap: 12 }}>

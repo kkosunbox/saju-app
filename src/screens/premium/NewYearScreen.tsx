@@ -7,7 +7,7 @@ import Card from '../../components/Card';
 import ScoreRing from '../../components/ScoreRing';
 import ScoreBar from '../../components/ScoreBar';
 import Disclaimer from '../../components/Disclaimer';
-import { BodyState, Bullet, ChipSelect, HeadRow, LockGate, MonthLine, Para, Tip, scoreColor } from '../../components/premium/Kit';
+import { BodyState, Bullet, ChipSelect, HeadRow, LockGate, UnlockButton, MonthLine, Para, Tip, scoreColor } from '../../components/premium/Kit';
 import { Logo } from '../../components/Mascot';
 import { Closing, InfoRows, Para as LuckPara, SajuHeading, SajuIconName, SubHead } from '../../components/premium/SajuParts';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
@@ -50,6 +50,8 @@ export default function NewYearScreen() {
   const gate = useReadingGate(content.open ? reading : null, content);
   const preview = usePremiumPreview<YearPreview>(ref, !content.open);
   const making = usePreviewMaking(`newyear-${y}`, !!preview.data, !content.open && !preview.isError, PREVIEW_STEPS.newyear.length);
+  // 미리보기를 받기 전(만드는 중 포함)에는 잠금 · 가격을 띄우지 않는다
+  const previewShown = !making.making && (!!preview.data || preview.isError);
   if (!u) return null;
   // 그해 월별 상세운세를 이미 연 달은 40알씩 빼서 판다
   const item = content.open ? ITEMS.newyear(y) : newYearFor(y, owned);
@@ -73,9 +75,9 @@ export default function NewYearScreen() {
           <View style={{ marginTop: 7 }}><ScoreRing key={y} score={top.total} size={96} stroke={7} color="#8B8050" gradientEndColor={IDIOM_GOLD} track="#535353" fontSize={32} label="올해 종합" /></View>
           <Text style={s.idiomLine}>{idiom[1]} · {idiom[2]}</Text>
           <View style={s.chips}>{top.kws.map(k => <View key={k} style={s.chip}><Text style={s.chipText}>{k}</Text></View>)}</View>
-        </View></PreviewReveal>
+        </View>{content.open ? null : <UnlockButton key={item.key} item={item} style={{ marginTop: 12 }} />}</PreviewReveal>
       ) : <BodyState error={preview.isError} />}
-      {!content.open ? <>{making.making ? null : <PreviewReveal gate={making}><YearTeaser y={y} hints={preview.data?.hints} item={item} /></PreviewReveal>}<LockGate key={item.key} item={item} plain /></>
+      {!content.open ? (previewShown ? <><PreviewReveal gate={making}><YearTeaser y={y} hints={preview.data?.hints} item={item} /></PreviewReveal><LockGate key={item.key} item={item} plain /></> : null)
         : D ? <ReadingReveal on={gate.appeared}><NewYearBody D={D} F={F ?? null} reading={reading} onRetry={retry} /></ReadingReveal>
         : <BodyState error={content.isError} onRetry={() => content.refetch()} />}
       {/* 운알이 알림은 풀이를 다 읽은 여기서 (아래 공유·배너까지 내려가지 않아도) */}

@@ -6,7 +6,7 @@ import Screen, { TalkEnd } from '../../components/Screen';
 import Card from '../../components/Card';
 import PressableScale from '../../components/PressableScale';
 import Disclaimer from '../../components/Disclaimer';
-import { BodyState, HeadRow, Hero, LockGate, Para, heroTxt, scoreColor } from '../../components/premium/Kit';
+import { BodyState, HeadRow, Hero, LockGate, Para, UnlockButton, heroTxt, scoreColor } from '../../components/premium/Kit';
 import { Bullet, Closing, SubHead, Tip } from '../../components/premium/SajuParts';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
 import { PreviewTeaser, TeaserIcon } from '../../components/premium/PreviewTeaser';
@@ -85,6 +85,8 @@ export default function LifeScreen() {
   const gate = useReadingGate(content.open ? reading : null, content);
   const preview = usePremiumPreview<LifePreview>({ kind: 'life' }, !content.open);
   const making = usePreviewMaking('life', !!preview.data, !content.open && !preview.isError, PREVIEW_STEPS.life.length);
+  // 미리보기를 받기 전(만드는 중 포함)에는 잠금 · 가격을 띄우지 않는다
+  const previewShown = !making.making && (!!preview.data || preview.isError);
   if (!u?.natal) return null;
   const item = ITEMS.life();
   if (content.open && gate.show) return <ReadingStepsScreen title="평생운" kind="life" reading={reading} />;
@@ -103,9 +105,10 @@ export default function LifeScreen() {
           <Card style={{ marginTop: 20, paddingVertical: 16, paddingHorizontal: 14 }}>
             {chart ? <LifeChart pts={chart} now={now} /> : <BodyState error={preview.isError} />}
           </Card>
+          {content.open || !chart ? null : <UnlockButton item={item} style={{ marginTop: 12 }} />}
         </PreviewReveal>
       )}
-      {!content.open ? <>{making.making ? null : <PreviewReveal gate={making}><LifeTeaser hints={preview.data?.hints} item={item} /></PreviewReveal>}<LockGate item={item} plain /></>
+      {!content.open ? (previewShown ? <><PreviewReveal gate={making}><LifeTeaser hints={preview.data?.hints} item={item} /></PreviewReveal><LockGate item={item} plain /></> : null)
         : L && F ? <ReadingReveal on={gate.appeared}><LifeBody u={u} L={L} yong={F.yong} reading={reading} onRetry={retry} /></ReadingReveal>
         : <BodyState error={content.isError} onRetry={() => content.refetch()} />}
       {/* 운알이 알림은 풀이를 다 읽은 여기서 (아래 공유·배너까지 내려가지 않아도) */}

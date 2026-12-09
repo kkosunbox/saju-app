@@ -6,7 +6,7 @@ import Screen, { TalkEnd } from '../../components/Screen';
 import Card from '../../components/Card';
 import PressableScale from '../../components/PressableScale';
 import Disclaimer from '../../components/Disclaimer';
-import { BodyState, HeadRow, LockGate, Hero, Pill, heroTxt } from '../../components/premium/Kit';
+import { BodyState, HeadRow, LockGate, Hero, Pill, UnlockButton, heroTxt } from '../../components/premium/Kit';
 import { Bullet, Closing, InfoRows, Para, SajuHeading, SajuIconName, SourceMark, SubHead, Tip, ViewRow } from '../../components/premium/SajuParts';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
 import { PreviewTeaser, TeaserIcon } from '../../components/premium/PreviewTeaser';
@@ -114,7 +114,8 @@ export default function SajuDeepScreen() {
         </View>
         <View style={s.legend}><Text style={s.legendT}>위·아래 작은 글씨: 십성</Text><Text style={s.legendT}>회색: 지장간</Text><Text style={s.legendT}>보라: 12운성</Text></View>
       </Card>
-      {!content.open ? <><SajuTeaser hints={preview.data?.hints} item={item} /><LockGate item={item} plain /></>
+      {/* 미리보기를 받기 전에는 잠금 · 가격을 띄우지 않는다 */}
+      {!content.open ? (preview.data || preview.isError ? <><UnlockButton item={item} style={{ marginTop: 12 }} /><SajuTeaser hints={preview.data?.hints} item={item} /><LockGate item={item} plain /></> : null)
         : F && content.data ? (
           <ReadingReveal on={gate.appeared}><SajuBody u={u} F={F} data={content.data.data} reading={reading} onRetry={retry} today={today} /></ReadingReveal>
         ) : <BodyState error={content.isError} onRetry={() => content.refetch()} />}

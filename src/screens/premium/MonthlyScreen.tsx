@@ -10,7 +10,7 @@ import ScoreRing from '../../components/ScoreRing';
 import ScoreBar from '../../components/ScoreBar';
 import { emojiFor } from '../../components/KeywordChip';
 import Disclaimer from '../../components/Disclaimer';
-import { BodyState, Bullet, ChipSelect, FortuneCalendar, HeadRow, LockCard, LockGate, Para, scoreColor } from '../../components/premium/Kit';
+import { BodyState, Bullet, ChipSelect, FortuneCalendar, HeadRow, LockCard, LockGate, UnlockButton, Para, scoreColor } from '../../components/premium/Kit';
 import { Closing, InfoRows, SajuHeading, SajuIconName, SubHead } from '../../components/premium/SajuParts';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
 import { PreviewTeaser, TeaserIcon } from '../../components/premium/PreviewTeaser';
@@ -52,6 +52,8 @@ export default function MonthlyScreen() {
   const gate = useReadingGate(content.open ? reading : null, content);
   const preview = usePremiumPreview<MonthPreview>(ref, !content.open);
   const making = usePreviewMaking(ref.month, !!preview.data, !content.open && !preview.isError, PREVIEW_STEPS.monthly.length);
+  // 미리보기를 받기 전(만드는 중 포함)에는 잠금 · 가격을 띄우지 않는다
+  const previewShown = !making.making && (!!preview.data || preview.isError);
   if (!u?.natal) return null;
   const item = ITEMS.monthly(sel.y, sel.m);
   if (content.open && gate.show) return <ReadingStepsScreen title="월별 상세운세" kind="month" reading={reading} heading={`${sel.y}년 ${sel.m}월의 운세를 풀고 있어요`} />;
@@ -97,13 +99,13 @@ export default function MonthlyScreen() {
             <Text style={s.heroSub}>{top.line.sub}</Text>
             <View style={s.chips}>{top.kws.map(k => <View key={k} style={s.chip}><Text style={s.chipText}>{k}</Text></View>)}</View>
           </View>
-        </View></PreviewReveal>
+        </View>{content.open ? null : <UnlockButton key={item.key} item={item} style={{ marginTop: 12 }} />}</PreviewReveal>
       ) : <BodyState error={preview.isError} />}
-      {!content.open && yearForSale && !viaYear ? (
+      {!content.open && previewShown && yearForSale && !viaYear ? (
         <LockCard mt={12} title={`${sel.y}년 신년운세로 12달 모두 보기`} item={newYearFor(sel.y, owned)}
           onPress={() => nav.navigate('NewYear', { year: sel.y })} />
       ) : null}
-      {!content.open ? <>{making.making ? null : <PreviewReveal gate={making}><MonthTeaser m={sel.m} hints={preview.data?.hints} item={item} /></PreviewReveal>}<LockGate key={item.key} item={item} plain /></>
+      {!content.open ? (previewShown ? <><PreviewReveal gate={making}><MonthTeaser m={sel.m} hints={preview.data?.hints} item={item} /></PreviewReveal><LockGate key={item.key} item={item} plain /></> : null)
         : R && F ? <ReadingReveal on={gate.appeared}><MonthlyBody key={item.key} R={R} F={F} reading={reading} onRetry={retry} /></ReadingReveal>
         : <BodyState error={content.isError} onRetry={() => content.refetch()} />}
       {/* 운알이 알림은 풀이를 다 읽은 여기서 (아래 공유·배너까지 내려가지 않아도) */}
