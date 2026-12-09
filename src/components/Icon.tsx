@@ -3,11 +3,16 @@ import Svg, { Path } from 'react-native-svg';
 import { colors } from '../theme/colors';
 
 export type IconName =
+  | 'link' | 'bookOpen' | 'bolt' | 'target'
   | 'home' | 'sparkle' | 'sheet' | 'heart' | 'user' | 'share' | 'chevronRight' | 'chevronLeft' | 'chevronDown' | 'bell' | 'crown'
   | 'plus' | 'refresh' | 'check' | 'close' | 'clock' | 'palette' | 'mail' | 'grid' | 'chat' | 'chatHeart' | 'send' | 'arrowUp' | 'download' | 'copy' | 'external' | 'lock' | 'calendar' | 'ticket' | 'mapPin' | 'menu';
 
 /** 디자인의 Icon/Outline 세트(heroicons 계열 선형 아이콘)와 같은 모양 */
 const PATHS: Record<IconName, string> = {
+  link: 'M10 13a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7l-2 2 M14 11a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7l2-2',
+  bookOpen: 'M12 6.5C9.5 4.8 6.3 4.5 3 5.2v13.5c3.3-.8 6.5-.3 9 1.3 2.5-1.6 5.7-2.1 9-1.3V5.2c-3.3-.7-6.5-.4-9 1.3Zm0 0V20',
+  bolt: 'M13.5 2.8 4.8 13.2H11l-.8 8 9-11.2h-6.4l.7-7.2Z',
+  target: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM13 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z',
   plus: 'M12 5v14M5 12h14',
   menu: 'M4 7h16M4 12h16M4 17h16',
   mapPin: 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z',

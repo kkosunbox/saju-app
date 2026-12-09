@@ -5,6 +5,7 @@
  */
 import { BRAND } from '@/components/BrandMark';
 import { GUIDES, guideSlugOf } from './guides';
+import { SINSAL_TITLE } from './sinsal';
 
 /** 운영 웹 주소 — canonical · og:url · sitemap 의 절대 주소 */
 export const SITE_URL = 'https://woonpick.com';
@@ -53,6 +54,7 @@ const EXACT: Record<string, PageMeta> = {
   '/character': { title: '사주 캐릭터' },
   '/past-life': { title: '전생' },
   '/day-stem': { title: 'MBTI × 일간' },
+  '/sinsal': { title: SINSAL_TITLE },
   '/star': { title: '연예인 궁합' },
   '/star/search': { title: '연예인 검색' },
   '/pet': { title: '반려동물 궁합' },

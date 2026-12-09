@@ -24,9 +24,13 @@ export default function BigCard({ bg, edge, title, desc, cta, ctaLead, onPress, 
       <Image source={edge} style={s.bigEdge} contentFit="fill" accessible={false} />
       <Text style={s.bigTitle} numberOfLines={1}>{title}</Text>
       <Text style={s.bigDesc} numberOfLines={1}>{desc}</Text>
-      <View style={s.pill}><Text style={s.pillText}>{ctaLead ? <Text style={{ color: LEAD_INK }}>{ctaLead}</Text> : null}{cta}</Text></View>
+      <BigCardCta>{ctaLead ? <Text style={{ color: LEAD_INK }}>{ctaLead}</Text> : null}{cta}</BigCardCta>
     </PressableScale>
   );
+}
+
+export function BigCardCta({ children }: { children: React.ReactNode }) {
+  return <View style={s.pill}><Text style={s.pillText}>{children}</Text></View>;
 }
 
 /** 홈과 같은 미래 배우자 리포트 카드 (그림 · 문구) */

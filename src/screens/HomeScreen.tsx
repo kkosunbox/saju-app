@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { NativeStackNavigationProp, useNavigation } from '@/navigation/compat';
 import { useApp } from '../context/AppContext';
@@ -17,6 +18,7 @@ import { usePromoTrack } from '../components/PromoSlot';
 import { CostPill, LineTag } from '../components/premium/Kit';
 import { PointPill } from '../components/HeaderPoints';
 import FortuneCovers, { FORTUNE_COVERS_TITLE, FortuneCoversSale } from '../components/home/FortuneCovers';
+import SinsalBanner from '../components/home/SinsalBanner';
 import { ITEMS } from '../services/premium/catalog';
 import { promosOf } from '../services/promo/promos';
 import { useFortuneDraw } from '../services/content/opened';
@@ -74,6 +76,7 @@ export default function HomeScreen() {
   const goSpouse = usePromoTrack('home', 'spouse', promos.spouse.go);
   const goConsult = usePromoTrack('home', 'consult', () => nav.navigate('Consult'));
   const goDayStem = usePromoTrack('home', 'day-stem', () => nav.navigate('DayStem'));
+  const goSinsal = usePromoTrack('home', 'sinsal', () => router.push('/sinsal'));
 
   const slides: Slide[] = [
     {
@@ -235,6 +238,7 @@ export default function HomeScreen() {
             onPress={goDayStem}
             style={{ marginTop: 16 }}
           />
+          <SinsalBanner onPress={goSinsal} />
 
           <View style={[s.sectionRow, { marginTop: 32 }]}>
             <Text style={[s.section, s.sectionInRow]} accessibilityRole="header">{FORTUNE_COVERS_TITLE}</Text>

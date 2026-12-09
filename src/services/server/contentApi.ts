@@ -5,11 +5,39 @@
  */
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { api, call } from '../../api/client';
+import { api, call, requestData } from '../../api/client';
 import { useApp } from '../../context/AppContext';
 import { useContentScope } from '../../context/ContentScopeContext';
 import { ContentPerson } from './profileApi';
 import { DayStemMbti, MbtiMatches, PastLife, SajuCharacter, Talisman } from '../../types/content';
+import type { SajuChart, SinsalKey } from '../../types/premium';
+
+/** 신살을 만든 글자 — 기둥과 천간·지지 (day.stem · hour.branch) */
+export type SinsalMark = `${'year' | 'month' | 'day' | 'hour'}.${'stem' | 'branch'}`;
+export interface SinsalReason { key: SinsalKey; reason: string; marks: SinsalMark[] }
+
+interface NatalSinsal {
+  sinsal: SinsalKey[];
+  hasBirthTime: boolean;
+  /** 원국 네 기둥 — 예전 서버는 주지 않는다 */
+  chart?: SajuChart;
+  /** 신살마다 나온 이유 (sinsal과 같은 순서) — 예전 서버는 주지 않는다 */
+  reasons?: SinsalReason[];
+}
+
+/** 원국 신살은 뽑은 기록을 남기지 않고, 고른 프로필의 현재 생년월일시로 본다. */
+export function useNatalSinsal() {
+  const { user } = useApp();
+  const profileId = useContentScope()?.profileId ?? user?.profileId;
+  return useQuery({
+    queryKey: ['free', 'sinsal', user?.id, profileId, user?.version],
+    enabled: !!user,
+    queryFn: () => requestData<NatalSinsal>(profileId == null
+      ? '/v1/contents/sinsal'
+      : `/v1/contents/sinsal?profileId=${profileId}`),
+    staleTime: 10 * 60_000,
+  });
+}
 
 type FreeKind = 'mbti-match' | 'character' | 'talisman' | 'past-life' | 'day-stem';
 interface FreeData {

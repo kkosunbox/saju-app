@@ -56,6 +56,7 @@ export type RootStackParamList = {
   ConsultHistory: { kind: 'open' | 'past' };
   PastLife: undefined;
   DayStem: undefined;
+  Sinsal: undefined;
   /** 천생연분 스타 (뽑기 · 결과 · 다른 스타 목록) */
   StarMatch: undefined;
   /** 천생연분 스타 한 명과의 궁합 */

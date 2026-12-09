@@ -36,6 +36,29 @@ const covers = {
 };
 type CoverKey = keyof typeof covers;
 
+/** 홈 상세 사주 표지를 가로 배너로 보여 주는 미리보기 링크 */
+export function SajuPreviewBanner({ title, description, cta, onPress }: {
+  title: string; description: string; cta: string; onPress(): void;
+}) {
+  const cover = covers.sajuDeep;
+  return (
+    <PressableScale onPress={onPress} accessibilityLabel={`${title}, ${cta}`} accessibilityHint={description}
+      style={[s.cover, s.preview, { backgroundColor: cover.paper }]}>
+      <View pointerEvents="none" style={s.previewArt}>
+        <Image source={cover.art} accessible={false} draggable={false} style={StyleSheet.absoluteFill}
+          contentFit="cover" contentPosition="bottom" />
+        <LinearGradient colors={[cover.paper, `${cover.paper}00`]} start={{ x: 0, y: 0 }}
+          end={{ x: 0.44, y: 0 }} style={StyleSheet.absoluteFill} />
+      </View>
+      <View style={[s.copy, s.previewCopy]}>
+        <Text style={[s.question, { color: cover.ink }]}>{title}</Text>
+        <Text style={[s.previewDescription, { color: cover.ink }]}>{description}</Text>
+      </View>
+      <View style={[s.cta, s.previewCta]}><Text style={s.ctaText}>{cta}  →</Text></View>
+    </PressableScale>
+  );
+}
+
 function FortuneCover({ kind, promo, year, screen, onSelect, featured = false }: { kind: CoverKey; promo: Promo; year: number; screen: CoverScreen; onSelect?: (item: Item) => void; featured?: boolean }) {
   const cover = covers[kind];
   const label = kind === 'newyear' ? `${year} 신년운세` : kind === 'life' ? '평생운' : '상세 사주 해석';
@@ -95,6 +118,11 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10 },
   stacked: { flexDirection: 'column' },
   cover: { overflow: 'hidden', borderRadius: 16, justifyContent: 'space-between' },
+  preview: { marginTop: 24, minHeight: 156, padding: 16, gap: 10 },
+  previewArt: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '48%' },
+  previewCopy: { width: '66%' },
+  previewDescription: { ...sansW('400'), fontSize: 13, lineHeight: 18, letterSpacing: -0.4 },
+  previewCta: { alignSelf: 'flex-start' },
   featured: { minHeight: 168, padding: 17, gap: 18 },
   small: { flexGrow: 1, flexBasis: 0, minWidth: 0, minHeight: 180, padding: 13, gap: 58 },
   copy: { gap: 4 },

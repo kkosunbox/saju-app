@@ -50,6 +50,10 @@ export const contentChatSource = (contentKey: string, title: string, entitlement
 export const dayStemChatSource = (title: string, profileId?: number | null): ChatSource =>
   ({ type: 'content', ref: profileId ? `day-stem@${profileId}` : 'day-stem', title });
 
+/** 내 신살 보기 화면에서 운알톡을 시작할 때 — 보고 있는 프로필의 원국으로 신살과 그 이유를 읽게 붙인다 (sinsal@45) */
+export const sinsalChatSource = (title: string, profileId?: number | null): ChatSource =>
+  ({ type: 'content', ref: profileId ? `sinsal@${profileId}` : 'sinsal', title });
+
 /** 주간·월간·연간 운세 화면에서 운알톡을 시작할 때 — 화면이 읽은 날짜(KST)로 같은 기간을 가리킨다 */
 export const periodChatSource = (period: 'weekly' | 'monthly' | 'yearly', date: string, title: string): ChatSource =>
   ({ type: 'period_fortune', ref: `${period}:${date}`, title });
