@@ -20,7 +20,7 @@ import { PointPill } from '../components/HeaderPoints';
 import FortuneCovers, { FORTUNE_COVERS_TITLE, FortuneCoversSale } from '../components/home/FortuneCovers';
 import SinsalBanner from '../components/home/SinsalBanner';
 import { ITEMS } from '../services/premium/catalog';
-import { promosOf } from '../services/promo/promos';
+import { newYearOf, promosOf } from '../services/promo/promos';
 import { useFortuneDraw } from '../services/content/opened';
 import { DEV_TOOLS } from '../utils/devTools';
 import { colors, gradients, isDark } from '../theme/colors';
@@ -63,7 +63,7 @@ interface Slide {
 }
 
 /**
- * 홈 — 위는 넘기는 배너(오늘의 운세 · 궁합), 아래는 인기 · 깊이 보는 · 많이 보는 콘텐츠.
+ * 홈 — 위는 넘기는 배너(오늘의 운세 · 궁합 · 신년운세), 아래는 인기 · 깊이 보는 · 많이 보는 콘텐츠.
  * 오늘의 운세 풀이는 운알이가 대화로 들려준다(/today) — 첫 배너가 그리로 간다.
  */
 export default function HomeScreen() {
@@ -88,6 +88,11 @@ export default function HomeScreen() {
       key: 'match', sky: ['#FFB1CF', 'rgba(255,243,250,0.55)'], line: ['그 사람과 나, ', '#F62D7D', '잘 맞을까요?'], cta: '우리 궁합 확인하기 →',
       art: require('../../assets/figma/home/banner-match.webp'), artBox: { width: 126, height: 115, right: 18, top: 59 }, shadow: { cx: 67, y: 100, width: 70, color: '#B0306A' },
       go: () => nav.navigate('Tabs', { screen: 'Compatibility' }),
+    },
+    {
+      key: 'newyear', sky: ['#A3A9FF', '#F3F5F7'], line: [`${newYearOf(today)}년 운세`, '#0092E5', '를 확인하세요!'], cta: '신년운세 확인하기 →',
+      art: require('../../assets/figma/home/banner-newyear.webp'), artBox: { width: 123, height: 113, right: 12, top: 63 }, shadow: { cx: 63.5, y: 94, width: 78, color: '#4A4FA8' },
+      go: promos.newyear.go,
     },
   ];
   const [slide, setSlide] = useState(0);
