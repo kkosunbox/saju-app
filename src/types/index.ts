@@ -136,6 +136,8 @@ export interface CombinedFortune {
    * basis는 그 명리 근거 (용신 火, 병진(丙辰)시 · 子辰합) — 더 예전 운세에는 없음
    */
   luckyReasons?: { color: string; number: string; time: string; basis?: { color: string; number: string; time: string } };
+  /** 역술가가 오늘을 두고 하는 직언. 한신인 날과 예전에 뽑은 운세에는 없다 */
+  saying?: string;
 }
 
 export interface TarotReading {

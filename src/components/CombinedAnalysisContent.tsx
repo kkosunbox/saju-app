@@ -125,6 +125,12 @@ export default function CombinedAnalysisContent({ fortune, today }: { fortune: D
       </View>
 
       <SectionHeader variant="figma" title="그래서 오늘은" />
+      {f.saying ? (
+        <View style={s.saying}>
+          <Text style={s.sayingLabel}>사주가 하는 직언</Text>
+          <Text style={s.sayingText}>{f.saying}</Text>
+        </View>
+      ) : null}
       <ActionTabs good={f.goodActions} avoid={f.avoidActions} variant="figma" />
       <Text style={[txt.caption, s.caption]}>{fortune.viewpointsVersion === 'legacy' ? '종합 풀이는 뽑았을 당시의 관점으로 보관되어 있어요.' : '사주 · MBTI · 타로 · 점성술을 겹쳐 읽은 풀이예요'}</Text>
 
@@ -165,4 +171,7 @@ const s = StyleSheet.create({
   sectionTitle: { includeFontPadding: false, ...sansW('600'), flex: 1, fontSize: 16, lineHeight: 20, letterSpacing: -0.8, color: INK },
   sectionBody: { includeFontPadding: false, ...sansW('400'), color: INK, fontSize: 13, lineHeight: 18, marginTop: 7, letterSpacing: -0.65 },
   caption: { marginTop: 16, textAlign: 'center' },
+  saying: { borderRadius: 12, padding: 16, marginBottom: 12, backgroundColor: isDark ? colors.card : '#FFF6EC', borderLeftWidth: 3, borderLeftColor: '#FE8828' },
+  sayingLabel: { includeFontPadding: false, ...sansW('600'), fontSize: 13, lineHeight: 18, letterSpacing: -0.65, color: '#FE8828' },
+  sayingText: { includeFontPadding: false, ...sansW('600'), fontSize: 15, lineHeight: 22, letterSpacing: -0.6, color: colors.ink, marginTop: 6 },
 });
