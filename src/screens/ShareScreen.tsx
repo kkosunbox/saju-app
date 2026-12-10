@@ -36,13 +36,13 @@ export default function ShareScreen() {
   const fileName = spec ? shareFileName((params?.spec ? user : fortuneUser)?.nickname ?? '', spec.kind) : 'woonpick';
   const spouse = spec?.route === 'Spouse';
   const portrait = spec?.spousePortrait;
-  const artKey = portrait ? `spouse:${portrait}` : spec?.pastLife ? JSON.stringify(spec.pastLife) : null;
+  const artKey = portrait ? `spouse:${portrait}` : spec?.pastLife ? JSON.stringify(spec.pastLife) : spec?.sinsal ? `sinsal:${spec.sinsal}` : null;
   const [displayedArt, setDisplayedArt] = useState<string | null>(null);
   const artReady = !artKey || displayedArt === artKey;
   const onArtReady = useCallback(() => setDisplayedArt(artKey), [artKey]);
-  const portraitCaptureKey = portrait && Platform.OS === 'web' ? JSON.stringify([artKey, fileName, spec?.text]) : null;
-  const [preparedPortrait, setPreparedPortrait] = useState<string | null>(null);
-  const cardReady = artReady && (!portraitCaptureKey || preparedPortrait === portraitCaptureKey);
+  const webCaptureKey = Platform.OS === 'web' && (portrait || spec?.sinsal) ? JSON.stringify([artKey, fileName, spec?.text]) : null;
+  const [preparedCapture, setPreparedCapture] = useState<string | null>(null);
+  const cardReady = artReady && (!webCaptureKey || preparedCapture === webCaptureKey);
   const showReward = spouse && rewardAvailable;
   // 웹은 미리 그려 둔다 — 누른 뒤에 그리면 iOS 사파리가 공유를 막는다 (아직 못 그렸으면 누를 때 그린다)
   const prepared = useRef<WebCard | null>(null);
@@ -53,12 +53,12 @@ export default function ShareScreen() {
       renderCardWeb(ref, fileName)
         .then(card => { if (alive) prepared.current = card; })
         .catch(() => {})
-        .finally(() => { if (alive && portraitCaptureKey) setPreparedPortrait(portraitCaptureKey); });
-    }, portraitCaptureKey ? 0 : 300);
+        .finally(() => { if (alive && webCaptureKey) setPreparedCapture(webCaptureKey); });
+    }, webCaptureKey ? 0 : 300);
     return () => { alive = false; clearTimeout(t); prepared.current = null; };
     // spec은 매번 새로 만들어지니 내용(파일 이름·문구)이 바뀔 때만 다시 그린다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fileName, spec?.text, artKey, artReady, portraitCaptureKey]);
+  }, [fileName, spec?.text, artKey, artReady, webCaptureKey]);
   if (!spec) return null;
 
   const save = async () => {
@@ -94,7 +94,7 @@ export default function ShareScreen() {
           {Platform.OS === 'web' && (
             <PrimaryButton size="medium" label="링크 복사" variant="soft" onPress={copyLink} disabled={!!busy} style={{ flex: 100 }} icon={<View style={{ marginRight: -4 }}><Icon name="copy" size={16} strokeWidth={1.95} color={colors.ink} /></View>} />
           )}
-          <PrimaryButton size="medium" label={busy === 'share' || (portrait && !cardReady) ? '만드는 중…' : showReward ? `공유하고 ${SHARE_P}알` : '공유하기'} onPress={share} disabled={!!busy || !cardReady} style={{ flex: Platform.OS === 'web' ? 111 : 204 }} icon={busy || showReward ? undefined : <View style={{ marginRight: -4 }}><Icon name="external" size={16} strokeWidth={1.95} color={colors.white} /></View>} />
+          <PrimaryButton size="medium" label={busy === 'share' || ((portrait || spec.sinsal) && !cardReady) ? '만드는 중…' : showReward ? `공유하고 ${SHARE_P}알` : '공유하기'} onPress={share} disabled={!!busy || !cardReady} style={{ flex: Platform.OS === 'web' ? 111 : 204 }} icon={busy || showReward ? undefined : <View style={{ marginRight: -4 }}><Icon name="external" size={16} strokeWidth={1.95} color={colors.white} /></View>} />
         </View>
       }
     >

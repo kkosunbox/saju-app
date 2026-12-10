@@ -54,6 +54,8 @@ export interface ShareSpec {
   mbti?: { mine: string; partner: string; score: number };
   /** 전생: 결과와 동일한 직업·시대의 마스코트. */
   pastLife?: Pick<PastLife, 'role' | 'era'>;
+  /** 내 신살 보기: 카드 제목에 나온 신살의 운알이 그림. */
+  sinsal?: NatalSinsalKey;
   /** 연예인 궁합: 드라마 장면 · 나와 연예인 실루엣 · 점수 고리를 그리는 전용 카드 */
   star?: StarCardData;
 }
@@ -240,10 +242,11 @@ export function dayStemSpec(u: User, d: DayStemMbti): ShareSpec {
 /** 내 신살 보기 — 찾은 신살 이름과 묶음별 개수만 싣는다 (어느 글자에 붙었는지 · 생일은 넣지 않는다) */
 export function sinsalSpec(u: User, signs: NatalSinsalKey[]): ShareSpec {
   const names = signs.map(k => SINSAL_INFO[k].name);
-  const first = signs[0] ? SINSAL_INFO[signs[0]] : null;
+  const primary = signs[0];
+  const first = primary ? SINSAL_INFO[primary] : null;
   const short = names.length ? names.slice(0, 3).join(' · ') + (names.length > 3 ? ` 외 ${names.length - 3}` : '') : '신살 없는 담백한 사주';
   return {
-    kind: '내 신살 보기', seal: '神', eyebrow: `${u.nickname}님의 사주에 깃든 신살`,
+    kind: '내 신살 보기', seal: '神', eyebrow: `${u.nickname}님의 사주에 깃든 신살`, sinsal: primary,
     headline: first ? first.name : '담백한 사주', sub: first ? first.keyword : '두드러진 신살 없이 노력한 만큼 돌아오는 사주',
     detail: { label: `찾은 신살 ${names.length}가지`, value: names.length > 1 ? names.slice(1, 4).join(' · ') + (names.length > 4 ? ` 외 ${names.length - 4}` : '') : first ? '단 하나의 신살' : '없음' },
     stats: SINSAL_TONES.map(tone => [SINSAL_TONE_TITLE[tone], `${signs.filter(k => SINSAL_INFO[k].tone === tone).length}개`]),

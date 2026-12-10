@@ -14,6 +14,7 @@ import MbtiArt from './MbtiArt';
 import PastLifeArt from './PastLifeArt';
 import Svg, { Path } from 'react-native-svg';
 import { ShareSpec } from '../services/share/shareSpecs';
+import { SINSAL_SHARE_ART } from '../content/sinsalShareArt';
 import { formatKoreanDate } from '../utils/date';
 import { sansW } from '../theme/typography';
 
@@ -42,7 +43,7 @@ const ART = {
   Pet: { source: require('../../assets/images/soon-pet.webp'), x: -2.7, y: 0, w: 115.4, h: 110 },
   Child: { source: require('../../assets/images/soon-baby.webp'), x: -6.8, y: 0, w: 127.6, h: 110 },
   MbtiMatch: { source: require('../../assets/figma/share/mbti.webp'), x: -173.46, y: -74.08, w: 356.07, h: 444.52 },
-  // 내 신살 보기: 홈 배너의 운알이(390×250)를 잘리지 않게 칸 폭에 맞춰 가운데에 (값은 그릴 때 1.1배)
+  // 신살이 없는 결과는 홈 배너 그림을 칸 폭에 맞춰 가운데에 표시한다.
   Sinsal: { source: require('../../assets/figma/home/popular-sinsal.webp'), x: 0, y: 17.95, w: 100, h: 64.1 },
 };
 
@@ -58,6 +59,7 @@ const ShareCard = forwardRef<ViewInstance, { spec: ShareSpec; today: string; onA
   // 오늘의 타로: 남색 밤하늘 카드 — 위쪽 글자는 흰색·연회색, 아래 구름 위 글자는 검정
   const tarot = !!spec.tarot;
   const art = ART[spec.route as keyof typeof ART] ?? ART.SajuDeep;
+  const sinsalArt = spec.sinsal ? SINSAL_SHARE_ART[spec.sinsal] : undefined;
   const detail = spec.detail ?? (spec.big ? { label: spec.big.label, value: `${spec.big.value}${spec.big.unit ?? ''}` } : undefined);
   const longTitle = spec.route === 'Life' || spec.route === 'Theme' || spec.headline.length > 13;
   const titleSize = fit(spec.headline, longTitle ? 24 : 32, 261);
@@ -85,7 +87,9 @@ const ShareCard = forwardRef<ViewInstance, { spec: ShareSpec; today: string; onA
           <View style={s.mbtiHeart}><Svg width={20} height={20} viewBox="0 0 20 20"><Path d={MBTI_HEART} fill="#28B2FE" stroke="#28B2FE" strokeWidth={2} strokeLinecap="round" /></Svg></View>
           <View style={[s.mbtiCell, { left: 179 }]}><MbtiArt type={spec.mbti.partner} size={80} /><Text style={s.mbtiType}>{spec.mbti.partner}</Text></View>
         </> : tarot ? <View style={t.card}><View style={t.cardClip}><TarotCard reading={spec.tarot} width={80} /></View></View> : <View style={s.artSlot}>
-          {spec.pastLife ? <PastLifeArt result={spec.pastLife} size={110} onDisplay={onArtReady} /> : spec.pillar ? <CharacterArt hanja={spec.pillar} size={110} /> : <Image source={art.source} style={{ position: 'absolute', left: art.x * 1.1, top: art.y * 1.1, width: art.w * 1.1, height: art.h * 1.1 }} contentFit="fill" accessible={false} />}
+          {sinsalArt !== undefined ? (
+            <Image key={spec.sinsal} source={sinsalArt} style={StyleSheet.absoluteFill} contentFit="contain" onDisplay={onArtReady} onError={onArtReady} accessible={false} />
+          ) : spec.pastLife ? <PastLifeArt result={spec.pastLife} size={110} onDisplay={onArtReady} /> : spec.pillar ? <CharacterArt hanja={spec.pillar} size={110} /> : <Image source={art.source} style={{ position: 'absolute', left: art.x * 1.1, top: art.y * 1.1, width: art.w * 1.1, height: art.h * 1.1 }} contentFit="fill" accessible={false} />}
         </View>}
         <Text style={[s.eyebrow, tarot && n.white]} numberOfLines={1} adjustsFontSizeToFit>{spec.eyebrow}</Text>
         <Text style={[s.headline, { fontSize: titleSize, letterSpacing: -titleSize * 0.05 }, multilineTitle && s.multilineTitle, (night || tarot) && n.white, KEEP]} numberOfLines={multilineTitle ? 2 : 1} adjustsFontSizeToFit>{spec.headline}</Text>
