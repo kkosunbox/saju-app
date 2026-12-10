@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { motion, useReducedMotion } from '../utils/motion';
@@ -68,12 +68,12 @@ export default function BottomSheet({ visible, onClose, children, transitionKey,
       <Animated.View style={[s.backdrop, { opacity: a }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="닫기" />
       </Animated.View>
-      <Animated.View style={s.root} pointerEvents="box-none">
+      <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none">
         <Animated.View style={[s.sheet, scrollable && s.bounded, { paddingBottom: 18 + insets.bottom, transform: [{ translateY }] }]} accessibilityViewIsModal>
           <View style={s.grab} />
           {scrollable ? <ScrollView style={s.scroll} keyboardShouldPersistTaps="handled">{content}</ScrollView> : content}
         </Animated.View>
-      </Animated.View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

@@ -12,6 +12,7 @@ import Card from '../Card';
 import Icon from '../Icon';
 import PressableScale from '../PressableScale';
 import { deviceKey } from '../../services/storage/storageService';
+import type { UnlockInput } from '../../services/server/pointsApi';
 import { CRUSH_CONCERNS, CRUSH_MEMO_MAX, CRUSH_SITUATIONS, CrushAsked, CrushReport, PairPlay } from '../../types/premium';
 import { ELEMENT_INFO, Element } from '../../data/sajuData';
 import { colors, isDark } from '../../theme/colors';
@@ -260,6 +261,10 @@ const CONCERNS_FOR: Record<SituationKey, ConcernKey[]> = {
 const ALL_CONCERNS = Object.keys(CRUSH_CONCERNS) as ConcernKey[];
 
 /** 속마음을 열기 전에 고르는 지금 상황 · 고민 · 한 줄 메모 (모두 선택). 고른 값은 onChange로 */
+/** 속마음 질문에서 고른 값 → 열 때 서버로 보낼 값 (아무것도 안 고르면 없음) */
+export const crushUnlockInput = (v: CrushAsked | null): UnlockInput | undefined =>
+  v && (v.situation || v.concern || v.memo) ? { situation: v.situation ?? undefined, concern: v.concern ?? undefined, memo: v.memo ?? undefined } : undefined;
+
 export function CrushAskForm({ onChange }: { onChange(v: CrushAsked): void }) {
   const [situation, setSituation] = useState<SituationKey | null>(null);
   const [concern, setConcern] = useState<ConcernKey | null>(null);

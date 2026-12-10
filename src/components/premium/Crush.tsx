@@ -4,17 +4,15 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import Card from '../Card';
 import ScoreRing from '../ScoreRing';
-import { ActRow, Bullet, Hero, LockedCard, Para, SoftCard, SubHead, heroTxt } from './Kit';
+import { ActRow, Bullet, Hero, Para, SoftCard, SubHead, heroTxt } from './Kit';
 import { Closing } from './SajuParts';
 import { PartPending, ReadingBanner } from './Reading';
-import { CrushAskForm, CrushAskedLine, DiaryCard, MindChart, SignalChecklist, StageBar } from './PairPlay';
+import { CrushAskedLine, DiaryCard, MindChart, SignalChecklist, StageBar } from './PairPlay';
 import { ReadingPart, useReadingSections } from './ReadingGate';
 import { parseISO, weekdayOf } from '../../utils/date';
 import { WEEK } from '../../services/premium/helpers';
 import { CompatibilityResult } from '../../types';
-import { CrushAsked, CrushReport } from '../../types/premium';
-import { Item } from '../../services/premium/catalog';
-import type { UnlockInput } from '../../services/server/pointsApi';
+import { CrushReport } from '../../types/premium';
 import { CrushReading, ReadingView } from '../../types/reading';
 import { colors, isDark } from '../../theme/colors';
 import { radius, sansW, txt } from '../../theme/typography';
@@ -168,19 +166,6 @@ export default function CrushView({ r, R, reading, onRetry, shareAction }: {
       </ReadingPart>
       <Text style={[txt.caption, { textAlign: 'center', marginTop: 12 }]}>재미로 보는 콘텐츠예요. 상대의 진짜 마음은 대화로 확인해 주세요.</Text>
     </>
-  );
-}
-
-/** 잠긴 속마음 — 열기 전에 지금 상황·고민을 고를 수 있다 (모두 선택) */
-export function CrushLockedCard({ item }: { item: Item }) {
-  const [asked, setAsked] = useState<CrushAsked | null>(null);
-  const input: UnlockInput | undefined = asked && (asked.situation || asked.concern || asked.memo)
-    ? { situation: asked.situation ?? undefined, concern: asked.concern ?? undefined, memo: asked.memo ?? undefined }
-    : undefined;
-  return (
-    <LockedCard item={item} input={input}>
-      <CrushAskForm onChange={setAsked} />
-    </LockedCard>
   );
 }
 

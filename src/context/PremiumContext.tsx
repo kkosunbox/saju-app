@@ -17,6 +17,7 @@ import { Amount, Coin } from '../components/Amount';
 import { ownedContents } from '../services/premium/owned';
 import { Entitlement, MySubscription, type UnlockInput, type Wallet, pointsApi, pointsKeys } from '../services/server/pointsApi';
 import { SubscriptionBadge } from '../components/premium/SubscriptionBadge';
+import { CrushAskForm, crushUnlockInput } from '../components/premium/PairPlay';
 import { listReadings, readingsKey } from '../services/server/premiumReadings';
 import { ApiError } from '../api/client';
 import { queryClient } from '../api/query';
@@ -354,6 +355,9 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
             onConfirm={() => { trackAction('unlock_sheet_confirm'); void doUnlock(sheet.item, sheet.onDone, sheet.profileId, sheet.input); }}
             onClose={() => setSheet(null)}
             onWallet={() => { trackAction('unlock_sheet_wallet'); setSheet(null); goWalletRef.current?.(); }}
+            ask={sheet.item.key.startsWith('crush:')
+              ? <CrushAskForm onChange={v => setSheet(sh => sh && { ...sh, input: crushUnlockInput(v) })} />
+              : null}
           />
         ) : null}
       </BottomSheet>
@@ -406,9 +410,11 @@ interface UnlockSheetProps {
   onConfirm(): void;
   onClose(): void;
   onWallet(): void;
+  /** 열기 전에 묻는 입력 (속마음의 지금 상황·고민) — 바로 열 수 있을 때만 보인다 */
+  ask?: React.ReactNode;
 }
 
-function UnlockSheet({ item: it, wallet, loadingWallet, free, busy, who, again, onRetryWallet, onShare, onCharge, onConfirm, onClose, onWallet }: UnlockSheetProps) {
+function UnlockSheet({ item: it, wallet, loadingWallet, free, busy, who, again, onRetryWallet, onShare, onCharge, onConfirm, onClose, onWallet, ask }: UnlockSheetProps) {
   const [sharing, setSharing] = useState(false);
   const share = async () => {
     if (sharing) return;
@@ -445,6 +451,7 @@ function UnlockSheet({ item: it, wallet, loadingWallet, free, busy, who, again, 
         <SubscriptionBadge style={{ alignSelf: 'flex-start' }} />
         {titleRow(8)}
         {againLine}
+        {ask}
         <View style={s.sumBox}>
           <SumRow label="원래 가격" value={it.cost} />
           <SumRow label="구독 혜택" value="이번 달 무료" color={colors.purple} />
@@ -477,6 +484,8 @@ function UnlockSheet({ item: it, wallet, loadingWallet, free, busy, who, again, 
     <View>
       {titleRow(0)}
       {againLine}
+      {/* 알이 모자라면 충전이 먼저라 묻지 않는다 */}
+      {enough ? ask : null}
       <View style={s.sumBox}>
         {it.event && it.orig ? <SumRow label={it.key === 'spouse' ? '이벤트 할인' : '할인'} was={fmtP(it.orig)} value={fmtP(it.credited ?? it.cost)} color={colors.purple} /> : null}
         {it.credited ? <SumRow label="이미 연 달 빼기" was={fmtP(it.credited)} value={fmtP(it.cost)} color={colors.purple} /> : null}

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RouteProp, useFocusEffect, useNavigation, useRoute } from '@/navigation/compat';
 import { TabParamList } from '../navigation/types';
-import CrushView, { CrushLockedCard } from '../components/premium/Crush';
+import CrushView from '../components/premium/Crush';
 import { Image, ImageBackground, ImageSourcePropType, Keyboard, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Stop } from 'react-native-svg';
@@ -581,7 +581,7 @@ function CrushSection({ u, r, id }: { u: User; r: CompatibilityResult; id: numbe
   const fetching = useJustOpenedFetching(content);
   const shared = useSharedView();
   if (shared && shared.contentKey !== item.key) return null;
-  if (!content.open) return <CrushLockedCard item={item} />;
+  if (!content.open) return <LockedCard item={item} />;
   if (!content.data) return fetching ? <ReadingOpeningCard kind="crush" /> : <BodyState error={content.isError} onRetry={() => content.refetch()} />;
   return (
     <>
