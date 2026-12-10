@@ -174,6 +174,8 @@ export interface CompatReading {
   };
   /** compat-v16부터 (그 전에 쓴 풀이에는 없다) */
   scenes?: { scenes: { title: string; text: string }[] };
+  /** compat-v26부터: 두 사람의 5년 (결론 한 단락 + 해마다) */
+  years?: { pick: string; years: { title: string; text: string }[] };
 }
 
 /** 그 사람의 속마음 (server: pair.reading.ts). */

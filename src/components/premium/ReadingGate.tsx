@@ -92,6 +92,7 @@ export const READING_STEPS = {
     { key: 'fields', label: '분야별 궁합', sub: '연애 · 생활 · 대화 · 돈' },
     { key: 'scenes', label: '이럴 때 두 사람은', sub: '누가 더? · 상황별 두 사람' },
     { key: 'together', label: '함께하는 법', sub: '부딪히는 순간 · 서로를 위한 조언 · 좋은 날' },
+    { key: 'years', label: '두 사람의 5년', sub: '가까워지는 해 · 고비의 해' },
   ] },
   crush: { title: '그 사람의 속마음을 풀고 있어요', steps: [
     { key: 'heart', label: '그 사람의 마음', sub: '나를 느끼는 방식 · 끌리는 이유' },

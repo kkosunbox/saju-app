@@ -160,6 +160,16 @@ export interface DeepCompatibility {
   goodDays: { iso: string; d: number; s: number }[];
   /** 케미 타입과 "누가 더?" (그 전에 연 리포트에는 없다) */
   play?: PairPlay;
+  /** 두 사람의 5년 — 가까워지는 해 · 고비의 해 (그 전에 연 리포트에는 없다) */
+  years?: PairYear[];
+}
+
+/** 두 사람이 함께 보내는 한 해 (서버 pair-years) */
+export interface PairYear {
+  year: number; score: number;
+  /** close: 가까워지는 해 · test: 고비의 해 */
+  mark: 'close' | 'test' | null;
+  reasons: string[];
 }
 
 /** 심층 궁합의 재미 요소 (서버 pair-play) */

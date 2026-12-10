@@ -6,7 +6,7 @@ import ScoreBar from '../ScoreBar';
 import Segmented from '../Segmented';
 import { RelationIcon } from '../SolidIcon';
 import { ART } from '../Mascot';
-import { Bullet, Para, SoftCard, SubHead, Tip } from './Kit';
+import { Bullet, Para, Pill, SoftCard, SubHead, Tip, scoreColor } from './Kit';
 import { PartPending, ReadingBanner } from './Reading';
 import { ChemiCard, EnergyBars, SceneCards, VersusList } from './PairPlay';
 import { ReadingPart, useReadingSections } from './ReadingGate';
@@ -36,7 +36,7 @@ export default function CompatDeep({ u, r, D, reading, onRetry }: {
   const nmA = u.nickname, nmB = p.nickname;
   const [adviceFor, setAdviceFor] = useState<'me' | 'partner'>('me');
   const writing = reading?.status === 'writing';
-  const { bond, energy, fields, scenes, together } = reading?.parts ?? {};
+  const { bond, energy, fields, scenes, together, years } = reading?.parts ?? {};
   const pending = (lines = 3) => <PartPending writing={writing} lines={lines} />;
   // C방식: 아직 안 쓴 파트의 섹션은 숨기고 그 자리에 로딩 카드 하나
   const S = useReadingSections(reading, 'compat');
@@ -221,6 +221,33 @@ export default function CompatDeep({ u, r, D, reading, onRetry }: {
       {together ? <Card style={{ marginTop: 12, padding: 16 }}>{together.dateIdeas.map((t, i) => <Bullet key={i} textStyle={s.body} color={colors.love}>{t}</Bullet>)}</Card> : null}
       {together ? <Tip title="두 사람에게">{together.closing}</Tip> : null}
       </ReadingPart>
+
+      {/* 두 사람의 5년 — 이 칸이 생기기 전에 연 리포트(계산 결과에 years가 없음)에는 보이지 않는다 */}
+      {D.years?.length ? (
+        <ReadingPart s={S} part="years" lead>
+        <SubHead variant="figma" title="두 사람의 5년" caption="가까워지는 해와 고비의 해" />
+        {years ? <Card style={{ padding: 16 }}><Text style={s.body}>{years.pick}</Text></Card> : writing ? <Card>{pending(3)}</Card> : null}
+        <Card style={{ marginTop: 12, paddingVertical: 4, paddingHorizontal: 16 }}>
+          {D.years.map((y, i) => {
+            const t = years?.years[i];
+            return (
+              <View key={y.year} style={[s.yrow, i ? s.yLine : null]}>
+                <View style={s.between}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Text style={s.title}>{y.year}년</Text>
+                    {y.mark ? <Pill tone={y.mark === 'close' ? 'ok' : 'care'}>{y.mark === 'close' ? '가까워지는 해' : '고비의 해'}</Pill> : null}
+                  </View>
+                  <Text style={[s.title, { color: scoreColor(y.score), fontVariant: ['tabular-nums'] }]}>{y.score}</Text>
+                </View>
+                <View style={{ marginTop: 8 }}><ScoreBar value={y.score} color={y.mark === 'test' ? CARE_INK : colors.accent} track={colors.lavender} height={6} /></View>
+                <Text style={[txt.caption, { marginTop: 6 }]}>{y.reasons.join(' · ')}</Text>
+                {t ? <><Text style={[s.title, { marginTop: 8 }]}>{t.title}</Text><Text style={[s.body, { marginTop: 2 }]}>{t.text}</Text></> : writing ? <PartPending writing={writing} lines={1} /> : null}
+              </View>
+            );
+          })}
+        </Card>
+        </ReadingPart>
+      ) : null}
     </>
   );
 }
@@ -251,5 +278,7 @@ const s = StyleSheet.create({
   axisText: { ...sansW('600'), fontSize: 16, fontWeight: '600', letterSpacing: -0.8 },
   goodDay: { flex: 1, height: 63, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? colors.loveBg : '#FFE7E7', borderRadius: radius.lg },
   goodDate: { ...sansW('700'), fontSize: 18, fontWeight: '700', letterSpacing: -0.72, color: colors.blood },
+  yrow: { paddingVertical: 12 },
+  yLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.lineStrong },
   goodWeek: { ...sansW('400'), fontSize: 13, lineHeight: 18, letterSpacing: -0.65, color: colors.inkMute },
 });
