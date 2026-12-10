@@ -379,14 +379,15 @@ export function BodyState({ error, onRetry }: { error?: boolean; onRetry?(): voi
 
 /** 다른 화면에서 프리미엄 콘텐츠로 들어가는 카드 */
 /** 유료 콘텐츠로 이어지는 회색 카드 — (그림) + 제목 · 보유/가격 · › + 한 줄 설명 */
-export function LockCard({ title, desc, item, onPress, mt = 24, art }: { title: string; desc?: string; item: Item; onPress(): void; mt?: number; art?: number }) {
+/** tag: 가격 대신 붙일 표시 (예: 무료 콘텐츠의 '무료') — 주면 item 없이 쓴다 */
+export function LockCard({ title, desc, item, onPress, mt = 24, art, tag }: { title: string; desc?: string; item?: Item; onPress(): void; mt?: number; art?: number; tag?: React.ReactNode }) {
   return (
     <PressableScale onPress={onPress} style={[s.lockCard, { marginTop: mt }]} scaleTo={0.98} accessibilityLabel={title}>
       {art ? <Image source={art} style={s.lockArt} resizeMode="contain" /> : null}
       <View style={{ flex: 1 }}>
         <View style={s.lockHead}>
           <Text style={s.lockTitle} numberOfLines={1}>{title}</Text>
-          <PriceTag item={item} variant="figma" />
+          {tag ?? (item ? <PriceTag item={item} variant="figma" /> : null)}
           <Icon name="chevronRight" size={16} color={colors.ink} strokeWidth={2} />
         </View>
         {desc ? <Text style={s.lockDesc}>{desc}</Text> : null}

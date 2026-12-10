@@ -4070,7 +4070,7 @@ export interface components {
              * @description 운알톡 대화만: 이 답 아래 추가 말풍선으로 권할 콘텐츠 (대화당 많아야 1번). 문구는 앱이 정함
              * @enum {string|null}
              */
-            suggest?: "child" | "spouse" | "crush" | "compat" | "life" | "theme:love" | "theme:money" | "theme:career" | "lucky" | null;
+            suggest?: "child" | "spouse" | "crush" | "compat" | "life" | "theme:love" | "theme:money" | "theme:career" | "lucky" | "day-stem" | null;
             /** @description 운알톡 대화만: 이 메시지에 쓴 알 */
             charged?: number;
             createdAt: string;

@@ -8,7 +8,8 @@ import PrimaryButton from '../../components/PrimaryButton';
 import PressableScale from '../../components/PressableScale';
 import Icon from '../../components/Icon';
 import BottomSheet from '../../components/BottomSheet';
-import { LockCard } from '../../components/premium/Kit';
+import { LineTag, LockCard } from '../../components/premium/Kit';
+import { DAY_STEM_TITLE, dayStemCaption } from '../../content/dayStem';
 import { PointPill } from '../../components/HeaderPoints';
 import { Stream, StreamBlock, StreamText } from '../../components/Stream';
 import { useApp } from '../../context/AppContext';
@@ -103,6 +104,22 @@ export function SourceBanner({ source }: { source: NonNullable<ConsultView['sour
 /** 대화 중 어울리는 리포트가 있을 때 운알이가 건네는 추가 말풍선 (문구 고정) */
 export function SuggestBubble({ report }: { report: string }) {
   const nav = useNavigation<Nav>();
+  const { user } = useApp();
+  // 내 일간을 물으면 무료 MBTI × 일간으로 (서버 turns[].suggest = day-stem)
+  if (report === 'day-stem') {
+    return (
+      <Counselor>
+        <StreamText style={s.replyText}>내 일간은 MBTI와 엮어서 여기서 바로 볼 수 있어요.</StreamText>
+        <StreamBlock>
+          <LockCard
+            mt={0} title={DAY_STEM_TITLE} desc={`${dayStemCaption(user)} · 연애 · 일 · 잘 맞는 사람`}
+            tag={<LineTag label="무료" variant="figma" />}
+            onPress={() => { trackAction('chat_suggest_day-stem'); nav.navigate('DayStem'); }}
+          />
+        </StreamBlock>
+      </Counselor>
+    );
+  }
   const rec = REPORT_REC[report];
   if (!rec) return null;
   return (
