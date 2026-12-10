@@ -192,8 +192,10 @@ function ThemeTeaser({ kind, hints, item }: { kind: ThemeKind; hints?: ThemeHint
 interface ThemeDetails {
   /** reasons: 연애의 해마다 인연 지수 근거 (theme-love-v14부터) · 재물 지수 근거 (theme-money-v13부터) */
   years: { year: number; pillar: Pillar; group: string; score: number; reasons?: string[] }[];
+  /** 점수 순으로 오던 예전 리포트도 화면은 달 순서로 그린다 (연애는 theme-love-v24부터 서버가 달 순서로 준다). reasons: 재물 v13 · 연애 v24부터 */
   months: { y: number; m: number; score: number; reasons?: string[] }[];
-  periods: { age: number; pillar: Pillar; group: string; score: number; reasons?: string[] }[];
+  /** reasons: 재물 v13 · 연애 v24부터. now: 지금 대운 (연애 v24부터) */
+  periods: { age: number; pillar: Pillar; group: string; score: number; reasons?: string[]; now?: boolean }[];
   /** partnerStem · goodAnimals · types 밖의 칸은 theme-love-v14부터 (그 전에 처음 연 리포트에는 없다) */
   love?: {
     partnerStem: number; goodAnimals: string[]; types: string[];
@@ -214,6 +216,25 @@ interface ThemeDetails {
     modes?: { key: string; label: string; score: number }[];
     jobsWhy?: { job: string; why: string }[];
   };
+}
+
+/**
+ * 5년 흐름의 한 해: 다섯 해 안에서의 자리로 강조한다 (고정 기준이면 58·63·71이 모두 같은 회색이었다).
+ * 막대는 다섯 해의 최저를 30%, 최고를 100%로 늘여 그린다.
+ */
+function levelOf(score: number, all: number[]) {
+  const max = Math.max(...all), min = Math.min(...all);
+  if (max === min) return { top: false, only: false, low: false, width: 60 };
+  return {
+    top: score === max,
+    only: all.filter(v => v === max).length === 1,
+    low: score === min,
+    width: 30 + (70 * (score - min)) / (max - min),
+  };
+}
+
+function Badge({ children, color, bg }: { children: React.ReactNode; color: string; bg: string }) {
+  return <View style={[s.badge, { backgroundColor: bg }]}><Text style={[s.badgeText, { color }]}>{children}</Text></View>;
 }
 
 const THEME_COLOR: Record<ThemeKind, [string, string, SajuIconName]> = {
@@ -240,6 +261,12 @@ function ThemeBody({ kind, D, F, reading, onRetry }: { kind: ThemeKind; D: Theme
   const name = { love: '연애', money: '재물', career: '커리어' }[kind];
   const pending = (lines = 3) => <PartPending writing={writing} lines={lines} />;
   let n = 0; const no = () => String(++n).padStart(2, '0');
+  // 좋은 달: 예전 리포트는 점수 순이라 풀이 글과 짝을 지은 채 달 순서로 다시 놓는다
+  const bestMonth = Math.max(...D.months.map(x => x.score));
+  const months = D.months
+    .map((x, i) => ({ x, t: timing?.months[i], best: D.months.length > 1 && x.score === bestMonth }))
+    .sort((a, b) => a.x.y * 12 + a.x.m - (b.x.y * 12 + b.x.m));
+  const periodTop = Math.max(...D.periods.map(p => p.score));
 
   return (
     <>
@@ -261,6 +288,12 @@ function ThemeBody({ kind, D, F, reading, onRetry }: { kind: ThemeKind; D: Theme
                       <Text style={[txt.caption, { color }]}>{['시작할 때', '깊어질 때', '다툴 때', '회복할 때'][i]}</Text>
                       <Text style={[txt.h3, { marginTop: 4 }]}>{x.title}</Text>
                       <Para>{x.text}</Para>
+                      {x.tip ? (
+                        <View style={[s.tip, { backgroundColor: bg }]}>
+                          <Text style={[s.tipLabel, { color }]}>이렇게 해 보세요</Text>
+                          <Text style={[txt.small, { marginTop: 2, color: colors.ink }]}>{x.tip}</Text>
+                        </View>
+                      ) : null}
                     </Card>
                   ))}
                 </View>
@@ -333,13 +366,17 @@ function ThemeBody({ kind, D, F, reading, onRetry }: { kind: ThemeKind; D: Theme
       <Card style={{ paddingVertical: 4, paddingHorizontal: 16 }}>
         {D.years.map((x, i) => {
           const t = timing?.years[i];
+          const lv = levelOf(x.score, D.years.map(y => y.score));
           return (
             <View key={x.year} style={[s.yrow, i ? s.topLine : null]}>
               <View style={s.between}>
-                <Text style={{ fontSize: 14, fontWeight: '700', color: colors.ink }}>{x.year}년 <Text style={[txt.caption, { fontWeight: '500' }]}>{pText(x.pillar)} · {x.group}</Text></Text>
-                <Text style={{ fontSize: 15, fontWeight: '700', color: scoreColor(x.score) }}>{x.score}</Text>
+                <View style={s.rowStart}>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: colors.ink }}>{x.year}년 <Text style={[txt.caption, { fontWeight: '500' }]}>{pText(x.pillar)} · {x.group}</Text></Text>
+                  {lv.top ? <Badge color={color} bg={bg}>{lv.only ? '가장 좋은 해' : '좋은 해'}</Badge> : null}
+                </View>
+                <Text style={{ fontSize: lv.top ? 17 : 15, fontWeight: '700', color: lv.top ? color : lv.low ? colors.inkMute : colors.inkSub }}>{x.score}</Text>
               </View>
-              <View style={s.track}><View style={[s.fill, { width: `${Math.max(0, Math.min(100, (x.score - 40) / 0.59))}%`, backgroundColor: color }]} /></View>
+              <View style={s.track}><View style={[s.fill, { width: `${lv.width}%`, backgroundColor: color, opacity: lv.top ? 1 : lv.low ? 0.3 : 0.6 }]} /></View>
               {x.reasons?.length ? <Text style={[txt.caption, { marginTop: 6, color }]}>{x.reasons.join(' · ')}</Text> : null}
               {t ? <Text style={[txt.bodyStrong, { marginTop: 6 }]}>{t.title}</Text> : null}
               {t ? <Text style={[txt.small, { marginTop: 2 }]}>{t.text}</Text> : <PartPending writing={writing} lines={1} />}
@@ -350,15 +387,24 @@ function ThemeBody({ kind, D, F, reading, onRetry }: { kind: ThemeKind; D: Theme
 
       <SubHead title={`${no()} · ${name}운이 좋은 달`} caption="앞으로 1년 안에서" />
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {D.months.map(x => (
-          <View key={`${x.y}-${x.m}`} style={[s.mtile, { backgroundColor: bg }]}>
+        {months.map(({ x, best }) => (
+          <View key={`${x.y}-${x.m}`} style={[s.mtile, { backgroundColor: bg }, best ? { borderWidth: 1.5, borderColor: color } : null]}>
             <Text style={txt.caption}>{x.y}년</Text>
             <Text style={{ fontSize: 22, fontWeight: '700', color }}>{x.m}월</Text>
-            <Text style={txt.small}>{x.score}점</Text>
+            <Text style={[txt.small, best ? { color, fontWeight: '700' } : null]}>{x.score}점</Text>
           </View>
         ))}
       </View>
-      {timing ? <Card style={{ marginTop: 10 }}>{timing.months.map((t, i) => <Bullet key={i} color={color}>{t}</Bullet>)}</Card> : writing ? <Card style={{ marginTop: 10 }}>{pending()}</Card> : null}
+      {timing ? (
+        <Card style={{ marginTop: 10 }}>
+          {months.map(({ x, t }, i) => t ? (
+            <View key={`${x.y}-${x.m}`} style={i ? { marginTop: 12 } : null}>
+              <Text style={[txt.caption, { color, fontWeight: '700' }]}>{x.m}월{x.reasons?.length ? ` · ${x.reasons.join(' · ')}` : ''}</Text>
+              <Text style={[txt.small, { marginTop: 2 }]}>{t}</Text>
+            </View>
+          ) : null)}
+        </Card>
+      ) : writing ? <Card style={{ marginTop: 10 }}>{pending()}</Card> : null}
       {kind === 'money' && D.money?.cautionMonths?.length ? renderMoneyCautionMonths({ months: D.money.cautionMonths, texts: timing?.cautionMonths, no, pending }) : null}
 
       <SubHead title={`${no()} · ${name}에 힘이 실리는 대운`} caption="10년 대운 기준" />
@@ -367,11 +413,12 @@ function ThemeBody({ kind, D, F, reading, onRetry }: { kind: ThemeKind; D: Theme
           {D.periods.map((p, i) => (
             <Card key={p.age}>
               <View style={s.between}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
                   <View style={s.iconBox}>{PERIOD_ICON[kind] ? <Image source={PERIOD_ICON[kind]} style={{ width: 16, height: 16 }} contentFit="contain" /> : <SajuIcon name={icon} />}</View>
                   <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink }}>{p.age}~{p.age + 9}세 <Text style={[txt.caption, { fontWeight: '500' }]}>{pText(p.pillar)} · {p.group}</Text></Text>
+                  {p.now ? <Badge color={color} bg={bg}>지금 대운</Badge> : null}
                 </View>
-                <Text style={{ fontWeight: '700', color: scoreColor(p.score) }}>{p.score}</Text>
+                <Text style={{ fontWeight: '700', color: D.periods.length > 1 && p.score === periodTop ? color : colors.inkSub }}>{p.score}</Text>
               </View>
               {p.reasons?.length ? <Text style={[txt.caption, { marginTop: 6, color }]}>{p.reasons.join(' · ')}</Text> : null}
               {timing?.periods[i] ? <Para>{timing.periods[i]}</Para> : pending(2)}
@@ -643,4 +690,9 @@ const s = StyleSheet.create({
   yrow: { paddingVertical: 12 },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: 'hidden', marginTop: 8 },
   fill: { height: 6, borderRadius: 3 },
+  rowStart: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
+  badge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  badgeText: { ...sansW('700'), fontSize: 11, lineHeight: 15 },
+  tip: { marginTop: 10, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10 },
+  tipLabel: { ...sansW('700'), fontSize: 12, lineHeight: 17 },
 });

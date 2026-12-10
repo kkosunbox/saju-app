@@ -114,7 +114,8 @@ export interface MonthReading {
 /** cautionMonths: 재물의 돈이 새기 쉬운 달 (theme-money-v13부터) */
 export interface ThemeTiming { years: Titled[]; months: string[]; periods: string[]; now: string; luck?: string; move?: string; cautionMonths?: string[] }
 export interface ThemeLoveReading {
-  core: { headline: string; summary: string; pattern: Titled[]; charms: string[]; cautions: string[]; closing: string };
+  /** pattern[].tip: 그 단계에서 해 볼 것 (theme-love-v24부터. 그 전 풀이에는 없다) */
+  core: { headline: string; summary: string; pattern: (Titled & { tip?: string })[]; charms: string[]; cautions: string[]; closing: string };
   match: { match: Titled[]; clash: Titled; signals: string[] };
   timing: ThemeTiming;
   /** 결혼운 · 상황별 조언 · 인연이 닿는 곳 (theme-love-v14부터. 그 전 풀이에는 없다) */
