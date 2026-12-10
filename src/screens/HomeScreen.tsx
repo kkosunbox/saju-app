@@ -52,6 +52,8 @@ interface Slide {
   /** 둘째 줄 — [강조 글자, 강조 색, 나머지] */
   line: [string, string, string];
   cta: string;
+  /** 가만히 보여 주는 시간(ms) — 없으면 캐러셀 기본(4초) */
+  holdMs?: number;
   /** 알 아이콘과 글자 사이 (Figma: 오늘의 운세 2, 나머지 4) */
   ctaGap?: number;
   art: number;
@@ -80,7 +82,7 @@ export default function HomeScreen() {
 
   const slides: Slide[] = [
     {
-      key: 'today', sky: ['#15ABFE', 'rgba(200,235,255,0.55)'], line: ['오늘의 운세', '#008EDE', '가 도착했어요 ✨'], cta: '오늘의 운세 보기 →', ctaGap: 2,
+      key: 'today', sky: ['#15ABFE', 'rgba(200,235,255,0.55)'], line: ['오늘의 운세', '#008EDE', '가 도착했어요 ✨'], cta: '오늘의 운세 보기 →', ctaGap: 2, holdMs: 8000,
       art: require('../../assets/figma/home/banner-today.webp'), artBox: { width: 101, height: 101, right: 27, top: 66 }, shadow: { cx: 52, y: 87.5, width: 72, color: '#0B5E9A' },
       go: () => nav.navigate('Today'),
     },
@@ -221,6 +223,7 @@ export default function HomeScreen() {
           onBlend={onSlideBlend}
           renderSlide={renderSlide}
           renderBackdrop={renderBackdrop}
+          holdMsOf={b => b.holdMs}
           style={{ height: safeTop + BANNER_H }}
           dotsStyle={[s.dots, { top: safeTop + 188 }]}
           dotTargetStyle={s.dotTarget}
