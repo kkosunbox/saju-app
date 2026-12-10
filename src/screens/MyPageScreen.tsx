@@ -79,7 +79,7 @@ function FirstChargeBadge() {
   }, [live, reduced, scale]);
   return (
     <Animated.View pointerEvents="none" style={[s.firstBadge, { transform: [{ scale }] }]}>
-      <Text style={s.firstBadgeText}>1+1</Text>
+      <Text style={s.firstBadgeText} numberOfLines={1}>1+1</Text>
     </Animated.View>
   );
 }

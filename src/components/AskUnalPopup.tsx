@@ -117,8 +117,8 @@ export default function AskUnalPopup({ source, visible, top, bg, action }: { sou
 /** 알림 아래로 그라데이션이 더 내려오는 만큼 */
 const FADE_H = 40;
 
-/** 알림처럼 떠 있는 그림자 */
-const DROP = { shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 } as const;
+/** 알림처럼 떠 있는 그림자 — 안드로이드는 elevation이 큰 쪽을 위에 그리므로 카드(LIFT)보다 높아야 닫기가 카드 위에 보인다 */
+const DROP = { shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 12 } as const;
 /** 카드는 넓고 옅은 그림자로 본문 위에 살짝 떠 있게 */
 const LIFT = { shadowColor: '#0B2A4A', shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 10 } as const;
 /** 운알톡 동그라미 테두리와 같은 하늘색 그라데이션 (BottomNavigation ORB_RING) */
