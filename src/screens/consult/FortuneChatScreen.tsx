@@ -304,7 +304,7 @@ export default function FortuneChatScreen() {
     const message = askText.trim();
     if (!message) return;
     // 오늘 운세에 대한 말은 전부 이 운세를 기억한 운알이가 이어서 답한다 ("오늘 운세 어때?"도 위로 돌려보내지 않는다)
-    // 알이 드는 말이면 보내기 전에 한 번 묻는다 (다시 보지 않기를 고르면 바로)
+    // 알은 답이 나온 뒤 답에 따라 든다 — 최소 알도 없을 때만 충전 시트
     confirmCost(askCost, () => {
       setAskText('');
       // 다 본 운세면 그 운세를 기억하고 이어서 이야기한다 (예전 서버는 id가 없어 그냥 대화)

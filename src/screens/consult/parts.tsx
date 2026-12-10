@@ -103,8 +103,8 @@ export function CounselorAvatar() {
   );
 }
 
-/** 운알이가 하는 말 묶음 — 왼쪽에 얼굴, 오른쪽에 내용 */
-export function Counselor({ children, at }: { children: React.ReactNode; at?: string | null }) {
+/** 운알이가 하는 말 묶음 — 왼쪽에 얼굴, 오른쪽에 내용. note: 시각 옆에 붙이는 한마디 (운알톡: 무료 · -3알) */
+export function Counselor({ children, at, note }: { children: React.ReactNode; at?: string | null; note?: string | null }) {
   // 답이 써질 때(Stream 안)는 말풍선이 차례대로 나타나고 안의 글이 이어서 써진다
   return (
     <StreamBlock>
@@ -112,7 +112,7 @@ export function Counselor({ children, at }: { children: React.ReactNode; at?: st
         <CounselorAvatar />
         <View style={{ flex: 1, gap: 8 }}>
           {children}
-          {at ? <Text style={[s.time, { alignSelf: 'flex-start' }]}>{kstHM(at)}</Text> : null}
+          {at || note ? <Text style={[s.time, { alignSelf: 'flex-start' }]}>{[at ? kstHM(at) : null, note].filter(Boolean).join(' · ')}</Text> : null}
         </View>
       </View>
     </StreamBlock>

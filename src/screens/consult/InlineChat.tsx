@@ -13,7 +13,6 @@ import { queryClient } from '../../api/query';
 import { ApiError } from '../../api/client';
 import { goLogin } from '../../services/loginIntent';
 import { trackAction } from '../../services/screenViews';
-import { CHAT_CONFIG } from '../../services/content/consult';
 import { ChatSource, ConsultView, consultApi, consultKeys, nextChatCost, useConsultStatus } from '../../services/server/consultApi';
 import { txt } from '../../theme/typography';
 import { ReplyLines, SuggestBubble } from './ChatTalk';
@@ -71,7 +70,7 @@ export function useInlineChat(key: number | undefined) {
       return true;
     } catch (err) {
       const code = err instanceof ApiError ? err.code : '';
-      if (code === 'INSUFFICIENT_POINTS') { toast(`한 마디에 ${cost || CHAT_CONFIG.cost}알이 들어요. 충전 후 다시 보내 주세요`); goWallet?.(); }
+      if (code === 'INSUFFICIENT_POINTS') { toast('알이 모자라요. 충전 후 다시 보내 주세요'); goWallet?.(); }
       else if (code === 'MEMBER_ONLY') goLogin({ kind: 'consult', worry: message, source });
       else if (code === 'CONSULT_CLOSED') {
         // 이 대화는 끝났다 — 다음 말은 새 대화로

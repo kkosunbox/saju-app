@@ -37,11 +37,17 @@ const SEND_ERROR: Record<string, string> = {
   CONSULT_CLOSED: '이 대화는 여기까지예요. 새 대화로 이야기해 주세요',
 };
 
-/** 운알이의 답 — 빈 줄로 나눈 말은 말풍선을 나눠 차례로 보여 준다 */
+/** 이 답에 쓴 알 — 알로 냈으면 -N알, 무료면 무료 (구독 · 예전 상담은 붙이지 않는다) */
+function chargeNote(turn: ConsultTurn): string | null {
+  if (turn.charge === 'free') return '무료';
+  return turn.charged ? `-${turn.charged}알` : null;
+}
+
+/** 운알이의 답 — 빈 줄로 나눈 말은 말풍선을 나눠 차례로 보여 주고, 시각 옆에 쓴 알을 붙인다 */
 export function ReplyLines({ turn }: { turn: ConsultTurn }) {
   const lines = turn.reply.split(/\n\s*\n/).map(t => t.trim()).filter(Boolean);
   return (
-    <Counselor at={turn.createdAt}>
+    <Counselor at={turn.createdAt} note={chargeNote(turn)}>
       {lines.map((line, i) => <StreamText key={i} style={s.replyText}>{line}</StreamText>)}
     </Counselor>
   );
@@ -154,7 +160,7 @@ export default function ChatTalk({ chat, fresh }: { chat: ConsultView; fresh: bo
     const message = raw.trim();
     if (!message || sending) return;
     if (guestOut) { login(); return; }
-    // 알이 드는 말이면 보내기 전에 한 번 묻는다 (다시 보지 않기를 고르면 바로)
+    // 알은 답이 나온 뒤 답에 따라 든다 — 최소 알도 없을 때만 충전 시트
     confirmCost(cost, () => { void post(message); });
   };
 
@@ -167,7 +173,7 @@ export default function ChatTalk({ chat, fresh }: { chat: ConsultView; fresh: bo
     } catch (err) {
       const code = err instanceof ApiError ? err.code : '';
       setInput(message); // 다시 보낼 수 있게 되돌려 둔다
-      if (code === 'INSUFFICIENT_POINTS') { toast(`한 마디에 ${cost || CHAT_CONFIG.cost}알이 들어요. 충전 후 다시 보내 주세요`); goWallet?.(); }
+      if (code === 'INSUFFICIENT_POINTS') { toast('알이 모자라요. 충전 후 다시 보내 주세요'); goWallet?.(); }
       else if (code === 'MEMBER_ONLY') login();
       else {
         if (code === 'CONSULT_CLOSED') queryClient.invalidateQueries({ queryKey: consultKeys.one(id) });
@@ -202,7 +208,7 @@ export default function ChatTalk({ chat, fresh }: { chat: ConsultView; fresh: bo
           placeholder="운알이에게 말해 보세요" placeholderTextColor={isDark ? colors.inkMute : '#999999'}
           style={[s.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]} editable={!sending} accessibilityLabel="운알이에게 보낼 말"
         />
-        <PressableScale onPress={() => send(input)} disabled={!input.trim() || !!sending} style={[s.sendBtn, !!sending && { opacity: 0.4 }]} scaleTo={0.9} accessibilityLabel={cost > 0 ? `${cost}알로 보내기` : '보내기'}>
+        <PressableScale onPress={() => send(input)} disabled={!input.trim() || !!sending} style={[s.sendBtn, !!sending && { opacity: 0.4 }]} scaleTo={0.9} accessibilityLabel="보내기">
           <Image source={SEND_ARROW} style={s.sendArrow} contentFit="contain" />
         </PressableScale>
       </View>

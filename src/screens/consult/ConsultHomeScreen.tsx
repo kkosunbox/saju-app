@@ -214,7 +214,7 @@ export default function ConsultHomeScreen() {
     if (isTodayFortuneQuestion(text)) { setText(''); input.current?.blur(); nav.navigate('Today'); return; }
     // 게스트가 무료 대화를 이미 썼으면, 적은 말은 기억해 두고 로그인으로 — 로그인하면 이 화면으로 돌아와 그대로 보낸다
     if (!account && !free) { trackAction('consult_ask_login_required'); goLogin({ kind: 'consult', worry: text.trim() }); return; }
-    // 알이 드는 말이면 보내기 전에 한 번 묻는다 (다시 보지 않기를 고르면 바로)
+    // 알은 답이 나온 뒤 답에 따라 든다 — 최소 알도 없을 때만 충전 시트
     confirmCost(cost, ask);
   };
   // 알이 모자라면 서버가 INSUFFICIENT_POINTS로 돌려주고, 대화 화면이 충전으로 안내한다.
@@ -311,7 +311,7 @@ export default function ConsultHomeScreen() {
                 placeholder="궁금한 걸 편하게 물어보세요" placeholderTextColor={colors.inkMute}
                 style={[s.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]} accessibilityLabel="고민 내용"
               />
-              <PressableScale onPress={start} disabled={!len} style={[s.sendBtn, !len && { opacity: 0.4 }]} scaleTo={0.9} accessibilityLabel={cost > 0 ? `${cost}알로 보내기` : '보내기'}>
+              <PressableScale onPress={start} disabled={!len} style={[s.sendBtn, !len && { opacity: 0.4 }]} scaleTo={0.9} accessibilityLabel="보내기">
                 <View style={{ transform: [{ rotate: '-45deg' }], marginLeft: 2, marginBottom: 2 }}><Icon name="send" size={20} color={colors.white} strokeWidth={1.8} /></View>
               </PressableScale>
             </View>

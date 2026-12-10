@@ -69,6 +69,8 @@ export interface ConsultTurn {
   suggest?: string | null;
   /** 운알톡만: 이 메시지에 쓴 알 */
   charged?: number;
+  /** 운알톡만: 이 메시지를 낸 방식 — 무료 · 구독 · 알 (예전 서버는 없음) */
+  charge?: 'free' | 'subscription' | 'points';
 }
 export interface ConsultView {
   id: number;
@@ -107,8 +109,10 @@ export interface ConsultView {
 export interface ChatStatus {
   /** 오늘 남은 무료 대화 수 (게스트는 전체) */
   freeChatsLeft: number; freeChatsPerDay: number; freeTurnsPerChat: number;
-  /** 무료를 다 쓴 뒤 메시지 1개 가격 */
+  /** 무료를 다 쓴 뒤 메시지 1개의 최소 가격 — 답이 나온 뒤 답의 깊이에 따라 maxCost까지 든다 */
   cost: number;
+  /** 메시지 1개의 최대 가격 (예전 서버는 없음) */
+  maxCost?: number;
   /** 구독 중이라 알 없이 대화 */
   unlimited: boolean;
   minLength: number; maxLength: number; maxTurns: number;
@@ -124,7 +128,7 @@ export interface ConsultStatus {
   chat?: ChatStatus;
 }
 
-/** 대화(또는 다음 메시지)가 알이 드는지 — 무료 메시지가 남았거나 구독 중이면 0 */
+/** 대화(또는 다음 메시지)에 드는 최소 알 — 무료 메시지가 남았거나 구독 중이면 0 */
 export function nextChatCost(status: ChatStatus | undefined, chat?: Pick<ConsultView, 'freeTurnsLeft'>): number {
   if (!status || status.unlimited) return 0;
   const free = chat ? (chat.freeTurnsLeft ?? 0) > 0 : status.freeChatsLeft > 0;

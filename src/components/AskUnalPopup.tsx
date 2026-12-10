@@ -46,7 +46,7 @@ export default function AskUnalPopup({ source, visible, top, bg, action }: { sou
   const send = () => {
     const message = text.trim();
     if (!message) return;
-    // 알이 드는 말이면 보내기 전에 한 번 묻는다 (다시 보지 않기를 고르면 바로)
+    // 알은 답이 나온 뒤 답에 따라 든다 — 최소 알도 없을 때만 충전 시트
     confirmCost(cost, () => {
       setText('');
       setComposing(false);
@@ -81,7 +81,7 @@ export default function AskUnalPopup({ source, visible, top, bg, action }: { sou
                 placeholder="궁금한 걸 편하게 물어보세요" placeholderTextColor={colors.inkMute}
                 style={[s.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]} accessibilityLabel="운알이에게 보낼 말"
               />
-              <PressableScale onPress={send} disabled={!text.trim()} style={[s.send, !text.trim() && { opacity: 0.4 }]} scaleTo={0.9} accessibilityLabel={cost > 0 ? `${cost}알로 보내기` : '보내기'}>
+              <PressableScale onPress={send} disabled={!text.trim()} style={[s.send, !text.trim() && { opacity: 0.4 }]} scaleTo={0.9} accessibilityLabel="보내기">
                 <View style={{ transform: [{ rotate: '-45deg' }], marginLeft: 2, marginBottom: 2 }}><Icon name="send" size={18} color={colors.white} strokeWidth={1.8} /></View>
               </PressableScale>
             </View>
