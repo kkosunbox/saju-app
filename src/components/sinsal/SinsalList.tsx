@@ -1,6 +1,10 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { SINSAL_INFO, SINSAL_TONE_TITLE, SINSAL_TONES, type SinsalTone } from '../../content/sinsal';
+import { SINSAL_SHARE_ART } from '../../content/sinsalShareArt';
 import { BRANCHES, STEMS } from '../../data/sajuData';
 import type { SinsalMark, SinsalReason } from '../../services/server/contentApi';
 import { colors, isDark } from '../../theme/colors';
@@ -8,11 +12,11 @@ import { sansW, txt } from '../../theme/typography';
 import type { NatalSinsalKey, SajuChart } from '../../types/premium';
 
 /**
- * 신살 색 — 밤하늘(보라)과 어울리게 한 가족의 세 빛으로만: 길신은 금빛, 양면은 자줏빛, 주의는 남빛.
+ * 신살 색 — 밤하늘(보라)과 어울리게 한 가족의 세 빛으로만: 길신은 장밋빛, 양면은 자줏빛, 주의는 남빛.
  * 카드도 회색 대신 아주 옅은 라벤더로 깔아 위 하늘과 이어지게 한다
  */
 export const SINSAL_TONE_COLOR: Record<SinsalTone, { color: string; background: string }> = {
-  good: { color: isDark ? '#F0CB78' : '#9A6A12', background: isDark ? '#3A3021' : '#FBEFD3' },
+  good: { color: isDark ? '#F2A8CB' : '#B8437D', background: isDark ? '#40263A' : '#FBE6F0' },
   mix: { color: isDark ? '#D5B3F4' : '#7A48AE', background: isDark ? '#36294A' : '#EFE3FB' },
   care: { color: isDark ? '#B4B9F4' : '#4C52A6', background: isDark ? '#272B47' : '#E6E7FA' },
 };
@@ -76,16 +80,52 @@ export function WhyBoard({ sign, why, chart }: { sign: NatalSinsalKey; why: Sins
   );
 }
 
-/** 신살 카드 — 이름과 한 줄 키워드, 뜻(또는 풀이), 이유 그림을 늘 펼쳐 둔다 */
+const CARD_BG = isDark ? '#221D2E' : '#FAF6FE';
+/** 카드 머리 노을 — 길신·양면·주의 상관없이 위 밤하늘과 같은 라일락 한 빛. 위가 가장 짙고 뜻 문장 앞에서 카드 바탕으로 녹는다 */
+const HEAD_GLOW = isDark ? ['#3A2D52', '#2A2338', CARD_BG] as const : ['#EBDDFB', '#F4ECFD', CARD_BG] as const;
+const GLOW_SIZE = 112;
+/** 캐릭터 뒤 은은한 빛 — 가운데는 옅은 라일락빛으로 밝히고, 가장자리로 번지다 사라진다 */
+const GLOW = isDark
+  ? [['#EADFFF', 0.42], ['#C7AEF2', 0.26], ['#A98BE0', 0.12], ['#A98BE0', 0]] as const
+  : [['#F7F0FF', 0.7], ['#F1E7FD', 0.55], ['#DCC8F8', 0.35], ['#D4BDF5', 0]] as const;
+const GLOW_STOPS = [0, 0.35, 0.68, 1];
+
+function ArtGlow() {
+  const id = `sinsalGlow${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  return (
+    <Svg width={GLOW_SIZE} height={GLOW_SIZE} viewBox="0 0 100 100" style={s.glow} pointerEvents="none">
+      <Defs>
+        <RadialGradient id={id}>
+          {GLOW.map(([color, opacity], i) => (
+            <Stop key={i} offset={GLOW_STOPS[i]} stopColor={color} stopOpacity={opacity} />
+          ))}
+        </RadialGradient>
+      </Defs>
+      <Circle cx="50" cy="50" r="50" fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
+/**
+ * 신살 카드 — 이름과 한 줄 키워드, 뜻(또는 풀이), 이유 그림을 늘 펼쳐 둔다.
+ * 머리에는 그 신살의 운알이(공유 카드와 같은 그림)를 라일락 노을 위에 은은한 빛과 함께 앉힌다
+ */
 function SinsalCard({ sign, why, chart, body }: {
   sign: NatalSinsalKey; why?: SinsalReason; chart?: SajuChart; body?: React.ReactNode;
 }) {
   const info = SINSAL_INFO[sign];
   return (
     <View style={s.card}>
+      <LinearGradient pointerEvents="none" colors={HEAD_GLOW} locations={[0, 0.5, 1]} style={s.headGlow} />
       <View style={s.head}>
-        <Text style={s.name}>{info.name} <Text style={s.hanja}>{info.h}</Text></Text>
-        <Text style={s.keyword}>{info.keyword}</Text>
+        <View style={s.headText}>
+          <Text style={s.name}>{info.name} <Text style={s.hanja}>{info.h}</Text></Text>
+          <Text style={s.keyword}>{info.keyword}</Text>
+        </View>
+        <View style={s.art} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <ArtGlow />
+          <Image source={SINSAL_SHARE_ART[sign]} style={s.artImage} contentFit="contain" accessible={false} />
+        </View>
       </View>
       <View style={s.body}>
         {body ?? <Text style={s.meaning}>{info.meaning}</Text>}
@@ -129,8 +169,13 @@ const s = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: 3 },
   groupTitle: { ...sansW('700'), fontSize: 15, lineHeight: 20, color: colors.ink, letterSpacing: -0.5 },
   groupCount: { ...sansW('700'), fontSize: 15, lineHeight: 20 },
-  card: { borderRadius: 14, backgroundColor: isDark ? '#221D2E' : '#FAF6FE', borderWidth: 1, borderColor: isDark ? '#342B45' : '#EFE6F8', overflow: 'hidden' },
-  head: { gap: 1, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
+  card: { borderRadius: 14, backgroundColor: CARD_BG, borderWidth: 1, borderColor: isDark ? '#342B45' : '#EFE6F8', overflow: 'hidden' },
+  headGlow: { position: 'absolute', left: 0, right: 0, top: 0, height: 110 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16, paddingRight: 8, paddingTop: 8, paddingBottom: 6 },
+  headText: { flex: 1, gap: 1 },
+  art: { width: 84, height: 84, alignItems: 'center', justifyContent: 'center' },
+  glow: { position: 'absolute', left: (84 - GLOW_SIZE) / 2, top: (84 - GLOW_SIZE) / 2 },
+  artImage: { width: 84, height: 84 },
   name: { ...txt.h3, fontSize: 16 },
   hanja: { ...txt.caption, color: colors.inkMute },
   keyword: { ...txt.small, color: colors.inkSub },
