@@ -110,8 +110,8 @@ function ArtGlow() {
  * 신살 카드 — 이름과 한 줄 키워드, 뜻(또는 풀이), 이유 그림을 늘 펼쳐 둔다.
  * 머리에는 그 신살의 운알이(공유 카드와 같은 그림)를 라일락 노을 위에 은은한 빛과 함께 앉힌다
  */
-function SinsalCard({ sign, why, chart, body }: {
-  sign: NatalSinsalKey; why?: SinsalReason; chart?: SajuChart; body?: React.ReactNode;
+function SinsalCard({ sign, why, chart, body, extra }: {
+  sign: NatalSinsalKey; why?: SinsalReason; chart?: SajuChart; body?: React.ReactNode; extra?: React.ReactNode;
 }) {
   const info = SINSAL_INFO[sign];
   return (
@@ -130,6 +130,7 @@ function SinsalCard({ sign, why, chart, body }: {
       <View style={s.body}>
         {body ?? <Text style={s.meaning}>{info.meaning}</Text>}
         {why && chart ? <WhyBoard sign={sign} why={why} chart={chart} /> : null}
+        {extra}
       </View>
     </View>
   );
@@ -137,11 +138,13 @@ function SinsalCard({ sign, why, chart, body }: {
 
 /**
  * 찾은 신살을 길신 · 양면 · 주의로 묶어 보여 준다.
- * body: 카드 본문을 바꿀 때 — 없으면 정해진 뜻
+ * body: 카드 본문을 바꿀 때 — 없으면 정해진 뜻 · extra: 카드 맨 아래에 덧붙일 때
  */
-export default function SinsalList({ signs, reasons, chart, body }: {
+export default function SinsalList({ signs, reasons, chart, body, extra }: {
   signs: NatalSinsalKey[]; reasons: Map<NatalSinsalKey, SinsalReason>; chart?: SajuChart;
   body?: (key: NatalSinsalKey) => React.ReactNode | undefined;
+  /** 카드 맨 아래(이유 그림 다음)에 붙일 것 — 내 신살 보기의 이어 보기 */
+  extra?: (key: NatalSinsalKey) => React.ReactNode | undefined;
 }) {
   const groups = SINSAL_TONES.map(tone => ({ tone, keys: signs.filter(k => SINSAL_INFO[k].tone === tone) })).filter(g => g.keys.length);
   return (
@@ -154,7 +157,7 @@ export default function SinsalList({ signs, reasons, chart, body }: {
             <Text style={[s.groupCount, { color: SINSAL_TONE_COLOR[tone].color }]}>{keys.length}</Text>
           </View>
           {keys.map(key => (
-            <SinsalCard key={key} sign={key} why={reasons.get(key)} chart={chart} body={body?.(key)} />
+            <SinsalCard key={key} sign={key} why={reasons.get(key)} chart={chart} body={body?.(key)} extra={extra?.(key)} />
           ))}
         </View>
       ))}

@@ -28,6 +28,8 @@ import { sansW, txt } from '../../theme/typography';
 import type { NatalSinsalKey, SajuChart } from '../../types/premium';
 import { haptic } from '../../utils/haptic';
 import { motion, useReducedMotion } from '../../utils/motion';
+import { useSharedView } from '../../context/SharedViewContext';
+import { hookedSigns, SinsalAsk, SinsalHook, SinsalYear } from './SinsalBridges';
 
 export default function SinsalScreen() {
   const { user } = useApp();
@@ -74,6 +76,7 @@ function SinsalExperience({ nickname, profileId, played, result, spec, onShown }
   onShown(played: boolean): void;
 }) {
   const reduced = useReducedMotion();
+  const shared = !!useSharedView();
   // 들어올 때 이미 본 적이 있으면 연출 없이 결과부터 (보는 중에 기록이 바뀌어도 그대로)
   const [instant] = useState(played);
   const quiet = reduced || instant;
@@ -142,6 +145,14 @@ function SinsalExperience({ nickname, profileId, played, result, spec, onShown }
     </>
   );
   const reasons = new Map((data?.reasons ?? []).map(r => [r.key, r]));
+  // 목록 끝 · 운알이 알림 전에: 운알이 질문 → 해마다 들어오는 신살 (공유 링크로 연 화면에는 두지 않는다)
+  const middle = shared ? null : (
+    <>
+      <SinsalAsk signs={signs} source={sinsalChatSource(SINSAL_TITLE, profileId)} />
+      <SinsalYear />
+    </>
+  );
+  const hooked = shared ? new Set<NatalSinsalKey>() : hookedSigns(signs);
   const skip = () => { if (data) setPhase('leave'); };
   const start = () => { haptic.tap(); setPhase(reduced ? 'leave' : 'scan'); };
   // 이미 본 결과인데 아직 불러오는 중이면 연출 대신 기다림 표시
@@ -162,13 +173,14 @@ function SinsalExperience({ nickname, profileId, played, result, spec, onShown }
           ) : null}
 
           {signs.length ? (
-            <SinsalResults signs={signs} reasons={reasons} chart={data.chart} reduced={quiet} footer={next} />
+            <SinsalResults signs={signs} reasons={reasons} chart={data.chart} reduced={quiet} middle={middle} hooked={hooked} footer={next} />
           ) : (
             <View style={s.results}>
               <Card style={s.result}>
                 <Text style={txt.h3} accessibilityRole="header">확인된 신살이 없어요</Text>
                 <Text style={txt.body}>운픽에서 확인하는 17가지 신살이 이 사주에는 없어요. 사주의 성향과 재능은 오행과 십성으로도 살펴볼 수 있어요.</Text>
               </Card>
+              {middle}
               <TalkEnd />
               {next}
             </View>
@@ -358,8 +370,13 @@ function FoundChip({ sign, active }: { sign: NatalSinsalKey; active: boolean }) 
 }
 
 /** 결과 — 길신 · 양면 · 주의로 묶은 신살 카드, 그 아래 운알이 기준점과 다음 추천 */
-function SinsalResults({ signs, reasons, chart, reduced, footer }: {
-  signs: NatalSinsalKey[]; reasons: Map<NatalSinsalKey, SinsalReason>; chart?: SajuChart; reduced: boolean; footer: React.ReactNode;
+function SinsalResults({ signs, reasons, chart, reduced, middle, hooked, footer }: {
+  signs: NatalSinsalKey[]; reasons: Map<NatalSinsalKey, SinsalReason>; chart?: SajuChart; reduced: boolean;
+  /** 목록과 운알이 알림 사이 (운알이 질문 · 내년 신살) */
+  middle: React.ReactNode;
+  /** 이어 보기를 붙일 신살 카드 */
+  hooked: Set<NatalSinsalKey>;
+  footer: React.ReactNode;
 }) {
   const [enter] = useState(() => new Animated.Value(reduced ? 1 : 0));
   useEffect(() => {
@@ -370,7 +387,8 @@ function SinsalResults({ signs, reasons, chart, reduced, footer }: {
   }, [enter, reduced]);
   return (
     <Animated.View style={[s.results, { opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }]}>
-      <SinsalList signs={signs} reasons={reasons} chart={chart} />
+      <SinsalList signs={signs} reasons={reasons} chart={chart} extra={key => (hooked.has(key) ? <SinsalHook sign={key} /> : undefined)} />
+      {middle}
       <TalkEnd />
       {footer}
     </Animated.View>

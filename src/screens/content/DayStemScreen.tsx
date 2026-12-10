@@ -5,6 +5,12 @@ import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, wi
 import Svg, { Circle, Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { useReducedMotion } from '../../utils/motion';
 import { router } from 'expo-router';
+import { useNavigation } from '@/navigation/compat';
+import { promosOf } from '../../services/promo/promos';
+import { useSharedView } from '../../context/SharedViewContext';
+import { NatalTeaser } from './DayStemBridges';
+import { AskUnalCard, HookLink, type Hook } from '../../components/ContentHooks';
+import type { ThemePreview } from '../../types/premium';
 import Screen, { TalkEnd } from '../../components/Screen';
 import { dayStemChatSource } from '../../services/server/consultApi';
 import { SpouseBigCard } from '../../components/BigCard';
@@ -44,7 +50,9 @@ const LOADING_MSGS = ['태어난 날의 일간을 찾고 있어요', '오행의 
 
 /** 무료: 일간오행 × MBTI (예: ENFJ × 무토남) */
 export default function DayStemScreen() {
-  const { user: u, saveProfile } = useApp();
+  const { user: u, saveProfile, today } = useApp();
+  const nav = useNavigation();
+  const shared = !!useSharedView();
   const scope = useContentScope();
   const q = useFreeContent('day-stem');
   const draw = useOpened('day-stem');
@@ -78,8 +86,16 @@ export default function DayStemScreen() {
   const spec = dayStemSpec(u, d);
   const tone = toneOf(d);
   const hero = <Hero d={d} nickname={u.nickname} tone={tone} />;
+  const P = promosOf(nav, today);
+  const talk = dayStemChatSource(TITLE, scope?.profileId);
+  // 상황별 나 — 칸마다 그 상황을 더 깊이 보는 콘텐츠로 이어 준다 (공유 링크로 연 화면에는 두지 않는다)
+  const links = shared ? [null, null, null] : [
+    <HookLink screen="day_stem" key="love" promo={P['theme-love']} previewRef={{ kind: 'theme', theme: 'love' }} color={tone.accent} hook={loveHook} />,
+    <HookLink screen="day_stem" key="work" promo={P['theme-career']} color={tone.accent} hook={workHook} />,
+    <HookLink screen="day_stem" key="friend" promo={P.crush} color={tone.accent} hook={friendHook} />,
+  ];
   return (
-    <Screen key="result" title={TITLE} back contentStyle={s.content} right={<ShareIconButton spec={spec} />} talk={dayStemChatSource(TITLE, scope?.profileId)}>
+    <Screen key="result" title={TITLE} back contentStyle={s.content} right={<ShareIconButton spec={spec} />} talk={talk}>
       {/* 말풍선은 칩 아래 내용 위에 떠 있어서 자리를 차지하지 않는다 */}
       <View style={{ zIndex: 10, marginBottom: 12 }}>
         <ProfileSwitch />
@@ -101,6 +117,7 @@ export default function DayStemScreen() {
           {d.strengths.map(line => <Bullet key={line} text={line} color={tone.accent} />)}
         </View>
       </View>
+      {shared ? null : <NatalTeaser stemName={d.stemName} promo={P.sajuDeep} color={tone.accent} />}
 
       {/* MBTI는 모두 J·P(제이·피)로 끝나서 늘 '와' */}
       <Section title={`${d.mbti}와 ${d.stemName}${josa(d.stemName, '이', '가')} 만나면`} />
@@ -111,11 +128,12 @@ export default function DayStemScreen() {
         </View>
         {d.meet.map((p, i) => <Text key={i} style={[s.body, { marginTop: i > 0 ? 10 : 6 }]}>{p}</Text>)}
       </View>
+      {shared ? null : <AskUnalCard screen="day_stem" source={talk} sub={`${d.mbti} × ${d.stemName} 풀이를 기억하고 답해 줘요`} questions={DAY_STEM_QUESTIONS} />}
 
       <Section title="상황별 나" />
       <View style={s.scenes}>
         {[['연애할 때', d.love], ['일할 때', d.work], ['친구로서', d.friend]].map(([title, body], i) => (
-          <Scene key={title} n={i + 1} title={title} body={body} color={tone.accent} last={i === 2} />
+          <Scene key={title} n={i + 1} title={title} body={body} color={tone.accent} last={i === 2} link={links[i]} />
         ))}
       </View>
       {/* 운알이 알림은 풀이를 다 읽은 여기서 (아래 공유·배너까지 내려가지 않아도) */}
@@ -127,6 +145,28 @@ export default function DayStemScreen() {
     </Screen>
   );
 }
+
+/** 'OO와 OO이 만나면' 아래 운알이 질문 — 화면 내용이 같이 가서 '이런 나'로 물어도 된다 */
+const DAY_STEM_QUESTIONS = [
+  '이런 나랑 잘 맞는 사람은 어떤 MBTI, 어떤 일간이야?',
+  '이런 내가 돈을 모으려면 뭘 조심해야 할까?',
+  '요즘 자꾸 지치는 게 내 기운 때문일까?',
+];
+
+/* 상황별 나 — 내 결과 한 조각을 걸고, 열어야 보이는 것(시기·속마음)을 물음으로 남긴다 */
+const loveHook = (x?: unknown): Hook => {
+  const p = x as ThemePreview | undefined;
+  return p?.kind === 'love' && p.st
+    ? { em: p.st, title: '를 하는 사람이에요', sub: '이 연애가 결혼까지 닿는 때는 언제일까요?' }
+    : { title: '연애할 때 나도 모르게 반복하는 패턴이 있어요', sub: '그 패턴이 어디서 오는지, 언제 결실을 맺는지 볼까요?' };
+};
+const workHook = (x?: unknown): Hook => {
+  const p = x as ThemePreview | undefined;
+  return p?.kind === 'career' && p.jobs?.[0]
+    ? { em: p.jobs[0], title: ' 쪽이 잘 맞는 사람이에요', sub: '그럼 언제 치고 올라갈 수 있을까요?' }
+    : { title: '나한테 유독 잘 맞는 일이 따로 있어요', sub: '언제 치고 올라갈 수 있는지도 함께 볼까요?' };
+};
+const friendHook = (): Hook => ({ title: '가까워지고 싶은 그 사람, 나를 어떻게 생각할까요?', sub: '그 사람의 마음 온도를 미리 볼 수 있어요' });
 
 /** 홈과 같은 미래 배우자 카드 (노출·클릭 기록) */
 function SpouseBanner() {
@@ -296,13 +336,14 @@ function Bullet({ text, color }: { text: string; color: string }) {
   );
 }
 
-function Scene({ n, title, body, color, last }: { n: number; title: string; body: string; color: string; last: boolean }) {
+function Scene({ n, title, body, color, last, link }: { n: number; title: string; body: string; color: string; last: boolean; link?: React.ReactNode }) {
   return (
     <View style={[s.scene, !last && s.sceneLine]}>
       <View style={[s.num, { backgroundColor: color }]}><Text style={s.numText}>{n}</Text></View>
       <View style={{ flex: 1 }}>
         <Text accessibilityRole="header" style={s.sceneTitle}>{title}</Text>
         <Text style={[s.bodyTight, { marginTop: 2 }]}>{body}</Text>
+        {link}
       </View>
     </View>
   );
