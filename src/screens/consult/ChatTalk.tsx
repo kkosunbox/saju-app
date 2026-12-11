@@ -8,8 +8,12 @@ import PrimaryButton from '../../components/PrimaryButton';
 import PressableScale from '../../components/PressableScale';
 import Icon from '../../components/Icon';
 import BottomSheet from '../../components/BottomSheet';
-import { LineTag, LockCard } from '../../components/premium/Kit';
 import { DAY_STEM_TITLE, dayStemCaption } from '../../content/dayStem';
+import { SINSAL_TITLE } from '../../content/sinsal';
+import { ART } from '../../components/Mascot';
+import { SINSAL_MASCOT } from '../../components/SinsalSky';
+import { promosOf } from '../../services/promo/promos';
+import { todayISO } from '../../utils/date';
 import { PointPill } from '../../components/HeaderPoints';
 import { Stream, StreamBlock, StreamText } from '../../components/Stream';
 import { useApp } from '../../context/AppContext';
@@ -104,34 +108,99 @@ export function SourceBanner({ source }: { source: NonNullable<ConsultView['sour
   );
 }
 
-/** 대화 중 어울리는 리포트가 있을 때 운알이가 건네는 추가 말풍선 (문구 고정) */
+/** 추천 카드 그림 — 콘텐츠 탭·홈에서 쓰는 같은 3D 아이콘 (TOPIC_REC.key별) */
+const SUGGEST_ART: Record<string, number> = {
+  'theme-love': require('../../../assets/images/premium-love.webp'),
+  'theme-money': require('../../../assets/images/premium-money.webp'),
+  'theme-career': require('../../../assets/images/premium-career.webp'),
+  spouse: require('../../../assets/images/premium-love.webp'),
+  crush: require('../../../assets/figma/home/row-match.webp'),
+  child: require('../../../assets/figma/home/row-child.webp'),
+  life: require('../../../assets/images/premium-life.webp'),
+  lucky: require('../../../assets/images/premium-lucky.webp'),
+  'day-stem': require('../../../assets/figma/home/free-mbti.png'),
+};
+
+/** 운알톡 추천 카드 — 그림 · 제목 · 한 줄 설명 · 보러 가기. 대화 흐름을 끊지 않게 가격은 싣지 않는다 */
+function SuggestCard({ art, title, desc, onPress }: { art?: number; title: string; desc: string; onPress(): void }) {
+  return (
+    <PressableScale onPress={onPress} style={s.suggest} scaleTo={0.98} accessibilityLabel={`${title} 보러 가기`}>
+      <View style={s.suggestArt}>{art ? <Image source={art} style={s.suggestImg} contentFit="contain" accessible={false} /> : null}</View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.suggestTitle} numberOfLines={1}>{title}</Text>
+        <Text style={s.suggestDesc} numberOfLines={2}>{desc}</Text>
+      </View>
+      <View style={s.suggestGo}><Icon name="chevronRight" size={14} color={colors.accent} strokeWidth={2.4} /></View>
+    </PressableScale>
+  );
+}
+
+/** 추천 카드 하나 — 추적 키(chat_suggest_…) · 제목 · 설명 · 그림 · 이동, 카드 위 한마디 */
+interface SuggestRec { track: string; title: string; desc: string; art?: number; lead: string; go(): void }
+
+const REPORT_LEAD = '이 얘기라면 이것도 같이 보면 좋아요.';
+const FREE_LEAD = '이건 무료로 바로 볼 수 있어요.';
+
+/**
+ * 서버 turns[].suggest(consult-report.ts CHAT_SUGGESTS)의 카드. 고민 주제 리포트는 REPORT_REC 그대로,
+ * 나머지 리포트와 무료 콘텐츠는 콘텐츠 탭과 같은 제목·그림으로. 신년운세·월별 상세운세는 지금 파는 해와 달로 연다
+ */
+function suggestRecOf(report: string, nav: Nav, user: Parameters<typeof dayStemCaption>[0]): SuggestRec | null {
+  const rec = REPORT_REC[report];
+  if (rec) {
+    return {
+      track: rec.key, title: rec.title, desc: rec.desc, art: SUGGEST_ART[rec.key], lead: REPORT_LEAD,
+      go: () => nav.navigate(rec.to[0] as never, rec.to[1] as never),
+    };
+  }
+  const free = (track: string, title: string, desc: string, art: number, go: () => void): SuggestRec => ({ track, title, desc, art, lead: FREE_LEAD, go });
+  switch (report) {
+    case 'saju':
+    case 'newyear':
+    case 'monthly': {
+      const promo = promosOf(nav, todayISO())[report === 'saju' ? 'sajuDeep' : report];
+      const art = ART[report === 'saju' ? 'premium-sajuDeep' : report === 'newyear' ? 'premium-newyear' : 'premium-monthly'];
+      return { track: report, title: promo.title, desc: promo.desc, art, lead: REPORT_LEAD, go: promo.go };
+    }
+    case 'pet':
+      return {
+        track: 'pet', title: '반려동물 궁합', desc: '댕냥이와 나는 어떤 사이? 성격부터 함께 놀기 좋은 날까지',
+        art: require('../../../assets/figma/content/tile-pet.webp'), lead: REPORT_LEAD, go: () => nav.navigate('Pet'),
+      };
+    // 내 일간을 물으면 무료 MBTI × 일간으로
+    case 'day-stem':
+      return {
+        track: 'day-stem', title: DAY_STEM_TITLE, desc: `${dayStemCaption(user)} · 연애 · 일 · 잘 맞는 사람`, art: SUGGEST_ART['day-stem'],
+        lead: '내 일간은 MBTI와 엮어서 여기서 바로 볼 수 있어요.', go: () => nav.navigate('DayStem'),
+      };
+    case 'sinsal': return free('sinsal', SINSAL_TITLE, '도화살, 역마살이 내 사주에도?', SINSAL_MASCOT, () => nav.navigate('Sinsal'));
+    case 'mbti-match': return free('mbti-match', '찰떡 MBTI', '나와 가장 잘 맞는 유형', ART.mbti, () => nav.navigate('MbtiMatch'));
+    case 'character': return free('character', '사주 캐릭터', '60가지 중 나는 누구?', require('../../../assets/figma/home/free-character.webp'), () => nav.navigate('Character'));
+    case 'past-life': return free('past-life', '전생 테스트', '나는 전생에 누구였을까?', ART.pastLife, () => nav.navigate('PastLife'));
+    case 'tarot': return free('tarot', '오늘의 타로', '주제와 카드 한 장을 골라요', require('../../../assets/figma/home/analysis-tarot.webp'), () => nav.navigate('AnalysisDetail', { source: 'tarot' }));
+    case 'talisman': return free('talisman', '오늘의 부적', '매일 바뀌는 행운 카드', require('../../../assets/figma/home/free-talisman.webp'), () => nav.navigate('Talisman'));
+    case 'star': return free('star', '연예인 궁합', '오늘의 천생연분', require('../../../assets/figma/home/free-star.webp'), () => nav.navigate('StarMatch'));
+    case 'today': return free('today', '오늘의 운세', '오늘 하루의 흐름과 할 일', ART.today, () => nav.navigate('Today'));
+    case 'fortune:weekly': return free('fortune-weekly', '이번 주 운세', '이번 주 흐름 한눈에', ART.week, () => nav.navigate('Fortune', { period: 'weekly' }));
+    case 'fortune:monthly': return free('fortune-monthly', '이번 달 운세', '이번 달 흐름 한눈에', ART.month, () => nav.navigate('Fortune', { period: 'monthly' }));
+    case 'fortune:yearly': return free('fortune-yearly', '올해 운세', '올해 흐름 한눈에', ART.year, () => nav.navigate('Fortune', { period: 'yearly' }));
+    default: return null;
+  }
+}
+
+/** 대화 중 어울리는 콘텐츠가 있을 때 운알이가 건네는 추가 말풍선 (문구 고정) */
 export function SuggestBubble({ report }: { report: string }) {
   const nav = useNavigation<Nav>();
   const { user } = useApp();
-  // 내 일간을 물으면 무료 MBTI × 일간으로 (서버 turns[].suggest = day-stem)
-  if (report === 'day-stem') {
-    return (
-      <Counselor>
-        <StreamText style={s.replyText}>내 일간은 MBTI와 엮어서 여기서 바로 볼 수 있어요.</StreamText>
-        <StreamBlock>
-          <LockCard
-            mt={0} title={DAY_STEM_TITLE} desc={`${dayStemCaption(user)} · 연애 · 일 · 잘 맞는 사람`}
-            tag={<LineTag label="무료" variant="figma" />}
-            onPress={() => { trackAction('chat_suggest_day-stem'); nav.navigate('DayStem'); }}
-          />
-        </StreamBlock>
-      </Counselor>
-    );
-  }
-  const rec = REPORT_REC[report];
+  const rec = suggestRecOf(report, nav, user);
   if (!rec) return null;
   return (
     <Counselor>
-      <StreamText style={s.replyText}>이 얘기라면 이것도 같이 보면 좋아요.</StreamText>
+      <StreamText style={s.replyText}>{rec.lead}</StreamText>
       <StreamBlock>
-        <LockCard
-          mt={0} title={rec.title} desc={rec.desc} item={rec.item}
-          onPress={() => { trackAction(`chat_suggest_${rec.key}`); nav.navigate(rec.to[0] as never, rec.to[1] as never); }}
+        <SuggestCard
+          art={rec.art} title={rec.title} desc={rec.desc}
+          onPress={() => { trackAction(`chat_suggest_${rec.track}`); rec.go(); }}
         />
       </StreamBlock>
     </Counselor>
@@ -290,6 +359,12 @@ const s = StyleSheet.create({
   sourceIcon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
   sourceK: { fontSize: 11, color: colors.inkSub, letterSpacing: -0.3 },
   sourceT: { fontSize: 14, fontWeight: '700', color: colors.ink, letterSpacing: -0.5 },
+  suggest: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, paddingVertical: 12, paddingLeft: 12, paddingRight: 14, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, shadowColor: '#000', shadowOpacity: isDark ? 0 : 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  suggestArt: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
+  suggestImg: { width: 36, height: 36 },
+  suggestTitle: { ...sansW('700'), fontSize: 15, lineHeight: 20, letterSpacing: -0.6, color: colors.ink },
+  suggestDesc: { ...sansW('400'), fontSize: 12.5, lineHeight: 17, letterSpacing: -0.5, color: colors.inkMute, marginTop: 2 },
+  suggestGo: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
   sourceGo: { fontSize: 13, fontWeight: '700', color: colors.accent, letterSpacing: -0.4 },
   replyText: { ...sansW('400'), fontSize: 14, lineHeight: 24, color: colors.ink, letterSpacing: -0.7, marginRight: 5 },
   footer: { paddingHorizontal: SCREEN_PX, paddingTop: 11, backgroundColor: colors.cream, ...shadow.float, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, borderColor: isDark ? colors.line : '#EDEDED' },
