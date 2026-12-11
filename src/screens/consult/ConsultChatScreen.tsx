@@ -14,8 +14,7 @@ import { useApp } from '../../context/AppContext';
 import { usePremium } from '../../context/PremiumContext';
 import { RootStackParamList } from '../../navigation/types';
 import { catOf } from '../../services/content/consult';
-import { ConsultAnswer, ConsultFacts, consultApi, consultKeys, isFullAnswer, sourceView } from '../../services/server/consultApi';
-import { queryClient } from '../../api/query';
+import { ConsultAnswer, ConsultFacts, consultApi, consultKeys, forgetConsult, isFullAnswer, sourceView } from '../../services/server/consultApi';
 import { ApiError } from '../../api/client';
 import { colors, isDark } from '../../theme/colors';
 import { radius, sansW, txt } from '../../theme/typography';
@@ -127,8 +126,7 @@ function Chat({ id, fresh = false }: { id: number; fresh?: boolean }) {
     setDel(false);
     try {
       await consultApi.remove(id);
-      queryClient.removeQueries({ queryKey: consultKeys.one(id) });
-      queryClient.invalidateQueries({ queryKey: consultKeys.list });
+      forgetConsult(id);
       toast('대화 기록을 지웠어요');
       nav.goBack();
     } catch {

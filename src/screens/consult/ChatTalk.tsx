@@ -18,7 +18,7 @@ import { RootStackParamList } from '../../navigation/types';
 import { CHAT_CONFIG } from '../../services/content/consult';
 import { goLogin } from '../../services/loginIntent';
 import { trackAction } from '../../services/screenViews';
-import { ConsultTurn, ConsultView, consultApi, consultKeys, nextChatCost, useConsultStatus } from '../../services/server/consultApi';
+import { ConsultTurn, ConsultView, consultApi, consultKeys, forgetConsult, nextChatCost, useConsultStatus } from '../../services/server/consultApi';
 import { queryClient } from '../../api/query';
 import { ApiError } from '../../api/client';
 import { colors, isDark } from '../../theme/colors';
@@ -205,8 +205,7 @@ export default function ChatTalk({ chat, fresh }: { chat: ConsultView; fresh: bo
     setDel(false);
     try {
       await consultApi.remove(id);
-      queryClient.removeQueries({ queryKey: consultKeys.one(id) });
-      queryClient.invalidateQueries({ queryKey: consultKeys.list });
+      forgetConsult(id);
       toast('대화 기록을 지웠어요');
       nav.goBack();
     } catch {

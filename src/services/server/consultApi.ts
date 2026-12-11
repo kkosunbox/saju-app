@@ -3,8 +3,9 @@
  * 그다음은 메시지마다 5알(구독 중이면 알 없이). 알은 답이 만들어진 뒤에만 차감.
  * 예전 무거운 고민 상담(미리보기 · 100알 열기)은 기록으로만 남아 읽기만 한다.
  */
-import { useQuery } from '@tanstack/react-query';
+import { InfiniteData, useQuery } from '@tanstack/react-query';
 import { api, call } from '../../api/client';
+import { queryClient } from '../../api/query';
 import { ConsultCat } from '../content/consult';
 
 export interface ConsultAnswer {
@@ -180,6 +181,22 @@ export const consultApi = {
 
   remove: (id: number) => call(api.DELETE('/v1/consults/{id}', { params: { path: { id } } })),
 };
+
+/**
+ * 지운 대화를 캐시에서 바로 뺀다 — 무효화만 하면 다시 받아올 때까지 목록(탭 · 기록 · 메뉴)에 남아 보인다.
+ * 지운 대화는 서버에서도 다시 나오지 않는다.
+ */
+export function forgetConsult(id: number) {
+  queryClient.removeQueries({ queryKey: consultKeys.one(id) });
+  const without = (rows: ConsultView[]) => rows.filter(r => r.id !== id);
+  queryClient.setQueriesData<unknown>({ queryKey: consultKeys.list }, (data: unknown) => {
+    if (Array.isArray(data)) return without(data as ConsultView[]);
+    const inf = data as InfiniteData<ConsultView[]> | undefined;
+    if (inf && Array.isArray(inf.pages)) return { ...inf, pages: inf.pages.map(without) };
+    return data;
+  });
+  void queryClient.invalidateQueries({ queryKey: consultKeys.list });
+}
 
 /** 오늘 무료 미리보기 · 가격 (로그인했을 때만) */
 export function useConsultStatus(enabled: boolean) {
