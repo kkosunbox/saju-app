@@ -408,9 +408,6 @@ function SinsalIntro({ nickname, signs }: { nickname: string; signs: NatalSinsal
             신살 <Text style={s.count}>{signs.length}</Text>가지
           </Text>
         </View>
-        <View style={s.scene} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Image source={SINSAL_MASCOT} style={s.mascot} contentFit="contain" accessible={false} />
-        </View>
       </View>
       {signs.length ? (
         <View style={s.heroChips} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -450,8 +447,8 @@ const PLUM_DEEP = '#2E2343';
 
 const s = StyleSheet.create({
   intro: { marginTop: 16, borderRadius: 22, overflow: 'hidden', backgroundColor: '#302841' },
-  heroRow: { flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8, minHeight: 124 },
-  heroText: { flex: 1, gap: 2, paddingTop: 18 },
+  heroRow: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 14 },
+  heroText: { gap: 2 },
   owner: { ...txt.small, color: '#E6DFF3' },
   heroTitle: { ...sansW('800'), fontSize: 26, lineHeight: 42, letterSpacing: -1.2, color: '#FFFFFF' },
   count: { fontSize: 37, color: GOLD },
@@ -485,8 +482,6 @@ const s = StyleSheet.create({
   skip: { marginTop: 6, paddingHorizontal: 12, paddingVertical: 6 },
   skipText: { ...sansW('500'), fontSize: 12, lineHeight: 16, color: '#BDB2D6', textDecorationLine: 'underline' },
   skipSpace: { height: 34 },
-  scene: { width: '43%', height: 120, justifyContent: 'center' },
-  mascot: { width: '100%', height: 105 },
   spark: { position: 'absolute' },
   introCopy: { ...txt.small, color: '#D9D0EC', backgroundColor: 'rgba(20,14,40,0.45)', paddingHorizontal: 20, paddingVertical: 12 },
   teaser: { ...sansW('500'), fontSize: 13, lineHeight: 20, color: '#CFC6E6', textAlign: 'center', marginTop: 18, letterSpacing: -0.4 },
