@@ -550,7 +550,7 @@ function UnlockSheet({ item: it, wallet, loadingWallet, free, busy, who, again, 
 function PlusTag() {
   return (
     <View style={s.plusTag}>
-      <Text style={s.plusTagText} numberOfLines={1}>1+1</Text>
+      <Text style={s.plusTagText}>1+1</Text>
     </View>
   );
 }
@@ -640,7 +640,8 @@ const s = StyleSheet.create({
   hr: { height: 1, backgroundColor: colors.lineStrong },
   // 버튼 문구가 길어도 딱지는 줄어들지 않는다 (줄면 안드로이드에서 "1+1"이 두 줄로 꺾인다)
   plusTag: { flexShrink: 0, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.xs, backgroundColor: colors.accent },
-  plusTagText: { ...sansW('800'), fontSize: 12, lineHeight: 15, letterSpacing: -0.2, color: '#FFFFFF' },
+  // 안드로이드는 음수 자간 + ExtraBold에서 글자 폭을 실제보다 좁게 재서 "1+1"이 꺾이거나 …로 잘린다 — 자간을 빼고 폭을 넉넉히 잡는다
+  plusTagText: { ...sansW('800'), fontSize: 12, lineHeight: 15, color: '#FFFFFF', minWidth: 26, textAlign: 'center' },
   toast: { position: 'absolute', alignSelf: 'center', backgroundColor: colors.heroBg, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 10, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
   // 누를 수 있는 토스트는 여백까지 누를 수 있게 안쪽(Pressable)에 여백을 둔다
   toastPressable: { paddingHorizontal: 0, paddingVertical: 0 },

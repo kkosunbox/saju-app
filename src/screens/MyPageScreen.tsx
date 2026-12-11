@@ -79,7 +79,7 @@ function FirstChargeBadge() {
   }, [live, reduced, scale]);
   return (
     <Animated.View pointerEvents="none" style={[s.firstBadge, { transform: [{ scale }] }]}>
-      <Text style={s.firstBadgeText} numberOfLines={1}>1+1</Text>
+      <Text style={s.firstBadgeText}>1+1</Text>
     </Animated.View>
   );
 }
@@ -505,7 +505,8 @@ const s = StyleSheet.create({
   charge: { height: 40, paddingHorizontal: 20, borderRadius: 5, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   chargeLabel: profileType(14, '600', 17, -0.28, '#EDEDED'),
   firstBadge: { position: 'absolute', top: -8, right: -6, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 999, backgroundColor: colors.accent, borderWidth: 1.5, borderColor: colors.white },
-  firstBadgeText: profileType(11, '800', 14, -0.2, colors.white),
+  // 안드로이드가 음수 자간 + ExtraBold 폭을 좁게 재서 "1+1"이 꺾이거나 …로 잘린다 — 자간 0, 폭을 넉넉히
+  firstBadgeText: { ...profileType(11, '800', 14, 0, colors.white), minWidth: 24, textAlign: 'center' },
   firstBanner: { marginHorizontal: 16, marginBottom: 12, minHeight: 40, paddingHorizontal: 12, borderRadius: 8, backgroundColor: 'rgba(40, 178, 254, 0.1)', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   firstBannerText: profileType(13, '700', 18, -0.52, colors.accent),
 });
