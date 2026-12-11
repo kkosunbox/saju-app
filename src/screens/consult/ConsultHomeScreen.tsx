@@ -173,7 +173,7 @@ export default function ConsultHomeScreen() {
   const input = useRef<TextInputInstance>(null);
   const [text, setText] = useState('');
   const [swapTo, setSwapTo] = useState<string | null>(null);
-  // 게스트도 받는다 — 게스트는 처음 한 대화만 무료
+  // 게스트도 받는다 — 회원과 같이 하루 한 대화가 무료
   const status = useConsultStatus(!!u);
   const { confirm: confirmCost, sheet: costSheet } = useChatCostConfirm();
   // 최근 대화 HOME_ROWS개만 (이어서 할 것 · 끝난 것 구분 없이 최신순). 전체는 '대화 기록' 탭에서
@@ -300,7 +300,7 @@ export default function ConsultHomeScreen() {
               {/* 남은 무료 횟수는 따로 보여 주지 않는다 — 다 썼을 때만 한 마디 값을 알려 준다 */}
               <View style={s.hintRow}>
                 <Text style={s.hint} numberOfLines={1}>
-                  {!account && !free ? '로그인하면 매일 운알이와 무료로 이야기할 수 있어요' : ''}
+                  {!account && !free ? '로그인하면 오늘도 이어서 운알이와 이야기할 수 있어요' : ''}
                 </Text>
               </View>
               {len ? <Text style={[s.hint, len >= maxLen && { color: colors.danger }]}>{len}/{maxLen}</Text> : null}

@@ -74,7 +74,7 @@ export const ITEMS = {
   /** 등록한 가족(아이 · 엄마 · 아빠)마다 산다 (서버 child:{id}, 프로필을 고쳐도 그대로) */
   child: (childSetId: number, name: string): Item => ({ key: 'child:' + childSetId, title: name ? `${name} · 우리 아이 사주` : '우리 아이 사주', cost: 300, scope: '이 아이의 사주는 계속 볼 수 있어요', desc: '기질 유형과 매력 · 재능 TOP 3와 키워 주는 법 · 맞는 공부 방식 · 혼낼 때 · 친구 · 속상할 때 · 아이 사주 속 엄마·아빠의 자리 · 대운으로 본 자라는 흐름 · 사춘기와 입학 · 올해' }),
   crush: (compatibilityId: number, name: string): Item => ({ key: 'crush:' + compatibilityId, title: name + '님의 속마음', cost: 150, scope: '이 상대의 속마음은 계속 볼 수 있어요', desc: '마음 온도 · 그 사람 머릿속 비율 · 나를 어떻게 느끼는지와 끌리는 이유 · 남긴 고민에 대한 답 · 호감 신호 체크리스트 · 관계 속도와 오해 포인트 · 3개월 흐름 · 연락·고백하기 좋은 날 · 대화 주제와 연락하는 법' }),
-  consult: (id: string): Item => ({ key: 'consult:' + id, title: '운알톡', cost: 5, scope: '매일 대화 2개는 무료, 그다음은 한 마디 5알', desc: '운알이와 가볍게 나누는 대화 · 오늘의 운세와 리포트를 기억하고 이어서 이야기해요' }),
+  consult: (id: string): Item => ({ key: 'consult:' + id, title: '운알톡', cost: 2, scope: '매일 대화 1개는 메시지 3개까지 무료, 그다음은 답에 따라 한 마디 2~10알', desc: '운알이와 가볍게 나누는 대화 · 오늘의 운세와 리포트를 기억하고 이어서 이야기해요' }),
   pet: (petId: number, name: string): Item => ({ key: 'pet:' + petId, title: name + ' · 반려동물 궁합', cost: 150, scope: '이 아이와의 궁합은 계속 볼 수 있어요', desc: '이 아이 이야기와 매력 · 이럴 때의 마음 · 타고난 성향과 지금 모습 · 우리 사이와 엇갈리는 순간 · 하루 루틴과 놀이 · 계절별 돌봄 · 함께 놀기 좋은 날 · 아이가 보내는 편지' }),
   compat: (compatibilityId: number, name: string, relationship: Relationship = 'lover'): Item => ({
     key: 'compat:' + compatibilityId, title: name + '님과 심층 궁합', cost: 150, scope: '이 상대와의 궁합은 계속 볼 수 있어요',

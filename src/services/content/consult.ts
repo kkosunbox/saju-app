@@ -5,9 +5,9 @@
 export const CONSULT_CONFIG = { maxLen: 500, minLen: 10, cost: 100 };
 /** 운알톡 대화 — 서버 값(GET /consults/status의 chat)이 오기 전 기본값 */
 /** cost · maxCost: 무료를 다 쓴 뒤 한 마디의 최소 · 최대 알 (답의 깊이에 따라 서버가 정한다) */
-export const CHAT_CONFIG = { maxLen: 300, cost: 1, maxCost: 7, freeChatsPerDay: 2, freeTurnsPerChat: 2 };
-/** 답의 깊이별 알 — 서버 CHAT_DEPTH_COST와 같게 (되묻는 답 · 짧은 답 · 자세한 풀이) */
-export const CHAT_DEPTH_COST = { ask: 1, light: 3, deep: 7 };
+export const CHAT_CONFIG = { maxLen: 300, cost: 2, maxCost: 10, freeChatsPerDay: 1, freeTurnsPerChat: 3 };
+/** 답의 깊이별 알 범위 (되묻는 답 · 짧은 답 · 자세한 풀이, 같은 깊이면 답이 길수록 max 쪽) — 서버 값(status.chat.depthPrices)이 오기 전 · 예전 서버의 기본값 */
+export const CHAT_DEPTH_PRICES = { ask: { min: 2, max: 3 }, light: { min: 4, max: 6 }, deep: { min: 7, max: 10 } };
 
 export type ConsultCat =
   | 'love' | 'crush' | 'marriage' | 'reunion'

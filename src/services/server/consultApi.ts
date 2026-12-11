@@ -1,6 +1,6 @@
 /**
- * 운알톡 (서버 AI) — 운알이와 가볍게 나누는 대화. 하루 대화 2개까지 각 대화의 메시지 2개는 무료,
- * 그다음은 메시지마다 5알(구독 중이면 알 없이). 알은 답이 만들어진 뒤에만 차감.
+ * 운알톡 (서버 AI) — 운알이와 가볍게 나누는 대화. 회원·게스트 모두 하루 대화 1개의 메시지 3개까지 무료,
+ * 그다음은 답의 깊이와 길이에 따라 메시지마다 2~10알(구독 중이면 알 없이, 게스트는 로그인해야 이어서). 알은 답이 만들어진 뒤에만 차감.
  * 예전 무거운 고민 상담(미리보기 · 100알 열기)은 기록으로만 남아 읽기만 한다.
  */
 import { InfiniteData, useQuery } from '@tanstack/react-query';
@@ -112,12 +112,14 @@ export interface ConsultView {
   createdAt: string | null;
 }
 export interface ChatStatus {
-  /** 오늘 남은 무료 대화 수 (게스트는 전체) */
+  /** 오늘 남은 무료 대화 수 (회원·게스트 같음) */
   freeChatsLeft: number; freeChatsPerDay: number; freeTurnsPerChat: number;
   /** 무료를 다 쓴 뒤 메시지 1개의 최소 가격 — 답이 나온 뒤 답의 깊이에 따라 maxCost까지 든다 */
   cost: number;
   /** 메시지 1개의 최대 가격 (예전 서버는 없음) */
   maxCost?: number;
+  /** 답의 깊이별 알 범위 — 되묻는 답 · 짧은 답 · 자세한 풀이, 같은 깊이면 답이 길수록 max 쪽 (예전 서버는 없음) */
+  depthPrices?: Record<'ask' | 'light' | 'deep', { min: number; max: number }>;
   /** 구독 중이라 알 없이 대화 */
   unlimited: boolean;
   minLength: number; maxLength: number; maxTurns: number;
