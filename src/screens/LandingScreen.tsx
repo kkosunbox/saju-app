@@ -30,7 +30,7 @@ import { GUIDE_SLUGS, GUIDES } from "../content/guides";
 import { useApp } from "../context/AppContext";
 import { promosOf } from "../services/promo/promos";
 import { sampleUsers } from "../services/sampleUsers";
-import { useInstallDevice, useWebInstallRequest } from "../services/webInstall";
+import { APP_STORE_LIVE, useInstallDevice, useWebInstallRequest } from "../services/webInstall";
 import { analysisTheme, colors, gradients, isDark } from "../theme/colors";
 import { fonts, radius, sansW, shadow, txt } from "../theme/typography";
 import FortuneCovers, { FORTUNE_COVERS_TITLE } from "../components/home/FortuneCovers";
@@ -200,6 +200,7 @@ export default function LandingScreen() {
   const installDevice = useInstallDevice();
   const [installOpen, setInstallOpen] = useState(false);
   const { install, requesting } = useWebInstallRequest(() => setInstallOpen(true));
+  const iosShortcutFirst = installDevice === "ios" && !APP_STORE_LIVE;
   const insets = useSafeAreaInsets();
   const safeTop = webSafeTop(insets.top);
   const start = () => {
@@ -373,10 +374,11 @@ export default function LandingScreen() {
             <>
               <View style={s.installActions}>
                 <StoreInstallButtons device={installDevice} horizontal />
+                {/* App Store 출시 전 아이폰에선 스토어 버튼이 없으니 홈 화면 추가가 그 자리를 맡는다 */}
                 <PrimaryButton
                   label={installDevice === "desktop" ? "PC에 웹 앱 설치 →" : "홈 화면에 추가 →"}
-                  variant="text"
-                  small
+                  variant={iosShortcutFirst ? "solid" : "text"}
+                  small={!iosShortcutFirst}
                   onPress={install}
                   disabled={requesting}
                 />

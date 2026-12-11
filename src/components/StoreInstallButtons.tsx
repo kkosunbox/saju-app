@@ -1,9 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import PrimaryButton from './PrimaryButton';
 import { APP_STORE_LIVE, type InstallDevice } from '../services/webInstall';
 import { colors } from '../theme/colors';
-import { radius } from '../theme/typography';
 
 const STORES = {
   ios: {
@@ -24,26 +23,24 @@ export default function StoreInstallButtons({ device, variant = 'solid', horizon
   horizontal?: boolean;
   onOpenStore?(): void;
 }) {
-  const platforms = device === 'desktop' ? (['ios', 'android'] as const) : [device];
-  const inline = horizontal && device === 'desktop';
+  // App Store 출시 전에는 iOS 버튼을 아예 보이지 않는다 (누를 수 없는 버튼은 막다른 길이라서)
+  const platforms = (device === 'desktop' ? (['ios', 'android'] as const) : [device])
+    .filter(platform => platform !== 'ios' || APP_STORE_LIVE);
+  if (platforms.length === 0) return null;
+  const inline = horizontal && device === 'desktop' && platforms.length > 1;
   return (
     <View style={[s.buttons, inline && s.horizontal]}>
       {platforms.map(platform => {
         const store = STORES[platform];
-        const pending = platform === 'ios' && !APP_STORE_LIVE;
-        const tint = pending ? colors.inkMute : variant === 'solid' ? colors.white : colors.ink;
         return (
           <PrimaryButton
             key={platform}
-            label={pending ? store.label : `${store.label}에서 받기`}
-            labelStyle={pending ? s.pendingLabel : undefined}
-            disabled={pending}
-            externalHref={pending ? undefined : store.url}
+            label={`${store.label}에서 받기`}
+            externalHref={store.url}
             onPress={onOpenStore}
-            variant={pending ? 'outline' : variant}
+            variant={variant}
             style={inline ? s.inlineButton : undefined}
-            icon={<Image source={store.logo} tintColor={platform === 'ios' ? tint : undefined} style={s.logo} contentFit="contain" accessible={false} />}
-            trailing={pending ? <Text style={s.status}>출시 준비 중</Text> : null}
+            icon={<Image source={store.logo} tintColor={platform === 'ios' ? (variant === 'solid' ? colors.white : colors.ink) : undefined} style={s.logo} contentFit="contain" accessible={false} />}
           />
         );
       })}
@@ -56,15 +53,4 @@ const s = StyleSheet.create({
   horizontal: { flexDirection: 'row', flexWrap: 'wrap' },
   inlineButton: { flexGrow: 1, flexBasis: 160, minWidth: 160 },
   logo: { width: 20, height: 20 },
-  pendingLabel: { color: colors.inkSub },
-  status: {
-    paddingHorizontal: 7,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-    backgroundColor: colors.lavenderSoft,
-    color: colors.inkSub,
-    fontSize: 11,
-    fontWeight: '600',
-    letterSpacing: -0.25,
-  },
 });
