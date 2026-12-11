@@ -4,6 +4,7 @@
  */
 import { CombinedFortune, CompatibilityResult, ShareCard, User, TarotReading } from '../../types';
 import { STEMS } from '../../data/sajuData';
+import { dayStemIndex } from '../../data/dayStemTones';
 import { RELATIONSHIP_INFO } from '../../data/relationships';
 import { DayStemMbti, MbtiMatches, PastLife, Pet, SajuCharacter, StarMatchDetail, StarScore, Talisman } from '../../types/content';
 import { WEEK, stageKeyOfAge } from '../premium/helpers';
@@ -56,6 +57,8 @@ export interface ShareSpec {
   pastLife?: Pick<PastLife, 'role' | 'era'>;
   /** 내 신살 보기: 카드 제목에 나온 신살의 운알이 그림. */
   sinsal?: NatalSinsalKey;
+  /** MBTI × 일간: 내 MBTI·성별·일간 마스코트와 일간 색으로 그리는 전용 카드 */
+  dayStem?: DayStemCardData;
   /** 연예인 궁합: 드라마 장면 · 나와 연예인 실루엣 · 점수 고리를 그리는 전용 카드 */
   star?: StarCardData;
 }
@@ -226,9 +229,23 @@ export function pastLifeSpec(u: User, P: PastLife): ShareSpec {
   };
 }
 
+/** MBTI × 일간 카드 — 마스코트는 MBTI·성별·일간(갑~계 0~9)으로 고르고, 색은 일간을 따른다 */
+export interface DayStemCardData {
+  mbti: DayStemMbti['mbti'];
+  gender: 'male' | 'female';
+  stem: number;
+  /** 예: 양의 토 · 큰 산 */
+  line: string;
+  tags: string[];
+}
+
 /** MBTI × 일간 — 조합 라벨과 일간 상징만 싣는다 (생일은 넣지 않는다) */
 export function dayStemSpec(u: User, d: DayStemMbti): ShareSpec {
   return {
+    dayStem: {
+      mbti: d.mbti, gender: d.label.endsWith('남') ? 'male' : 'female', stem: dayStemIndex(d.hanja),
+      line: `${d.isYang ? '양' : '음'}의 ${d.stemName.slice(1)} · ${d.image}`, tags: d.tags,
+    },
     kind: 'MBTI × 일간', seal: d.hanja.slice(0, 1), eyebrow: `${u.nickname}님은`,
     headline: d.title, sub: d.tags.join(' '),
     detail: { label: '타고난 기운', value: `${d.image}의 ${d.stemName}` },

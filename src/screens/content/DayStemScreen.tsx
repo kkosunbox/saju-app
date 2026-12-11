@@ -28,7 +28,7 @@ import Reveal from '../../components/Reveal';
 import { Logo } from '../../components/Mascot';
 import SolidIcon from '../../components/SolidIcon';
 import { dayStemMascot, type MascotBox } from './dayStemMascots';
-import { STEMS } from '../../data/sajuData';
+import { DAY_STEM_TONES, dayStemIndex, type DayStemTone } from '../../data/dayStemTones';
 import { useOpened } from '../../services/content/opened';
 import { useApp } from '../../context/AppContext';
 import { useContentScope } from '../../context/ContentScopeContext';
@@ -204,27 +204,12 @@ function MbtiGate({ onSave }: { onSave: (mbti: MBTI) => Promise<void> }) {
   );
 }
 
-/** 일간별 색 — 히어로 바탕(위→아래)·구름 테두리빛·태그, 본문 포인트(점·번호·아이콘).
- * 피그마(경금)처럼 짙은 보석색 바탕에 구름은 테두리만 은은하게 빛나도록 */
-type Tone = { top: string; bottom: string; cloud: string; tag: string; accent: string };
-const TONES: Tone[] = [
-  { top: '#001A12', bottom: '#00281B', cloud: '#23855C', tag: '#D8F6E3', accent: '#2E9A60' }, // 갑목
-  { top: '#0B1A04', bottom: '#142A07', cloud: '#5F9230', tag: '#E7F5D3', accent: '#5B9430' }, // 을목
-  { top: '#280606', bottom: '#3B0D08', cloud: '#C44A2C', tag: '#FFE1D8', accent: '#DE5536' }, // 병화
-  { top: '#24041A', bottom: '#370827', cloud: '#C13F76', tag: '#FFDFEA', accent: '#D24C78' }, // 정화
-  { top: '#221403', bottom: '#332006', cloud: '#B47D2A', tag: '#FBEBCD', accent: '#B07A26' }, // 무토
-  { top: '#1D1208', bottom: '#2B1B0D', cloud: '#A0774A', tag: '#F5E6D5', accent: '#A47648' }, // 기토
-  { top: '#000B30', bottom: '#001444', cloud: '#55307E', tag: '#FEE0F6', accent: '#735CB2' }, // 경금 (피그마 원본)
-  { top: '#0D0A2A', bottom: '#17123F', cloud: '#6E58B8', tag: '#EAE3FF', accent: '#7F66C6' }, // 신금
-  { top: '#000E2E', bottom: '#001A48', cloud: '#2A62B4', tag: '#DBE8FF', accent: '#2D6BCB' }, // 임수
-  { top: '#001A22', bottom: '#002934', cloud: '#20879C', tag: '#D5F2F6', accent: '#1A8DA2' }, // 계수
-];
-
+type Tone = DayStemTone;
 function stemIndex(d: DayStemMbti) {
-  return Math.max(0, STEMS.findIndex(x => x.hanja === d.hanja[0]));
+  return dayStemIndex(d.hanja);
 }
 function toneOf(d: DayStemMbti): Tone {
-  return TONES[stemIndex(d)];
+  return DAY_STEM_TONES[stemIndex(d)];
 }
 
 /** 피그마 마스코트(101 칸)에서 캐릭터가 차지하는 자리 — 그림마다 여백이 달라도 캐릭터가 이 칸에 맞게(아래·가운데 기준) 키운다 */
