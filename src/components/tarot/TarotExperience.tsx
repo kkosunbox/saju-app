@@ -17,6 +17,7 @@ import { todayISO } from '../../utils/date';
 import { useWebTopBar } from '../../utils/webThemeColor';
 import Icon from '../Icon';
 import PromoSlot from '../PromoSlot';
+import { AskUnalCard } from '../ContentHooks';
 import Screen from '../Screen';
 import { ShareIconButton } from '../ShareCta';
 import { ENTRANCE_DURATION } from './entranceMotion';
@@ -38,6 +39,14 @@ const DECK_EXIT_DURATION = 460;
 /** 주제 → 그 주제를 더 깊이 보는 콘텐츠 (운알톡은 위에서 내려오는 운알이가 맡는다) */
 const PROMO_OF_TOPIC: Record<TarotTopic['key'], PromoKey> = {
   love: 'theme-love', money: 'theme-money', work: 'theme-career', relationship: 'crush',
+};
+
+/** 주제마다 카드를 본 뒤 흔히 이어 묻는 것 — '이 카드'로 물어도 운알이가 뽑은 카드를 안다 */
+const TAROT_QUESTIONS: Record<TarotTopic['key'], string[]> = {
+  love: ['이 카드가 그 사람 마음이라면 어떤 뜻이야?', '이 흐름이면 먼저 연락해도 될까?', '내 사주로 보면 인연은 언제 들어와?'],
+  money: ['이 카드대로면 지금 돈을 써도 될까?', '이 흐름에서 조심할 지출은 뭐야?', '내 사주로 보면 돈이 모이는 때는 언제야?'],
+  work: ['이 카드대로면 지금 옮겨도 될까?', '이 흐름에서 일할 때 조심할 건 뭐야?', '내 사주로 보면 나한테 맞는 일은 뭐야?'],
+  relationship: ['이 카드가 그 사람과의 관계라면 어떤 뜻이야?', '이 흐름이면 먼저 손 내밀어도 될까?', '요즘 사람 관계가 자꾸 꼬이는 이유가 뭘까?'],
 };
 
 /** topic: 이 주제를 오늘 뽑았으면 그 결과를 바로 연다 (운알톡 대화에서 돌아올 때) */
@@ -357,6 +366,11 @@ function TarotSession({ userId, nickname, date, onDateChange, initialTopic }: {
                     </View>
                     </Appear>
                     <Appear animate={animateReveal} delay={280} style={s.stretch}>
+                    {/* 풀이 다음 — 이 카드를 기억한 운알이에게 이어서 (서버가 카드와 풀이를 같이 읽는다) */}
+                    {detail ? (
+                      <AskUnalCard night screen={`tarot_${topic.key}`} source={tarotChatSource(topic.key, topic.label, selected.id, reversed, detail)}
+                        sub={`${selected.name} 카드 풀이를 기억하고 답해 줘요`} questions={TAROT_QUESTIONS[topic.key]} style={s.ask} />
+                    ) : null}
                     <Pressable accessibilityRole="button" onPress={reset} style={({ pressed }) => [s.restart, pressed && s.pressed]}>
                       <Icon name="refresh" size={16} color={NIGHT} />
                       <Text style={s.restartText}>다른 주제 보기</Text>
@@ -500,6 +514,7 @@ const s = StyleSheet.create({
   restart: { alignSelf: 'stretch', justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 8, minHeight: 48, padding: 10, marginTop: 12, borderRadius: 8, backgroundColor: GOLD },
   restartText: { ...sansW('700'), color: NIGHT, fontSize: 15 },
   promo: { alignSelf: 'stretch', marginTop: 12 },
+  ask: { marginTop: 16, marginBottom: 4 },
   localReset: { ...sansW('500'), color: MUTE, fontSize: 13, textDecorationLine: 'underline' },
   change: { alignSelf: 'center', justifyContent: 'center', minHeight: 44, paddingHorizontal: 14 },
   changeText: { ...sansW('600'), color: GOLD, fontSize: 14, textDecorationLine: 'underline' },

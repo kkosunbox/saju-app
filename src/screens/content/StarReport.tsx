@@ -1,5 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useNavigation } from '@/navigation/compat';
+import { usePromoTrack } from '../../components/PromoSlot';
 import { Image } from 'expo-image';
 import Card from '../../components/Card';
 import ScoreBar from '../../components/ScoreBar';
@@ -12,7 +14,8 @@ import { radius, sansW, txt } from '../../theme/typography';
 import type { User } from '../../types';
 import type { StarMatchDetail } from '../../types/content';
 
-const THREAD = isDark ? '#E6A9C3' : '#B96284';
+/** 연예인 궁합의 장밋빛 — 점수 막대 · 글머리 (이어 보기 글자색도 이것) */
+export const THREAD = isDark ? '#E6A9C3' : '#B96284';
 /** 피그마 연예인 궁합 — 하트·번호 동그라미 색 */
 const ROSE = '#B05779';
 const CHEMI_BG = isDark ? '#3A2530' : '#FEF0F3';
@@ -66,8 +69,11 @@ export function StarHero({ me, star, eyebrow }: { me: Pick<User, 'nickname' | 'g
   );
 }
 
-/** 연예인 궁합 풀이 (피그마 '자세히 보기') — 분야 점수 · 케미 유형 · 왜 잘 맞을까 · 함께라면 · 연인이라면 · 드라마 · 이런 순간 */
-export function StarSections({ me, star }: { me: Pick<User, 'nickname'>; star: StarMatchDetail }) {
+/**
+ * 연예인 궁합 풀이 (피그마 '자세히 보기') — 분야 점수 · 케미 유형 · 왜 잘 맞을까 · 함께라면 · 연인이라면 · 드라마 · 이런 순간
+ * loverFoot: '만약 우리가 연인이라면?' 카드 아래쪽에 붙일 것 (상상 속 연애 → 현실의 내 연애로 잇는 한 줄)
+ */
+export function StarSections({ me, star, loverFoot }: { me: Pick<User, 'nickname'>; star: StarMatchDetail; loverFoot?: React.ReactNode }) {
   return (
     <>
       <Card style={{ marginTop: 16 }}>
@@ -106,6 +112,7 @@ export function StarSections({ me, star }: { me: Pick<User, 'nickname'>; star: S
       {star.lover ? (
         <>
           <Head title="만약 우리가 연인이라면?" />
+          <View style={s.loverBox}>
           <View style={s.lover}>
             <View style={s.loverCol}>
               <Text style={s.loverLabel}>먼저 다가가는 사람</Text>
@@ -116,6 +123,8 @@ export function StarSections({ me, star }: { me: Pick<User, 'nickname'>; star: S
               <Text style={s.loverLabel}>우리의 연애 스타일</Text>
               <Text style={s.loverValue} numberOfLines={1}>{star.lover.style}</Text>
             </View>
+          </View>
+          {loverFoot ? <View style={s.loverFoot}>{loverFoot}</View> : null}
           </View>
         </>
       ) : null}
@@ -154,7 +163,44 @@ export function StarSections({ me, star }: { me: Pick<User, 'nickname'>; star: S
   );
 }
 
+/**
+ * 이 연예인을 궁합 상대로 — 이름 · 양력 생일 · 성별을 채운 궁합 상대 추가 화면으로 (저장은 거기서 궁합을 볼 때).
+ * 풀이를 다 읽은 자리에, 이 화면의 장밋빛 카드로 두 사람을 나란히 보여 주고 버튼은 채워서 눈에 띄게.
+ */
+export function StarCompatCta({ screen, me, star }: { screen: string; me: Pick<User, 'nickname' | 'gender'>; star: StarMatchDetail }) {
+  const nav = useNavigation();
+  const onPress = usePromoTrack(screen, 'compat:star', () => nav.navigate('Compatibility', { star: { nickname: star.name, birthDate: star.birthDate, gender: star.gender } }));
+  return (
+    <View style={s.cta}>
+      <View style={s.ctaHead}>
+        <View style={s.ctaPair}>
+          <StarAvatar name={me.nickname} gender={me.gender} size={40} />
+          <Image source={require('../../../assets/figma/content/star/favorite-fill.svg')} style={s.ctaHeart} accessible={false} />
+          <StarAvatar name={star.name} gender={star.gender} size={40} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={s.ctaTitle}>{star.name}님과 진짜 궁합은 어떨까요?</Text>
+          <Text style={s.ctaSub}>오늘의 궁합은 매일 바뀌지만, 생일로 보는 두 사람의 궁합은 그대로예요</Text>
+        </View>
+      </View>
+      <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.ctaButton, pressed && { opacity: 0.8 }]}>
+        <Text style={s.ctaButtonText}>궁합 상대로 추가하고 보기</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const TIGHT = Platform.OS === 'android' ? { includeFontPadding: false } : {};
 const s = StyleSheet.create({
+  cta: { marginTop: 24, padding: 16, borderRadius: radius.lg, backgroundColor: CHEMI_BG },
+  ctaHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  ctaPair: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  ctaHeart: { width: 14, height: 14 },
+  ctaTitle: { ...sansW('700'), fontSize: 15, lineHeight: 20, letterSpacing: -0.6, color: colors.ink, ...TIGHT },
+  ctaSub: { ...sansW('400'), fontSize: 12.5, lineHeight: 17, letterSpacing: -0.5, color: isDark ? colors.inkSub : '#555555', marginTop: 3, ...TIGHT },
+  ctaButton: { marginTop: 14, height: 46, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: ROSE },
+  ctaButtonText: { ...sansW('700'), fontSize: 15, lineHeight: 18, letterSpacing: -0.6, color: '#FFFFFF', ...TIGHT },
+
   head: { ...sansW('800'), fontSize: 16, lineHeight: 19, letterSpacing: -0.64, color: isDark ? colors.ink : '#000000' },
   hero: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: '#0C030D', paddingTop: 20, paddingBottom: 20, alignItems: 'center' },
   deco: { position: 'absolute', width: 15.6, height: 14.8 },
@@ -179,7 +225,9 @@ const s = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 7 },
   tag: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 30, backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : '#FFFFFF' },
   tagText: { ...sansW('600'), fontSize: 12, lineHeight: 14, color: isDark ? colors.ink : 'rgba(0,0,0,0.8)' },
-  lover: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.lg, backgroundColor: colors.card, paddingTop: 12, paddingBottom: 13 },
+  loverBox: { borderRadius: radius.lg, backgroundColor: colors.card, paddingTop: 12, paddingBottom: 13 },
+  lover: { flexDirection: 'row', alignItems: 'center' },
+  loverFoot: { paddingHorizontal: 16, paddingBottom: 1 },
   loverCol: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4, paddingHorizontal: 8 },
   loverHeart: { width: 16, height: 16 },
   loverLabel: { ...sansW('400'), fontSize: 12, lineHeight: 18, letterSpacing: -0.6, color: isDark ? colors.inkSub : '#000000' },

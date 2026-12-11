@@ -15,14 +15,18 @@ import { useFreeContent } from '../../services/server/contentApi';
 import LoadingScreen from '../../components/LoadingScreen';
 import { colors } from '../../theme/colors';
 import { radius, sansW, txt } from '../../theme/typography';
-import { characterSpec } from '../../services/share/shareSpecs';
+import { josa, characterSpec } from '../../services/share/shareSpecs';
 import CharacterScene, { CharacterAvatar } from '../../components/CharacterScene';
 import { characterScene, CHARACTER_ENERGY_LABELS, CHARACTER_PALETTES, CHARACTER_SHARE_THEMES } from '../../data/characterScene';
 import FriendCompare from '../../components/FriendCompare';
 import PillarSlot from '../../components/PillarSlot';
 import Reveal from '../../components/Reveal';
 import { useOpened } from '../../services/content/opened';
-import PromoSlot from '../../components/PromoSlot';
+import NatalTeaser from '../../components/NatalTeaser';
+import { AskUnalCard, HookLink, type Hook } from '../../components/ContentHooks';
+import { useContentScope } from '../../context/ContentScopeContext';
+import { useSharedView } from '../../context/SharedViewContext';
+import { freeContentChatSource } from '../../services/server/consultApi';
 import SolidIcon from '../../components/SolidIcon';
 import { PointPill } from '../../components/HeaderPoints';
 import { promosOf } from '../../services/promo/promos';
@@ -32,22 +36,28 @@ export default function CharacterScreen() {
   const nav = useNavigation();
   const { user: u, today } = useApp();
   const card = useRef<ViewInstance>(null);
+  const scope = useContentScope();
+  const shared = !!useSharedView();
   const q = useFreeContent('character');
   const draw = useOpened('character');
   const [drawn, setDrawn] = useState(false);
   if (!u) return null;
-  if (!q.data || !draw.ready) return <LoadingScreen title="나의 사주 캐릭터" error={q.error} onRetry={q.refetch} />;
+  if (!q.data || !draw.ready) return <LoadingScreen title={TITLE} error={q.error} onRetry={q.refetch} />;
   const c = q.data;
   const scene = characterScene(c.hanja, c.name);
   const palette = scene?.palette ?? CHARACTER_PALETTES[c.element];
   const energyLabel = scene?.energyLabel ?? CHARACTER_ENERGY_LABELS[c.element];
   // 첫 정보 박스 색·하트 색 — 오행마다 다르다
   const info = CHARACTER_SHARE_THEMES[scene?.element ?? c.element];
+  const promos = promosOf(nav, today);
+  const talk = freeContentChatSource('character', TITLE, scope?.profileId);
+  // 공유 링크로 연 화면에는 이어 보기를 두지 않는다
+  const hook = (node: React.ReactNode) => (shared ? null : node);
 
   // 처음엔 60갑자 슬롯에서 내 일주를 찾는다
   if (!draw.opened) {
     return (
-      <Screen title="나의 사주 캐릭터" back>
+      <Screen title={TITLE} back>
         {/* 누구 것을 볼지 — 다른 콘텐츠와 같은 프로필 선택 (메인 오늘의 운세 선택과는 따로) */}
         <ProfileSwitch style={{ marginBottom: 12 }} />
         <Text style={[txt.title, { marginTop: 8 }]}>60가지 사주 캐릭터 중{'\n'}{u.nickname}님은 누구일까?</Text>
@@ -59,7 +69,7 @@ export default function CharacterScreen() {
   const wrap = (node: React.ReactNode) => (drawn ? <Reveal>{node}</Reveal> : node);
 
   return (
-    <Screen title="나의 사주 캐릭터" back right={<View style={s.headRight}><PointPill attendHint quiet /><ShareIconButton spec={characterSpec(u, c)} /></View>}>
+    <Screen title={TITLE} back talk={shared ? undefined : talk} right={<View style={s.headRight}><PointPill attendHint quiet /><ShareIconButton spec={characterSpec(u, c)} /></View>}>
       <ProfileSwitch style={{ marginBottom: 12 }} />
       <FriendCompare route="Character" spec={characterSpec(u, c)} />
       {wrap(
@@ -89,13 +99,21 @@ export default function CharacterScreen() {
         <Text style={s.foot}>생일로 찾은 60가지 사주 캐릭터 중 하나</Text>
       </View>
       )}
-      <ShareActions spec={characterSpec(u, c)} title="나의 사주 캐릭터를 공유해 볼까요?" sub="서로가 찰떡 캐릭터인지 확인해 보세요" marginTop={16} />
+      {/* 캐릭터 카드 바로 아래 — 캐릭터를 정한 일주 두 글자만 원국표에 밝히고, 나머지 글자는 상세 사주로 */}
+      {hook(
+        <View style={s.teaser}>
+          <NatalTeaser screen={SCREEN} promo={promos.sajuDeep} color={colors.purpleSoft} lit="pillar"
+            title={() => `${c.name}${josa(c.name, '은', '는')} 태어난 날 두 글자로 정해져요`}
+            body={rest => `내 사주엔 ${rest} 글자가 더 있어요. 이 글자들이 캐릭터를 돕는지 누르는지에 따라, 같은 ${c.name}${josa(c.name, '이라도', '라도')} 살아가는 모습이 달라져요.`} />
+        </View>,
+      )}
 
       <SubHead title="이런 사람이에요" caption={c.core} />
       <Card>
         {c.traits.map(t => <Bullet key={t} textStyle={txt.body}>{t}</Bullet>)}
         <Text style={[txt.body, { marginTop: 10, fontSize: 14 }]}>속마음 · {c.inner}</Text>
       </Card>
+      {hook(<AskUnalCard screen={SCREEN} source={talk} sub={`${c.name} 캐릭터를 기억하고 답해 줘요`} questions={CHARACTER_QUESTIONS} />)}
 
       <SubHead title="찰떡 캐릭터" caption="함께 있으면 편안한 기운" />
       <Card>
@@ -115,13 +133,26 @@ export default function CharacterScreen() {
           </View>
         ) : null}
         <Text style={[txt.small, { marginTop: 10 }]}>공유하고 찰떡 캐릭터를 비교해 보세요</Text>
+        {hook(<HookLink screen={SCREEN} promo={promos.crush} track="crush:friend" color={colors.purpleSoft} hook={friendHook} />)}
       </Card>
 
-      <View style={s.cta}><PromoSlot screen="character" promo={promosOf(nav, today).sajuDeep} tone="mint" title="내 사주를 더 깊이 알고 싶다면" /></View>
+      <ShareActions spec={characterSpec(u, c)} title="나의 사주 캐릭터를 공유해 볼까요?" sub="서로가 찰떡 캐릭터인지 확인해 보세요" marginTop={24} />
     </Screen>
   );
 }
 
+
+const TITLE = '나의 사주 캐릭터';
+const SCREEN = 'character';
+
+/** '이런 사람이에요' 아래 운알이 질문 — 화면 내용이 같이 가서 '내 캐릭터'로 물어도 된다 */
+const CHARACTER_QUESTIONS = [
+  '이런 내 속마음, 주변에선 어떻게 볼까?',
+  '내 캐릭터가 지칠 때는 어떻게 쉬면 좋아?',
+  '내 캐릭터한테 잘 맞는 일은 뭐야?',
+];
+
+const friendHook = (): Hook => ({ title: '찰떡 캐릭터 같은 그 사람, 실제로도 나와 맞을까요?', sub: '두 사람의 사주로 그 사람의 마음 온도를 볼 수 있어요' });
 
 const s = StyleSheet.create({
   headRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -146,5 +177,6 @@ const s = StyleSheet.create({
   friendArt: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
   basis: { fontSize: 13, fontWeight: '600', color: colors.purpleSoft, marginTop: 4 },
   reasons: { marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  cta: { marginTop: 24 },
+  // 원국표 카드 자체 위 여백(12)에 더해 캐릭터 카드에서 16
+  teaser: { marginTop: 4 },
 });

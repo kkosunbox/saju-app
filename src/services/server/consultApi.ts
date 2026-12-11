@@ -55,6 +55,10 @@ export const dayStemChatSource = (title: string, profileId?: number | null): Cha
 export const sinsalChatSource = (title: string, profileId?: number | null): ChatSource =>
   ({ type: 'content', ref: profileId ? `sinsal@${profileId}` : 'sinsal', title });
 
+/** 전생 테스트 · 사주 캐릭터 · 찰떡 MBTI 화면에서 운알톡을 시작할 때 — 보고 있는 프로필의 뽑은 결과를 읽게 붙인다 (past-life@45) */
+export const freeContentChatSource = (contentKey: 'past-life' | 'character' | 'mbti-match', title: string, profileId?: number | null): ChatSource =>
+  ({ type: 'content', ref: profileId ? `${contentKey}@${profileId}` : contentKey, title });
+
 /** 주간·월간·연간 운세 화면에서 운알톡을 시작할 때 — 화면이 읽은 날짜(KST)로 같은 기간을 가리킨다 */
 export const periodChatSource = (period: 'weekly' | 'monthly' | 'yearly', date: string, title: string): ChatSource =>
   ({ type: 'period_fortune', ref: `${period}:${date}`, title });

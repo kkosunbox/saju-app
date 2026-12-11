@@ -24,7 +24,11 @@ import MbtiArt from '../../components/MbtiArt';
 import MbtiScoreRing from '../../components/MbtiScoreRing';
 import Reveal from '../../components/Reveal';
 import { useOpened } from '../../services/content/opened';
-import PromoSlot from '../../components/PromoSlot';
+import { AskUnalCard, HookLink, type Hook } from '../../components/ContentHooks';
+import { useContentScope } from '../../context/ContentScopeContext';
+import { useSharedView } from '../../context/SharedViewContext';
+import { freeContentChatSource } from '../../services/server/consultApi';
+import type { SpousePreview } from '../../types/premium';
 import { promosOf } from '../../services/promo/promos';
 
 const LIME = '#DFEEA5';
@@ -36,19 +40,25 @@ export default function MbtiMatchScreen() {
   const { user: u, today } = useApp();
   const card = useRef<ViewInstance>(null);
   const [showAll, setShowAll] = useState(false);
+  const scope = useContentScope();
+  const shared = !!useSharedView();
   const q = useFreeContent('mbti-match');
   const draw = useOpened('mbti-match');
   const [drawn, setDrawn] = useState(false);
   if (!u) return null;
-  if (!q.data || !draw.ready) return <LoadingScreen title="찰떡 MBTI" error={q.error} onRetry={q.refetch} />;
+  if (!q.data || !draw.ready) return <LoadingScreen title={TITLE} error={q.error} onRetry={q.refetch} />;
   const { best, worst, all } = q.data;
   const top = best[0];
+  const promos = promosOf(nav, today);
+  const talk = freeContentChatSource('mbti-match', TITLE, scope?.profileId);
+  // 공유 링크로 연 화면에는 이어 보기를 두지 않는다
+  const hook = (node: React.ReactNode) => (shared ? null : node);
 
   const wrap = (node: React.ReactNode) => (drawn ? <Reveal>{node}</Reveal> : node);
   // 처음엔 엎어 둔 16장 — 다 뒤집히면 결과 화면
   if (!draw.opened) {
     return (
-      <Screen title="찰떡 MBTI" back>
+      <Screen title={TITLE} back>
         {/* 누구 것을 볼지 — 다른 콘텐츠와 같은 프로필 선택 (메인 오늘의 운세 선택과는 따로) */}
         <ProfileSwitch style={{ marginBottom: 12 }} />
         <Text style={[txt.title, { marginTop: 8 }]}>16가지 MBTI 중{'\n'}{u.nickname}님의 찰떡은?</Text>
@@ -59,7 +69,7 @@ export default function MbtiMatchScreen() {
   }
 
   return (
-    <Screen title="찰떡 MBTI" back right={<ShareIconButton spec={mbtiSpec(u, q.data)} />}>
+    <Screen title={TITLE} back talk={shared ? undefined : talk} right={<ShareIconButton spec={mbtiSpec(u, q.data)} />}>
       <ProfileSwitch style={{ marginBottom: 12 }} />
       <FriendCompare route="MbtiMatch" spec={mbtiSpec(u, q.data)} />
       {/* 결과 카드 */}
@@ -116,6 +126,7 @@ export default function MbtiMatchScreen() {
           </Card>
         ))}
       </View>
+      {hook(<HookLink screen={SCREEN} promo={promos.spouse} track="spouse:top" color={colors.mbti} hook={spouseHook} variant="card" />)}
 
       <SubHead title="조금 노력이 필요한 사이" />
       <Card>
@@ -127,7 +138,14 @@ export default function MbtiMatchScreen() {
           <Text style={[s.topScore, { color: colors.inkMute }]}>{worst.score}</Text>
         </View>
         <Text style={[txt.body, { marginTop: 8, fontSize: 14 }]}>보는 방식이 많이 달라 오해가 생기기 쉬워요. 대신 서로의 다름을 인정하면 가장 크게 배우는 사이이기도 해요. {u.mbti}인 내가 &apos;{MBTI_INFO[u.mbti].watch}&apos;만 조심하면 충분해요.</Text>
+        {hook(<HookLink screen={SCREEN} promo={promos.crush} track="crush:worst" color={colors.mbti} hook={() => worstHook(worst.type)} />)}
       </Card>
+      {hook(<AskUnalCard screen={SCREEN} source={talk} sub={`${u.mbti}의 찰떡 · 노력이 필요한 유형을 기억하고 답해 줘요`} questions={[
+        // MBTI는 모두 J · P(제이 · 피)로 끝나서 늘 '랑'
+        `${worst.type}랑은 어떻게 지내면 좋아?`,
+        `${top.type}인 사람한테는 어떻게 다가가면 좋아?`,
+        '사주로 보면 나랑 잘 맞는 사람은 어떤 사람이야?',
+      ]} />)}
 
       <SubHead title="16가지 MBTI 궁합 순위" />
       <Card style={{ gap: 12 }}>
@@ -141,11 +159,24 @@ export default function MbtiMatchScreen() {
         <PressableScale onPress={() => setShowAll(v => !v)} hitSlop={8}><Text style={s.more}>{showAll ? '접기' : '전체 16개 보기'}</Text></PressableScale>
       </Card>
 
-      <View style={s.cta}><PromoSlot screen="mbti_match" promo={promosOf(nav, today).crush} tone="lime" title="특정한 사람과의 궁합이 궁금하다면?" /></View>
-      <Text style={[txt.caption, { textAlign: 'center', marginTop: 16 }]}>MBTI 궁합은 재미로 보는 성향 조합이에요.</Text>
+      <Text style={[txt.caption, { textAlign: 'center', marginTop: 24 }]}>MBTI 궁합은 재미로 보는 성향 조합이에요.</Text>
     </Screen>
   );
 }
+
+const TITLE = '찰떡 MBTI';
+const SCREEN = 'mbti_match';
+
+/* MBTI 궁합에서 실제 사람 · 실제 짝으로 — 사주로만 볼 수 있는 것을 물음으로 남긴다 */
+const spouseHook = (x?: unknown): Hook => {
+  const p = x as SpousePreview | undefined;
+  return p?.headline
+    ? { pre: '내 짝은 ', em: p.headline, title: `${euro(p.headline)} 그려져요`, sub: '그 사람을 언제, 어디서 만나게 될까요?' }
+    : { title: '내 사주가 그리는 배우자는 어떤 사람일까요?', sub: '미래 배우자의 성격과 만나는 때를 볼 수 있어요' };
+};
+/** '으로/로' — 받침이 없거나 ㄹ이면 '로' */
+const euro = (w: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 && c % 28 !== 8 ? '으로' : '로'; };
+const worstHook = (type: string): Hook => ({ title: `주변에 ${type}인 사람이 있다면?`, sub: '두 사람의 사주로 그 사람의 마음 온도를 볼 수 있어요' });
 
 const s = StyleSheet.create({
   // 피그마 482:1517 — 327×219, 밤하늘 구름 배경
@@ -168,5 +199,4 @@ const s = StyleSheet.create({
   topScore: { fontSize: 16, fontWeight: '700', color: colors.ink, letterSpacing: -0.6 },
   together: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: colors.mbti, letterSpacing: -0.6, marginTop: 8 },
   more: { fontSize: 13, color: colors.purpleSoft, fontWeight: '600', textAlign: 'center' },
-  cta: { marginTop: 24 },
 });

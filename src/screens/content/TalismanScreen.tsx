@@ -30,7 +30,7 @@ import { GIFT_TALISMANS } from '../../content/giftTalismans';
 import { useOpened } from '../../services/content/opened';
 import PromoSlot from '../../components/PromoSlot';
 import { useNavigation } from '@/navigation/compat';
-import { promosOf } from '../../services/promo/promos';
+import { promosOf, type Promo, type PromoKey } from '../../services/promo/promos';
 
 const LUCK_ICONS = {
   color: require('../../../assets/figma/talisman/color.svg'),
@@ -231,8 +231,8 @@ export default function TalismanScreen() {
             ))}
           </View>
           <Text style={s.tip}>휴대폰 배경화면으로 저장해 두고 하루를 시작해 보세요.</Text>
-          {/* 오늘의 행운 다음은 중요한 날을 고르는 길일 찾기 */}
-          <View style={{ marginTop: 24 }}><PromoSlot screen="talisman" promo={promosOf(nav, today).lucky} tone="gold" title="중요한 일, 좋은 날에 하고 싶다면" /></View>
+          {/* 오늘의 행운 다음은 그날 부적 글자에 맞는 이야기 — 財는 재물, 新은 인연, 機 · 挑 · 學 · 集은 일, 그 밖은 길일 찾기 */}
+          <View style={{ marginTop: 24 }}><TalismanPromo hanja={t.hanja} promos={promosOf(nav, today)} /></View>
         </>}
       </> : <>
         <View style={s.form}>
@@ -270,6 +270,21 @@ export default function TalismanScreen() {
       </>}
     </Screen>
   );
+}
+
+/** 부적 글자 → 그 기운을 더 길게 보는 콘텐츠와 카드 제목 */
+const TALISMAN_PROMO: Record<string, [PromoKey, (hanja: string) => string]> = {
+  財: ['theme-money', h => `오늘은 ${h} 부적 · 돈이 모이는 때는 따로 있어요`],
+  新: ['theme-love', h => `오늘은 ${h} 부적 · 인연이 들어오는 해는 언제일까요?`],
+  機: ['theme-career', h => `오늘은 ${h} 부적 · 커리어가 올라가는 때는 언제일까요?`],
+  挑: ['theme-career', h => `오늘은 ${h} 부적 · 커리어가 올라가는 때는 언제일까요?`],
+  學: ['theme-career', h => `오늘은 ${h} 부적 · 나한테 맞는 일은 따로 있어요`],
+  集: ['theme-career', h => `오늘은 ${h} 부적 · 나한테 맞는 일은 따로 있어요`],
+};
+
+function TalismanPromo({ hanja, promos }: { hanja: string; promos: Record<PromoKey, Promo> }) {
+  const [key, title] = TALISMAN_PROMO[hanja] ?? (['lucky', () => '중요한 일, 좋은 날에 하고 싶다면'] as const);
+  return <PromoSlot screen="talisman" promo={promos[key]} tone="gold" title={title(hanja)} teaser />;
 }
 
 const FRAME_W = 311, FRAME_H = 548;

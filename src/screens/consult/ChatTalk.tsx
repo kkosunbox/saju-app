@@ -67,6 +67,9 @@ function sourceRoute(source: NonNullable<ConsultView['source']>): [string, objec
   if (key === 'spouse') return ['Spouse'];
   if (key === 'day-stem') return ['DayStem'];
   if (key === 'sinsal') return ['Sinsal'];
+  if (key === 'past-life') return ['PastLife'];
+  if (key === 'character') return ['Character'];
+  if (key === 'mbti-match') return ['MbtiMatch'];
   if (kind === 'theme' && arg) return ['Theme', { kind: arg }];
   if (kind === 'monthly' && arg) {
     const [y, m] = arg.split('-').map(Number);

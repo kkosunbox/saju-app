@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
-import { usePromoTrack } from '../../components/PromoSlot';
+import { useNavigation } from '@/navigation/compat';
 import Screen from '../../components/Screen';
-import PressableScale from '../../components/PressableScale';
+import { AskUnalCard, HookLink, type Hook } from '../../components/ContentHooks';
 import ShareActions from '../../components/ShareActions';
 import { ShareIconButton } from '../../components/ShareCta';
 import ProfileSwitch from '../../components/premium/ProfileSwitch';
@@ -14,17 +13,24 @@ import Reveal from '../../components/Reveal';
 import { useOpened } from '../../services/content/opened';
 import { Logo } from '../../components/Mascot';
 import PastLifeArt from '../../components/PastLifeArt';
-import Icon from '../../components/Icon';
 import { useApp } from '../../context/AppContext';
+import { useContentScope } from '../../context/ContentScopeContext';
+import { useSharedView } from '../../context/SharedViewContext';
+import { promosOf } from '../../services/promo/promos';
+import { freeContentChatSource } from '../../services/server/consultApi';
+import type { SpousePreview, ThemePreview } from '../../types/premium';
 import { useFreeContent } from '../../services/server/contentApi';
 import LoadingScreen from '../../components/LoadingScreen';
-import { pastLifeSpec } from '../../services/share/shareSpecs';
+import { josa, pastLifeSpec } from '../../services/share/shareSpecs';
 import { pastLifeStory } from '../../content/pastLife';
 import { colors, isDark } from '../../theme/colors';
 import { radius, sansW, txt } from '../../theme/typography';
 
 export default function PastLifeScreen() {
-  const { user: u } = useApp();
+  const { user: u, today } = useApp();
+  const nav = useNavigation();
+  const scope = useContentScope();
+  const shared = !!useSharedView();
   const q = useFreeContent('past-life');
   const draw = useOpened('past-life');
   const [drawn, setDrawn] = useState(false);
@@ -33,10 +39,14 @@ export default function PastLifeScreen() {
   const P = q.data;
   const story = pastLifeStory(P);
   const spec = pastLifeSpec(u, P);
+  const promos = promosOf(nav, today);
+  const talk = freeContentChatSource('past-life', TITLE, scope?.profileId);
+  // 장마다 그 이야기를 이번 생으로 잇는 이어 보기 (공유 링크로 연 화면에는 두지 않는다)
+  const hook = (node: React.ReactNode) => (shared ? null : node);
 
   if (!draw.opened) {
     return (
-      <Screen title="전생 테스트" back>
+      <Screen title={TITLE} back>
         {/* 누구 것을 볼지 — 다른 콘텐츠와 같은 프로필 선택 (메인 오늘의 운세 선택과는 따로) */}
         <ProfileSwitch style={{ marginBottom: 12 }} />
         <View style={s.introMeta}><Text style={s.kicker}>전생 기록서</Text><Text style={txt.caption}>무료 · 결과 전체 공개</Text></View>
@@ -70,7 +80,7 @@ export default function PastLifeScreen() {
 
   return (
     // key: 기록을 연 뒤 새 화면처럼 맨 위부터 보이게
-    <Screen key="result" title="전생 테스트" back contentStyle={s.content} right={<ShareIconButton spec={spec} />}>
+    <Screen key="result" title={TITLE} back contentStyle={s.content} right={<ShareIconButton spec={spec} />} talk={shared ? undefined : talk}>
       <ProfileSwitch style={{ marginBottom: 12 }} />
       <FriendCompare route="PastLife" spec={spec} />
       {drawn ? <Reveal>{record}</Reveal> : record}
@@ -93,6 +103,7 @@ export default function PastLifeScreen() {
         <Text accessibilityRole="header" style={s.cardTitle}>시간을 건너 남은 것</Text>
         <Text style={s.trait}>{P.carried}</Text>
         <Text style={s.traitBody}>{story.echo}</Text>
+        {hook(<HookLink screen={SCREEN} promo={promos['theme-career']} track="theme:career:talent" color={colors.accent} hook={talentHook} />)}
       </View>
 
       <Section number="03" title="반복하던 마음에서 한 걸음 더" />
@@ -110,7 +121,10 @@ export default function PastLifeScreen() {
         </View>
         <Text style={s.body}>{story.connection}</Text>
         <Text style={s.bondNote}>띠는 이야기의 단서예요. 실제 인연은 함께 쌓는 시간 속에서 알아가세요.</Text>
+        {/* 크림색 인연 카드에는 같은 계열의 금빛으로 */}
+        {hook(<HookLink screen={SCREEN} promo={promos.spouse} track="spouse:bond" color={BOND_GOLD} hook={bondHook} />)}
       </View>
+      {hook(<AskUnalCard screen={SCREEN} source={talk} sub={`${P.era} ${P.role} 이야기를 기억하고 답해 줘요`} questions={PAST_LIFE_QUESTIONS} style={{ marginTop: 16 }} />)}
 
       <ShareActions spec={spec} title="우리, 전생에도 알던 사이일까?" sub="서로의 전생이 어떤 인연이었는지 확인해 보세요" pose="question" outlined marginTop={16} />
 
@@ -119,21 +133,33 @@ export default function PastLifeScreen() {
         <Text style={s.body}>태어난 해의 띠로 시대와 장소를, 사주 일간의 오행과 MBTI 성향으로 신분을 정해요. 사주의 일주에서 장면과 재능, 과제와 인연의 단서를 가져와 이야기를 덧붙였어요. 처음 펼칠 때의 프로필로 간직하는 창작 이야기예요. 실제 전생이나 역사적 사실을 확인한 결과는 아니에요.</Text>
       </View>
 
-      <SpouseCta />
     </Screen>
   );
 }
 
-/** 미래 배우자로 이어지는 줄 (Figma 디자인 그대로, 노출·클릭만 기록) */
-function SpouseCta() {
-  const onPress = usePromoTrack('past_life', 'spouse', () => router.push('/spouse'));
-  return (
-    <PressableScale onPress={onPress} style={s.cta} scaleTo={0.98}>
-      <View style={s.ctaCopy}><Text style={s.ctaTitle}>이번 생에는 누구를 만날까?</Text><Text style={s.ctaSub}>미래 배우자 이야기 · 첫 화면 무료</Text></View>
-      <Icon name="chevronRight" size={16} color={colors.inkMute} />
-    </PressableScale>
-  );
-}
+const TITLE = '전생 테스트';
+const SCREEN = 'past_life';
+
+/** 이야기 끝 운알이 질문 — 화면 내용이 같이 가서 '전생'으로만 물어도 된다 */
+const PAST_LIFE_QUESTIONS = [
+  '전생의 재능을 지금 살리려면 뭘 해 보면 좋아?',
+  '이번 생의 과제는 어떻게 풀어 가면 좋아?',
+  '전생에 알던 인연은 어떻게 알아볼 수 있어?',
+];
+
+/* 장마다 이번 생으로 잇는 물음 — 내 결과 한 조각(맞는 일 · 배우자 한 줄)을 걸 수 있으면 건다 */
+const talentHook = (x?: unknown): Hook => {
+  const p = x as ThemePreview | undefined;
+  return p?.kind === 'career' && p.jobs?.[0]
+    ? { pre: '이번 생엔 ', em: p.jobs[0], title: ' 쪽에서 그때의 재능이 다시 빛나요', sub: '커리어가 올라가는 때는 언제일까요?' }
+    : { title: '그때의 재능, 이번 생엔 어떤 일에서 빛날까요?', sub: '맞는 일과 커리어가 올라가는 때를 볼 수 있어요' };
+};
+const bondHook = (x?: unknown): Hook => {
+  const p = x as SpousePreview | undefined;
+  return p?.headline
+    ? { pre: '이번 생엔 ', em: p.headline, title: `${josa(p.headline, '을', '를')} 만나요`, sub: '그 사람을 언제, 어디서 만나게 될까요?' }
+    : { title: '이번 생에 만날 사람은 어떤 사람일까요?', sub: '미래 배우자의 성격과 만나는 때를 볼 수 있어요' };
+};
 
 /** 결과의 장 제목 — 하늘색 번호 + 제목 (Figma 운픽_23) */
 function Section({ number, title }: { number?: string; title: string }) {
@@ -151,6 +177,8 @@ function Index({ number, title }: { number: string; title: string }) {
 
 // Figma 운픽_23 — 본문 글자는 검정(#000), 다크 모드에서는 ink
 const INK = isDark ? colors.ink : '#000000';
+/** 크림색 인연 카드 위 글자색 — 재물 금빛(#E8A23A)은 크림 위에서 흐려서 한 톤 진하게 */
+const BOND_GOLD = isDark ? colors.money : '#B7771C';
 const CHIP = '#FFF386';
 // 로고 레터링+말풍선이 Figma에서 36×20 — Logo 는 65×55 틀이라 너비 36에 맞춘 높이
 const LOGO_H = 36 / 65 * 55;
@@ -201,8 +229,4 @@ const s = StyleSheet.create({
   bondTitle: { marginBottom: 0, flexShrink: 1 },
   bondNote: { ...sansW('400'), fontSize: 12, lineHeight: 17, letterSpacing: -0.6, color: colors.inkMute, marginTop: 8, ...TIGHT },
   basis: { marginTop: 16 },
-  cta: { marginTop: 16, padding: 16, borderRadius: radius.lg, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  ctaCopy: { flex: 1 },
-  ctaTitle: { ...sansW('600'), fontSize: 14, lineHeight: 16, letterSpacing: -0.56, color: isDark ? colors.ink : '#222222', ...TIGHT },
-  ctaSub: { ...sansW('400'), fontSize: 13, lineHeight: 18, letterSpacing: -0.65, color: colors.inkMute, marginTop: 4, ...TIGHT },
 });

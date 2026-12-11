@@ -8,6 +8,7 @@ import React, { useEffect } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import SolidIcon from './SolidIcon';
+import Icon from './Icon';
 import { usePromoTrack } from './PromoSlot';
 import { usePremium } from '../context/PremiumContext';
 import { useContentScope } from '../context/ContentScopeContext';
@@ -24,10 +25,13 @@ const UNAL = require('../../assets/figma/consult/counselor-mascot.webp');
 /** 운알톡 하늘색 (AskUnalPopup 테두리 · 탭 바 동그라미와 같은 계열) */
 const SKY = '#1BADFE';
 
-/** 이어 보기 카드의 문구 — 내 결과 한 조각(em)을 걸고, 열어 보고 싶게 하는 물음(sub)으로 닫는다 */
-export interface Hook { em?: string; title: string; sub: string }
+/**
+ * 이어 보기 문구 — 문장 하나에 내 결과 한 조각(em)을 색으로만 걸고(괄호 없이), 열어 보고 싶게 하는 물음(sub)으로 닫는다.
+ * pre + em + title 이 한 문장으로 읽힌다 (예: '이번 생엔 ' + '곁을 지키는 상대' + '를 만나요')
+ */
+export interface Hook { pre?: string; em?: string; title: string; sub: string }
 
-export function HookLink({ screen, promo, track, previewRef, hook, color, kicker, style }: {
+export function HookLink({ screen, promo, track, previewRef, hook, color, variant = 'inline', style }: {
   /** 기록용 화면 이름 (day_stem, sinsal …) */
   screen: string;
   promo: Promo;
@@ -38,8 +42,11 @@ export function HookLink({ screen, promo, track, previewRef, hook, color, kicker
   /** 미리보기가 오기 전·없을 때는 data 없이 부른다 */
   hook(data?: unknown): Hook;
   color: string;
-  /** 제목 위 작은 한 줄 */
-  kicker?: string;
+  /**
+   * inline: 카드 안 본문 다음 — 가는 선 아래 글 한 덩이로 (상자 없이)
+   * card: 카드 사이에 홀로 — 화면의 카드와 같은 회색 카드로
+   */
+  variant?: 'inline' | 'card';
   style?: StyleProp<ViewStyle>;
 }) {
   const { owned } = usePremium();
@@ -50,26 +57,28 @@ export function HookLink({ screen, promo, track, previewRef, hook, color, kicker
   const onPress = usePromoTrack(screen, track ?? promo.track, promo.go);
   const h = hook(preview.data ?? undefined);
   return (
-    <Pressable onPress={onPress} accessibilityRole="link" style={({ pressed }) => [s.hook, { backgroundColor: color + (isDark ? '22' : '10') }, style, pressed && s.pressed]}>
-      {kicker ? <Text style={s.kicker}>{kicker}</Text> : null}
-      <Text style={s.hookTitle}>
-        {h.em ? <Text style={{ color }}>「{h.em}」</Text> : null}{h.title}
-      </Text>
-      <Text style={s.hookSub}>{h.sub}</Text>
-      <View style={s.hookFoot}>
-        <Text style={s.hookLabel} numberOfLines={1}>{promo.title}</Text>
-        <Text style={[s.hookCta, { color }]}>{have ? '다시 보기 →' : '확인하기 →'}</Text>
+    <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={`${promo.title}: ${h.pre ?? ''}${h.em ?? ''}${h.title}`}
+      style={({ pressed }) => [variant === 'card' ? s.hookCard : s.hookInline, style, pressed && s.pressed]}>
+      <View style={{ flex: 1 }}>
+        <Text style={[s.hookKicker, { color }]} numberOfLines={1}>{promo.title}{have ? ' · 다시 보기' : ''}</Text>
+        <Text style={s.hookTitle}>
+          {h.pre}{h.em ? <Text style={[s.hookEm, { color }]}>{h.em}</Text> : null}{h.title}
+        </Text>
+        <Text style={s.hookSub}>{h.sub}</Text>
       </View>
+      <Icon name="chevronRight" size={16} strokeWidth={2.2} color={color} />
     </Pressable>
   );
 }
 
-export function AskUnalCard({ screen, source, sub, questions, style }: {
+export function AskUnalCard({ screen, source, sub, questions, night, style }: {
   screen: string;
   source: ChatSource;
   /** 제목 아래 한 줄 (예: INTP × 병화 풀이를 기억하고 답해 줘요) */
   sub: string;
   questions: string[];
+  /** 밤하늘 화면(오늘의 타로) 위 — 늘 어두운 색으로 */
+  night?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const { ask, cost } = useAskConsult(`${screen}_chip`);
@@ -80,19 +89,19 @@ export function AskUnalCard({ screen, source, sub, questions, style }: {
     confirm(cost, () => ask(q, source));
   };
   return (
-    <View style={[s.ask, style]}>
+    <View style={[s.ask, night && s.askNight, style]}>
       <View style={s.askHead}>
         <Image source={UNAL} style={s.unal} contentFit="contain" accessible={false} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text accessibilityRole="header" style={s.askTitle}>운알이에게 이어서 물어보세요</Text>
-          <Text style={s.askSub} numberOfLines={1}>{sub}</Text>
+          <Text accessibilityRole="header" style={[s.askTitle, night && s.nightTitle]}>운알이에게 이어서 물어보세요</Text>
+          <Text style={[s.askSub, night && s.nightSub]} numberOfLines={1}>{sub}</Text>
         </View>
       </View>
       <View style={s.chips}>
         {questions.map(q => (
-          <Pressable key={q} onPress={() => onPress(q)} accessibilityRole="button" accessibilityLabel={`운알이에게 묻기: ${q}`} style={({ pressed }) => [s.chip, pressed && s.pressed]}>
+          <Pressable key={q} onPress={() => onPress(q)} accessibilityRole="button" accessibilityLabel={`운알이에게 묻기: ${q}`} style={({ pressed }) => [s.chip, night && s.chipNight, pressed && s.pressed]}>
             <SolidIcon name="chat" size={14} color={SKY} />
-            <Text style={s.chipText}>{q}</Text>
+            <Text style={[s.chipText, night && s.nightTitle]}>{q}</Text>
             <Text style={s.chipArrow}>→</Text>
           </Pressable>
         ))}
@@ -108,14 +117,13 @@ const TIGHT = Platform.OS === 'android' ? { includeFontPadding: false } : {};
 const s = StyleSheet.create({
   pressed: { opacity: 0.6 },
 
-  // 화면 색을 옅게 깐 작은 카드 — 읽던 본문과 이어지되 한 번 더 눈이 가게
-  hook: { marginTop: 10, paddingHorizontal: 12, paddingTop: 11, paddingBottom: 10, borderRadius: 10 },
-  kicker: { ...sansW('500'), fontSize: 11.5, lineHeight: 15, letterSpacing: -0.35, color: SUB, marginBottom: 4, ...TIGHT },
-  hookTitle: { ...sansW('700'), fontSize: 13, lineHeight: 18, letterSpacing: -0.52, color: isDark ? colors.ink : '#222222', ...TIGHT },
-  hookSub: { ...sansW('400'), fontSize: 12.5, lineHeight: 17, letterSpacing: -0.5, color: isDark ? colors.inkSub : '#4F4F4F', marginTop: 3, ...TIGHT },
-  hookFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 8 },
-  hookLabel: { ...sansW('500'), flexShrink: 1, fontSize: 11, lineHeight: 14, letterSpacing: -0.33, color: SUB, ...TIGHT },
-  hookCta: { ...sansW('700'), fontSize: 12.5, lineHeight: 15, letterSpacing: -0.5, ...TIGHT },
+  // 이어 보기 — 카드 안에서는 가는 선 아래 글 한 덩이, 홀로 둘 때는 화면의 회색 카드
+  hookInline: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: isDark ? colors.lineStrong : '#D9DCE2' },
+  hookCard: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, paddingHorizontal: 16, paddingVertical: 14, borderRadius: radius.lg, backgroundColor: colors.card },
+  hookKicker: { ...sansW('600'), fontSize: 11.5, lineHeight: 14, letterSpacing: -0.3, marginBottom: 4, ...TIGHT },
+  hookTitle: { ...sansW('600'), fontSize: 13.5, lineHeight: 19, letterSpacing: -0.55, color: isDark ? colors.ink : '#222222', ...TIGHT },
+  hookEm: { ...sansW('700') },
+  hookSub: { ...sansW('400'), fontSize: 12.5, lineHeight: 17, letterSpacing: -0.5, color: SUB, marginTop: 2, ...TIGHT },
 
   // 운알톡 하늘색으로 옅게 칠한 카드 — 본문의 회색 카드와 구분된다
   ask: { marginTop: 12, padding: 14, borderRadius: radius.lg, backgroundColor: isDark ? '#14232F' : '#EEF8FF', borderWidth: 1, borderColor: isDark ? '#1E3A4F' : '#D3EDFD' },
@@ -127,4 +135,9 @@ const s = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 12, backgroundColor: colors.surface },
   chipText: { ...sansW('500'), flex: 1, fontSize: 13, lineHeight: 17, letterSpacing: -0.52, color: INK, ...TIGHT },
   chipArrow: { ...sansW('700'), fontSize: 13, lineHeight: 16, color: SKY },
+  // 오늘의 타로 밤하늘 (#140E1D) 위 — 테마와 상관없이, 타로술사 풀이 칸(#25192F · 테두리 #503952)과 같은 보라로
+  askNight: { backgroundColor: '#25192F', borderColor: '#503952' },
+  chipNight: { backgroundColor: '#33243F' },
+  nightTitle: { color: '#FFFFFF' },
+  nightSub: { color: '#BFAFC6' },
 });

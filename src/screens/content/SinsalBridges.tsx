@@ -76,7 +76,7 @@ export function SinsalHook({ sign }: { sign: NatalSinsalKey }) {
   const careerRef = h.promo === 'theme-career' ? { kind: 'theme' as const, theme: 'career' as const } : undefined;
   return (
     <HookLink screen={SCREEN} promo={promo} track={`${promo.track}:${sign}`} previewRef={careerRef} hook={h.hook}
-      color={SINSAL_TONE_COLOR[SINSAL_INFO[sign].tone].color} style={{ marginTop: 0 }} />
+      color={SINSAL_TONE_COLOR[SINSAL_INFO[sign].tone].color} />
   );
 }
 

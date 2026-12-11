@@ -5,7 +5,6 @@ import Screen from '../../components/Screen';
 import ShareActions from '../../components/ShareActions';
 import { ShareIconButton } from '../../components/ShareCta';
 import ProfileSwitch from '../../components/premium/ProfileSwitch';
-import PrimaryButton from '../../components/PrimaryButton';
 import PressableScale from '../../components/PressableScale';
 import Reveal from '../../components/Reveal';
 import LoadingScreen from '../../components/LoadingScreen';
@@ -14,12 +13,17 @@ import { PointPill } from '../../components/HeaderPoints';
 import { useApp } from '../../context/AppContext';
 import { useOpened } from '../../services/content/opened';
 import { useStarDetail, useStarMatch } from '../../services/server/starApi';
-import { starSpec } from '../../services/share/shareSpecs';
+import { josa, starSpec } from '../../services/share/shareSpecs';
 import { colors } from '../../theme/colors';
 import { LOCAL_TOOLS } from '../../utils/devTools';
 import { radius, txt } from '../../theme/typography';
-import { StarHero, StarSections } from './StarReport';
+import { StarCompatCta, StarHero, StarSections, THREAD } from './StarReport';
+import { SpouseBigCard } from '../../components/BigCard';
+import { usePromoTrack } from '../../components/PromoSlot';
 import StarOthers from './StarOthers';
+import { HookLink, type Hook } from '../../components/ContentHooks';
+import { promosOf } from '../../services/promo/promos';
+import type { ThemePreview } from '../../types/premium';
 
 /**
  * 무료: 연예인 궁합. 오늘 나와 가장 잘 맞는 반대 성별 연예인 세 명을 돌림판에 올려 한 명을 뽑는다.
@@ -28,7 +32,7 @@ import StarOthers from './StarOthers';
  */
 export default function StarMatchScreen() {
   const nav = useNavigation();
-  const { user: u } = useApp();
+  const { user: u, today } = useApp();
   const q = useStarMatch();
   const draw = useOpened('celebrity-match');
   const [drawn, setDrawn] = useState(false);
@@ -64,26 +68,43 @@ export default function StarMatchScreen() {
               <Text style={s.devResetText}>결과 초기화 (로컬)</Text>
             </PressableScale>
           ) : null}
-          <StarSections me={u} star={d} />
+          {/* 상상 속 연애 스타일 바로 아래에서 현실의 내 연애로 — 이 화면의 유일한 유료 이어 보기 */}
+          <StarSections me={u} star={d} loverFoot={
+            <HookLink screen="star_match" promo={promosOf(nav, today)['theme-love']} track="theme:love:star" previewRef={{ kind: 'theme', theme: 'love' }} color={THREAD} hook={loveHook} />
+          } />
+          <StarCompatCta screen="star_match" me={u} star={d} />
         </View>,
       ) : (
         <View style={s.empty}><Text style={txt.body}>지금은 궁합을 볼 수 있는 연예인이 없어요. 잠시 후 다시 찾아 주세요.</Text></View>
       )}
 
-      {spec ? <ShareActions spec={spec} title={`${pick?.name ?? '연예인'}님과의 궁합을 공유해 볼까요?`} sub="궁합 점수와 케미까지 카드 한 장에 담았어요" marginTop={32} /> : null}
-
       <StarOthers stars={data.stars} exclude={pick?.id} gender={u.gender} />
 
-      {/* 이 연예인의 이름·양력 생일·성별을 채운 궁합 상대 추가 화면으로 (저장은 거기서 궁합을 볼 때) */}
-      {d ? <PrimaryButton size="medium" variant="soft" label="궁합 상대로 추가" labelStyle={s.btnLabel} onPress={() => nav.navigate('Compatibility', { star: { nickname: d.name, birthDate: d.birthDate, gender: d.gender } })} style={{ marginTop: 24 }} /> : null}
+      {/* 다른 연예인 다음은 현실의 짝 — 홈 · MBTI × 일간과 같은 미래 배우자 카드 */}
+      <SpouseBanner />
+
+      {spec ? <ShareActions spec={spec} title={`${pick?.name ?? '연예인'}님과의 궁합을 공유해 볼까요?`} sub="궁합 점수와 케미까지 카드 한 장에 담았어요" marginTop={24} /> : null}
     </Screen>
   );
 }
+
+/** 홈과 같은 미래 배우자 카드 (노출·클릭 기록) */
+function SpouseBanner() {
+  const nav = useNavigation();
+  const onPress = usePromoTrack('star_match', 'spouse', () => nav.navigate('Spouse'));
+  return <SpouseBigCard onPress={onPress} style={{ marginTop: 24 }} />;
+}
+
+const loveHook = (x?: unknown): Hook => {
+  const p = x as ThemePreview | undefined;
+  return p?.kind === 'love' && p.st
+    ? { pre: '나는 ', em: p.st, title: `${josa(p.st, '을', '를')} 하는 사람이에요`, sub: '이 연애가 결혼까지 닿는 때는 언제일까요?' }
+    : { title: '내 연애는 어떤 모습일까요?', sub: '연애할 때 반복하는 패턴과 결혼까지 닿는 때를 볼 수 있어요' };
+};
 
 const s = StyleSheet.create({
   headRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   empty: { padding: 20, borderRadius: radius.lg, backgroundColor: colors.card },
   devReset: { alignSelf: 'center', marginTop: 10, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.inkMute },
   devResetText: { fontSize: 11, fontWeight: '600', color: colors.inkSub },
-  btnLabel: { fontWeight: '700', letterSpacing: -0.56, color: colors.ink },
 });
