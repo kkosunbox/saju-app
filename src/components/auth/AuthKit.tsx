@@ -100,11 +100,11 @@ export function FieldLabel({ children }: { children: string }) {
   return <Text style={s.label}>{children}</Text>;
 }
 
-/** 데모 안내 상자 */
+/** 지금 쓸 수 없는 로그인 방법을 알리는 안내 상자 */
 export function DemoNote({ children }: { children: React.ReactNode }) {
   return (
     <View style={s.demo}>
-      <Text style={s.demoTag}>데모</Text>
+      <Text style={s.demoTag}>안내</Text>
       <Text style={s.demoText}>{children}</Text>
     </View>
   );

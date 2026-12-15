@@ -99,7 +99,7 @@ export default function LoginScreen() {
         {helpItem('이메일로 로그인', () => nav.navigate('EmailLogin'))}
         {helpItem('비밀번호를 잊어버렸어요', () => nav.navigate('FindPassword'))}
         {helpItem('어떤 방법으로 가입했는지 모르겠어요', () => toast('가입할 때 쓴 SNS 아이콘을 차례로 눌러 보세요'))}
-        {helpItem('고객센터에 문의하기', () => toast('고객센터는 준비 중이에요 (데모)'))}
+        {helpItem('고객센터에 문의하기', () => toast('support@petbridgecore.com으로 문의해 주세요'))}
       </BottomSheet>
     </SafeAreaView>
   );
