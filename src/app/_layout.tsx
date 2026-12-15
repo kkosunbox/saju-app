@@ -26,7 +26,7 @@ import { colors, isDark } from '@/theme/colors';
 import { FONT_FILES } from '@/theme/fontFiles';
 import { useWebSideScroll } from '@/utils/webSideScroll';
 import { usePushOpenRouting } from '@/services/push';
-import { useFirstDayScreenViews } from '@/services/screenViews';
+import { useFirstDayScreenViews, VISITOR_KEY } from '@/services/screenViews';
 
 // 화면 청크를 못 받으면(새 배포 뒤 예전 탭) 새로고침, 그 밖의 오류는 다시 시도 화면 — 없으면 화면 전체가 하얗게 된다
 export { default as ErrorBoundary } from '@/components/AppErrorBoundary';
@@ -63,8 +63,8 @@ function RootStack({ hold, onShown }: { hold: boolean; onShown(): void }) {
   useEffect(() => setGoWallet(() => router.push('/wallet')), [setGoWallet]);
   useCloseAuthFlowOnSignIn();
   usePushOpenRouting(!booting && !hold && onboarded && hasProfile);
-  // 첫 24시간 동안 연 화면·행동을 어드민에서 본다 (게스트 포함, 서버가 게스트 첫날·가입 첫날만 저장)
-  useFirstDayScreenViews(booting || hold ? undefined : account ? String(account.id) : user ? 'guest' : undefined);
+  // 연 화면·행동을 어드민에서 본다 — 계정이 생기기 전엔 기기의 익명 id로, 그 뒤엔 계정으로 (서버가 게스트 첫날·가입 첫날만 저장)
+  useFirstDayScreenViews(booting || hold ? undefined : account ? String(account.id) : user ? 'guest' : VISITOR_KEY);
   const pathname = usePathname();
   if (booting) {
     // 웹 첫 화면은 부팅(세션 확인)을 기다리지 않고 랜딩을 그린다 — 정적 HTML에 본문이 들어가 검색엔진·공유 미리보기가 읽는다.
