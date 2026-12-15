@@ -14,6 +14,7 @@ import { SCREEN_PX, txt } from '../theme/typography';
 import { useWebTopBar } from '../utils/webThemeColor';
 import { useSharedView } from '../context/SharedViewContext';
 import { TopBarProbe, TOP_BAR_H, useTopBarInsets } from '../utils/topBarRegion';
+import { useWideIPad } from '../utils/tabletLayout';
 
 interface Props {
   children: React.ReactNode;
@@ -23,6 +24,8 @@ interface Props {
   subtitle?: string;     // 예전 큰 제목 아래 한 줄. 지금 디자인에는 자리가 없어 보여주지 않는다
   back?: boolean;
   scroll?: boolean;
+  /** Keep a screen with its own scroll view and composer aligned at tablet width. */
+  tabletReadingWidth?: boolean;
   scrollRef?: React.Ref<ScrollViewInstance>;
   /** 스크롤은 두되 잠시 멈춘다 (예: 금박을 긁는 동안) */
   scrollEnabled?: boolean;
@@ -68,8 +71,9 @@ export function TalkEnd() {
   return <View ref={register} collapsable={false} pointerEvents="none" style={{ height: 0 }} />;
 }
 
-export default function Screen({ children, title, titleStyle, largeTitle, back, scroll = true, scrollRef, scrollEnabled = true, right, left, contentStyle, bg = colors.cream, sky, refreshControl, footer, onBack, floatingBar, talk, talkAction }: Props) {
+export default function Screen({ children, title, titleStyle, largeTitle, back, scroll = true, tabletReadingWidth, scrollRef, scrollEnabled = true, right, left, contentStyle, bg = colors.cream, sky, refreshControl, footer, onBack, floatingBar, talk, talkAction }: Props) {
   const nav = useNavigation();
+  const wideIPad = useWideIPad();
   const insets = useSafeAreaInsets();
   // 상단 바 자리: 보통은 안전 영역과 같고, 상태 표시가 모서리에 있는 화면(iPhone Duo)에서는 그 옆까지 올라가 그 쪽만 비켜 선다
   const barInsets = useTopBarInsets();
@@ -172,7 +176,7 @@ export default function Screen({ children, title, titleStyle, largeTitle, back, 
       {scroll ? (
         <Animated.ScrollView
           ref={scrollRef}
-          contentContainerStyle={[s.content, floating && { paddingTop: BAR_H + 8 }, contentStyle]} showsVerticalScrollIndicator={false} scrollEnabled={scrollEnabled} refreshControl={refreshControl} keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[s.content, floating && { paddingTop: BAR_H + 8 }, contentStyle, wideIPad && s.tabletColumn]} showsVerticalScrollIndicator={false} scrollEnabled={scrollEnabled} refreshControl={refreshControl} keyboardShouldPersistTaps="handled"
           // 크기는 늘 적어 둔다 — 운알이가 나중에 생기는 화면(타로 카드 공개 뒤)은 그 전에 잰 높이로 판단한다
           onLayout={e => { viewH.current = e.nativeEvent.layout.height; checkFits(); }}
           onContentSizeChange={(_w, h) => { contentH.current = h; checkFits(); }}
@@ -184,11 +188,11 @@ export default function Screen({ children, title, titleStyle, largeTitle, back, 
           {scrollBottom ? <View style={{ height: scrollBottom }} /> : null}
         </Animated.ScrollView>
       ) : (
-        <View style={[{ flex: 1 }, contentStyle]}>{children}</View>
+        <View style={[{ flex: 1 }, contentStyle, tabletReadingWidth && wideIPad && s.tabletColumn]}>{children}</View>
       )}
       {/* 운알이는 화면 위쪽, 상단 바 바로 아래에 본문 위로 떠오른다 */}
       {asksTalk && talk ? <AskUnalPopup key={`${talkKey}#${visit}`} source={talk} action={talkAction} visible={nearEnd && focused} top={floating ? BAR_H : 0} bg={bg} /> : null}
-      {footer ? <View style={[s.footer, { paddingBottom: footerBottom }]}>{footer}</View> : null}
+      {footer ? <View style={[s.footer, { paddingBottom: footerBottom }, wideIPad && s.tabletColumn]}>{footer}</View> : null}
       </KeyboardAvoidingView>
       {floating ? (
         // 바 배경: 화면 맨 위 그라디언트와 같은 그림을 바 높이만큼 잘라, 스크롤을 내리면 나타나게 한다
@@ -243,6 +247,7 @@ const SKY_H = 150;
 const SKY_FADE = 0.64;
 
 const s = StyleSheet.create({
+  tabletColumn: { width: '100%', maxWidth: 664, alignSelf: 'center' },
   sky: { position: 'absolute', top: 0, left: 0, right: 0, height: SKY_H },
   bar: { height: BAR_H, flexDirection: 'row', alignItems: 'center', paddingHorizontal: SCREEN_PX },
   floatBar: { position: 'absolute', left: 0, right: 0 },

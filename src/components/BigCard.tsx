@@ -18,18 +18,19 @@ export const BIG_CARD_TEXT = {
 /** Figma 327×128 그림 카드 — 제목 · 설명 · 흰 알약 버튼 (홈 '가장 인기있는' 카드).
  * 화면이 넓어지면 높이 · 글 · 그림은 디자인 그대로 두고 폭만 늘린다: 그림은 원래 크기로 오른쪽에 붙이고,
  * 늘어난 왼쪽은 그림 왼쪽 가장자리(그림 없는 바탕)를 좌우로 뒤집어 이어 붙여 이음매 없이 채운다 */
-export default function BigCard({ bg, edge, title, desc, cta, ctaLead, badge, onPress, style }: {
+export default function BigCard({ bg, edge, title, desc, cta, ctaLead, badge, onPress, style, fitArtwork = false }: {
   bg: number; edge: number; title: string; desc: string; cta: string;
   /** 제목 옆 작은 칩 (예: NEW) */
   badge?: string;
   /** 버튼 글 앞에 파랗게 붙는 말 (예: 고민상담) */
   ctaLead?: string;
   onPress(): void; style?: object;
+  fitArtwork?: boolean;
 }) {
   return (
-    <PressableScale onPress={onPress} style={[s.bigCard, style]} scaleTo={0.98} accessibilityLabel={`${title} ${desc}`}>
-      <Image source={bg} style={s.bigArt} contentFit="fill" accessible={false} />
-      <Image source={edge} style={s.bigEdge} contentFit="fill" accessible={false} />
+    <PressableScale onPress={onPress} style={[s.bigCard, fitArtwork && s.fittedCard, style]} scaleTo={0.98} accessibilityLabel={`${title} ${desc}`}>
+      <Image source={bg} style={fitArtwork ? StyleSheet.absoluteFill : s.bigArt} contentFit="fill" accessible={false} />
+      {fitArtwork ? null : <Image source={edge} style={s.bigEdge} contentFit="fill" accessible={false} />}
       {badge ? (
         <View style={s.titleRow}>
           <Text style={s.bigTitle} numberOfLines={1}>{title}</Text>
@@ -47,7 +48,7 @@ export function BigCardCta({ children }: { children: React.ReactNode }) {
 }
 
 /** 홈과 같은 미래 배우자 리포트 카드 (그림 · 문구) */
-export function SpouseBigCard({ onPress, style }: { onPress(): void; style?: object }) {
+export function SpouseBigCard({ onPress, style, fitArtwork }: { onPress(): void; style?: object; fitArtwork?: boolean }) {
   return (
     <BigCard
       bg={require('../../assets/figma/home/popular-spouse.webp')}
@@ -56,6 +57,7 @@ export function SpouseBigCard({ onPress, style }: { onPress(): void; style?: obj
       cta="바로 확인하기 →"
       onPress={onPress}
       style={style}
+      fitArtwork={fitArtwork}
     />
   );
 }
@@ -76,6 +78,7 @@ export function ManualBigCard({ onPress, style }: { onPress(): void; style?: obj
 
 const s = StyleSheet.create({
   bigCard: { height: 128, borderRadius: 12, overflow: 'hidden', paddingTop: 25, paddingLeft: 16, backgroundColor: CARD },
+  fittedCard: { width: '100%', height: undefined, aspectRatio: 327 / 128, minHeight: 112, paddingTop: 16, paddingHorizontal: 16, justifyContent: 'center' },
   bigArt: { position: 'absolute', top: 0, right: 0, width: 327, height: 128 },
   // 뒤집은 가장자리 띠(110) — 오른쪽 끝을 그림 왼쪽 12(둥근 모서리 자리)까지 덮는다
   bigEdge: { position: 'absolute', top: 0, height: 128, width: 110, right: 327 - 12 },

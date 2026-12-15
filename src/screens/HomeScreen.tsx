@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -33,6 +33,7 @@ import { useHoldWelcomeBonus } from '../components/WelcomeBonusSheet';
 import { usePendingInviteSheet } from '../components/PendingInviteSheet';
 import HomeNotices from './consult/HomeNotices';
 import { DAY_STEM_TITLE } from '../content/dayStem';
+import { useWideIPad } from '../utils/tabletLayout';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -70,6 +71,10 @@ interface Slide {
  */
 export default function HomeScreen() {
   const nav = useNavigation<Nav>();
+  const wideIPad = useWideIPad();
+  const { width } = useWindowDimensions();
+  const tabletInset = Math.max(32, (width - 936) / 2);
+  const bannerHeight = wideIPad ? 252 : BANNER_H;
   const { user, fortuneUser, today, fortuneLoading, refreshFortune } = useApp();
   const invite = usePendingInviteSheet();
   useHoldWelcomeBonus(invite.visible);
@@ -127,7 +132,7 @@ export default function HomeScreen() {
   };
 
   const top = (
-    <View style={[s.topBar, { top: safeTop, paddingLeft: Math.max(SCREEN_PX, bar.left), paddingRight: Math.max(SCREEN_PX, bar.right) }]} pointerEvents="box-none">
+    <View style={[s.topBar, { top: safeTop, paddingLeft: Math.max(wideIPad ? tabletInset : SCREEN_PX, bar.left), paddingRight: Math.max(wideIPad ? tabletInset : SCREEN_PX, bar.right) }]} pointerEvents="box-none">
       <Logo height={55} />
       <View style={s.topRight} pointerEvents="box-none">
         {DEV_TOOLS && draw.opened ? (
@@ -152,22 +157,29 @@ export default function HomeScreen() {
   }
   const who = fortuneUser?.nickname ?? user.nickname;
 
-  const renderSlide = (b: Slide, onPress: () => void) => (
-    <PressableScale onPress={onPress} scaleTo={1} style={[s.slide, { height: safeTop + BANNER_H, paddingTop: safeTop + BAR_H }]} accessibilityLabel={`${who}님 ${b.line[0]}${b.line[2]} ${b.cta.replace(' →', '')}`}>
-      <ArtShadow b={b} top={safeTop} />
-      <Image source={b.art} style={[s.art, { ...b.artBox, top: safeTop + b.artBox.top }]} contentFit="contain" accessible={false} draggable={false} />
-      <Text style={s.hello} numberOfLines={2}>
-        {`${who}님\n`}
-        <Text style={{ color: b.line[1] }}>{b.line[0]}</Text>
-        {b.line[2]}
-      </Text>
-      <Text style={s.date}>{formatKoreanDate(today)}</Text>
-      <View style={[s.bannerCta, b.ctaGap != null && { gap: b.ctaGap }]}>
-        <Image source={ART.mascot} style={s.coin} contentFit="contain" accessible={false} />
-        <Text style={s.bannerCtaText}>{b.cta}</Text>
-      </View>
-    </PressableScale>
-  );
+  const renderSlide = (b: Slide, onPress: () => void) => {
+    const art = wideIPad ? {
+      ...b,
+      artBox: { width: b.artBox.width * 1.38, height: b.artBox.height * 1.38, right: tabletInset + 72, top: b.artBox.top },
+      shadow: { ...b.shadow, cx: b.shadow.cx * 1.38, y: b.shadow.y * 1.38, width: b.shadow.width * 1.38 },
+    } : b;
+    return (
+      <PressableScale onPress={onPress} scaleTo={1} style={[s.slide, { height: safeTop + bannerHeight, paddingTop: safeTop + BAR_H }, wideIPad && { paddingHorizontal: tabletInset }]} accessibilityLabel={`${who}님 ${b.line[0]}${b.line[2]} ${b.cta.replace(' →', '')}`}>
+        <ArtShadow b={art} top={safeTop} />
+        <Image source={b.art} style={[s.art, { ...art.artBox, top: safeTop + art.artBox.top }]} contentFit="contain" accessible={false} draggable={false} />
+        <Text style={[s.hello, wideIPad && s.tabletHello]} numberOfLines={2}>
+          {`${who}님\n`}
+          <Text style={{ color: b.line[1] }}>{b.line[0]}</Text>
+          {b.line[2]}
+        </Text>
+        <Text style={s.date}>{formatKoreanDate(today)}</Text>
+        <View style={[s.bannerCta, b.ctaGap != null && { gap: b.ctaGap }]}>
+          <Image source={ART.mascot} style={s.coin} contentFit="contain" accessible={false} />
+          <Text style={s.bannerCtaText}>{b.cta}</Text>
+        </View>
+      </PressableScale>
+    );
+  };
 
   // 장마다 다른 하늘 — 구름 그림은 모든 장이 같아 배너 뒤에 한 번만 깐다
   const renderBackdrop = (b: Slide) => (
@@ -210,7 +222,7 @@ export default function HomeScreen() {
         {/* 당겨서 새로고침할 때도 위가 비지 않게 지금 배너의 맨 위 색을 위로 늘려 둔다 */}
         <View pointerEvents="none" style={[s.skyAbove, { backgroundColor: sky0 }]} />
         {!isDark && (
-          <View pointerEvents="none" style={[s.cloudsWrap, { height: safeTop + BANNER_H }]}>
+          <View pointerEvents="none" style={[s.cloudsWrap, { height: safeTop + bannerHeight }]}>
             <Image source={require('../../assets/figma/home/clouds.webp')} contentFit="fill" accessible={false} style={[s.clouds, { top: safeTop - 22 }]} />
           </View>
         )}
@@ -224,70 +236,82 @@ export default function HomeScreen() {
           renderSlide={renderSlide}
           renderBackdrop={renderBackdrop}
           holdMsOf={b => b.holdMs}
-          style={{ height: safeTop + BANNER_H }}
-          dotsStyle={[s.dots, { top: safeTop + 188 }]}
+          style={{ height: safeTop + bannerHeight }}
+          dotsStyle={[s.dots, { top: safeTop + bannerHeight - 37 }]}
           dotTargetStyle={s.dotTarget}
           dotStyle={s.dot}
           dotOnStyle={s.dotOn}
         />
         {top}
 
-        <View style={{ paddingHorizontal: SCREEN_PX }}>
+        <View style={{ paddingHorizontal: wideIPad ? tabletInset : SCREEN_PX }}>
           {/* 내 링크로 상대가 궁합을 봤다 · 친구 결과 링크로 들어왔다 */}
           <HomeNotices style={{ marginTop: 0, marginBottom: 24 }} />
 
-          <Text style={s.section} accessibilityRole="header">운픽에서 가장 인기있는 🔥</Text>
-          <SpouseBigCard onPress={goSpouse} />
-          <BigCard
-            bg={require('../../assets/figma/home/popular-mbti.webp')}
-            edge={require('../../assets/figma/home/popular-mbti-edge.webp')}
-            title={DAY_STEM_TITLE} desc="내 MBTI에 사주를 더하면?"
-            cta="바로 확인하기 →"
-            onPress={goDayStem}
-            style={{ marginTop: 16 }}
-          />
-          <SinsalBanner onPress={goSinsal} />
+          <View style={wideIPad && s.tabletSections}>
+            <View style={wideIPad && s.tabletSection}>
+              <Text style={[s.section, wideIPad && s.tabletHeading]} accessibilityRole="header">운픽에서 가장 인기있는 🔥</Text>
+              <SpouseBigCard onPress={goSpouse} fitArtwork={wideIPad} />
+              <BigCard
+                bg={require('../../assets/figma/home/popular-mbti.webp')}
+                edge={require('../../assets/figma/home/popular-mbti-edge.webp')}
+                title={DAY_STEM_TITLE} desc="내 MBTI에 사주를 더하면?"
+                cta="바로 확인하기 →"
+                onPress={goDayStem}
+                style={{ marginTop: 16 }}
+                fitArtwork={wideIPad}
+              />
+              <SinsalBanner onPress={goSinsal} />
+            </View>
 
-          <View style={[s.sectionRow, { marginTop: 32 }]}>
-            <Text style={[s.section, s.sectionInRow]} accessibilityRole="header">{FORTUNE_COVERS_TITLE}</Text>
-            <FortuneCoversSale today={today} />
-          </View>
-          <FortuneCovers screen="home" today={today} promos={promos} />
-          <View style={s.cats}>
-            {CATEGORIES.map(c => (
-              <PressableScale key={c.k} onPress={c.go} style={s.cat} scaleTo={0.94} accessibilityLabel={c.label}>
-                <View style={s.catTile}>
-                  {/* 그림은 디자인 크기 그대로, 70 타일 안 위치를 가운데 기준으로 옮겨 둔다 */}
-                  <Image source={c.img} style={[s.abs, { top: c.box.top, width: c.box.width, height: c.box.height, left: '50%', marginLeft: c.box.left - 35 }]} contentFit="contain" accessible={false} />
-                </View>
-                <Text style={s.catText} numberOfLines={1}>{c.label}</Text>
-              </PressableScale>
-            ))}
+            <View style={wideIPad && s.tabletSection}>
+              <View style={[s.sectionRow, !wideIPad && { marginTop: 32 }]}>
+                  <Text style={[s.section, s.sectionInRow, wideIPad && s.tabletHeading]} accessibilityRole="header">{FORTUNE_COVERS_TITLE}</Text>
+                  <FortuneCoversSale today={today} />
+              </View>
+              <FortuneCovers screen="home" today={today} promos={promos} />
+              <View style={s.cats}>
+                  {CATEGORIES.map(c => (
+                    <PressableScale key={c.k} onPress={c.go} style={s.cat} scaleTo={0.94} accessibilityLabel={c.label}>
+                      <View style={s.catTile}>
+                        {/* 그림은 디자인 크기 그대로, 70 타일 안 위치를 가운데 기준으로 옮겨 둔다 */}
+                        <Image source={c.img} style={[s.abs, { top: c.box.top, width: c.box.width, height: c.box.height, left: '50%', marginLeft: c.box.left - 35 }]} contentFit="contain" accessible={false} />
+                      </View>
+                      <Text style={s.catText} numberOfLines={1}>{c.label}</Text>
+                    </PressableScale>
+                  ))}
+              </View>
+            </View>
           </View>
 
           <Text style={[s.section, { marginTop: 32 }]} accessibilityRole="header">지금 가장 많이 보는 👀</Text>
-          <BigCard
-            bg={require('../../assets/figma/home/trending-consult.webp')}
-            edge={require('../../assets/figma/home/trending-consult-edge.webp')}
-            title="지금 어떤 고민이 있나요?" desc="운알이와의 편하게 비밀 대화해요."
-            ctaLead="고민상담"
-            cta=" 하러가기 →"
-            onPress={goConsult}
-          />
-          <View style={s.rows}>
-            {TRENDING.map(r => (
-              <PressableScale key={r.k} onPress={r.go} style={s.row} scaleTo={0.98} accessibilityLabel={`${r.title}, ${r.sub}, ${r.cost == null ? '무료' : `${r.cost}알`}`}>
-                <View style={s.rowIcon}>
-                  <Image source={r.img} style={[s.abs, r.box]} contentFit="contain" accessible={false} />
-                </View>
-                <View style={s.rowBody}>
-                  <Text style={s.rowTitle} numberOfLines={1}>{r.title}</Text>
-                  <Text style={s.rowSub} numberOfLines={1}>{r.sub}</Text>
-                </View>
-                {/* 무료 칩은 Figma에서 알 알약보다 3 안쪽에 놓여 있다 */}
-                {r.cost == null ? <View style={{ marginRight: 3 }}><LineTag label="무료" variant="figma" /></View> : <CostPill cost={r.cost} small variant="figma" />}
-              </PressableScale>
-            ))}
+          <View style={wideIPad && s.tabletSections}>
+            <View style={wideIPad && s.tabletSection}>
+              <BigCard
+                bg={require('../../assets/figma/home/trending-consult.webp')}
+                edge={require('../../assets/figma/home/trending-consult-edge.webp')}
+                title="지금 어떤 고민이 있나요?" desc="운알이와의 편하게 비밀 대화해요."
+                ctaLead="고민상담"
+                cta=" 하러가기 →"
+                onPress={goConsult}
+                fitArtwork={wideIPad}
+              />
+            </View>
+            <View style={[s.rows, wideIPad && [s.tabletSection, s.tabletRows]]}>
+                {TRENDING.map(r => (
+                  <PressableScale key={r.k} onPress={r.go} style={s.row} scaleTo={0.98} accessibilityLabel={`${r.title}, ${r.sub}, ${r.cost == null ? '무료' : `${r.cost}알`}`}>
+                    <View style={s.rowIcon}>
+                      <Image source={r.img} style={[s.abs, r.box]} contentFit="contain" accessible={false} />
+                    </View>
+                    <View style={s.rowBody}>
+                      <Text style={s.rowTitle} numberOfLines={1}>{r.title}</Text>
+                      <Text style={s.rowSub} numberOfLines={1}>{r.sub}</Text>
+                    </View>
+                    {/* 무료 칩은 Figma에서 알 알약보다 3 안쪽에 놓여 있다 */}
+                    {r.cost == null ? <View style={{ marginRight: 3 }}><LineTag label="무료" variant="figma" /></View> : <CostPill cost={r.cost} small variant="figma" />}
+                  </PressableScale>
+                ))}
+            </View>
           </View>
 
           <Text style={s.tomorrow}>{COPY.tomorrow}</Text>
@@ -344,6 +368,7 @@ const s = StyleSheet.create({
   art: { position: 'absolute' },
   bannerFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 40 },
   hello: { ...sansW('700'), fontSize: 20, lineHeight: 32, letterSpacing: -0.8, color: isDark ? colors.ink : '#222222', includeFontPadding: false },
+  tabletHello: { fontSize: 28, lineHeight: 38 },
   date: { ...sansW('500'), fontSize: 12, lineHeight: 14, letterSpacing: -0.48, color: isDark ? colors.inkMute : '#999999', marginTop: 4, includeFontPadding: false },
   bannerCta: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, height: 28, marginTop: 8, paddingHorizontal: 10, borderRadius: 24, backgroundColor: NAVY },
   coin: { width: 13, height: 12 },
@@ -357,6 +382,10 @@ const s = StyleSheet.create({
   section: { ...sansW('700'), fontSize: 16, lineHeight: 18, letterSpacing: -0.8, color: TITLE_INK, marginBottom: 16, includeFontPadding: false },
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 },
   sectionInRow: { marginBottom: 0 },
+  tabletSections: { flexDirection: 'row', alignItems: 'flex-start', gap: 24 },
+  tabletSection: { flex: 1, minWidth: 0 },
+  tabletHeading: { fontSize: 20, lineHeight: 24 },
+  tabletRows: { marginTop: 0, gap: 12 },
 
   // 70×70 타일 4개, 아래 7에 이름 (Figma 행 간격 16)
   // 타일 4개가 폭을 나눠 채운다 (Figma 70 · 간격 16) — 높이 70은 그대로

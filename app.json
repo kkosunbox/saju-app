@@ -11,11 +11,13 @@
     "description": "오늘의 운, 하나만 Pick! 사주 · MBTI · 타로 · 점성술을 겹쳐 읽는 오늘의 운세.",
     "primaryColor": "#22293F",
     "ios": {
-      "supportsTablet": false,
+      "supportsTablet": true,
       "bundleIdentifier": "com.woonpick.ios",
       "buildNumber": "1",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "ko",
+        "CFBundleLocalizations": ["ko"],
         "CFBundleDisplayName": "운Pick",
         "CFBundleName": "운Pick",
         "UIStatusBarStyle": "UIStatusBarStyleLightContent"

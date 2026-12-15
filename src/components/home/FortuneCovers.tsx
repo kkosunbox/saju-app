@@ -9,6 +9,7 @@ import { sansW } from '../../theme/typography';
 import PressableScale from '../PressableScale';
 import { EVENT_PINK, PriceTag } from '../premium/Kit';
 import { usePromoTrack } from '../PromoSlot';
+import { useWideIPad } from '../../utils/tabletLayout';
 
 export const FORTUNE_COVERS_TITLE = '사주로 살펴보는 나의 인생 ✨';
 type CoverScreen = 'home' | 'content' | 'landing';
@@ -41,12 +42,13 @@ export function SajuPreviewBanner({ title, description, cta, onPress }: {
   title: string; description: string; cta: string; onPress(): void;
 }) {
   const cover = covers.sajuDeep;
+  const wideIPad = useWideIPad();
   return (
     <PressableScale onPress={onPress} accessibilityLabel={`${title}, ${cta}`} accessibilityHint={description}
       style={[s.cover, s.preview, { backgroundColor: cover.paper }]}>
       <View pointerEvents="none" style={s.previewArt}>
         <Image source={cover.art} accessible={false} draggable={false} style={StyleSheet.absoluteFill}
-          contentFit="cover" contentPosition="bottom" />
+          contentFit={wideIPad ? 'contain' : 'cover'} contentPosition={wideIPad ? 'right bottom' : 'bottom'} />
         <LinearGradient colors={[cover.paper, `${cover.paper}00`]} start={{ x: 0, y: 0 }}
           end={{ x: 0.44, y: 0 }} style={StyleSheet.absoluteFill} />
       </View>
@@ -59,7 +61,7 @@ export function SajuPreviewBanner({ title, description, cta, onPress }: {
   );
 }
 
-function FortuneCover({ kind, promo, year, screen, onSelect, featured = false }: { kind: CoverKey; promo: Promo; year: number; screen: CoverScreen; onSelect?: (item: Item) => void; featured?: boolean }) {
+function FortuneCover({ kind, promo, year, screen, onSelect, featured = false, wideIPad }: { kind: CoverKey; promo: Promo; year: number; screen: CoverScreen; onSelect?: (item: Item) => void; featured?: boolean; wideIPad: boolean }) {
   const cover = covers[kind];
   const label = kind === 'newyear' ? `${year} 신년운세` : kind === 'life' ? '평생운' : '상세 사주 해석';
   const { owned } = usePremium();
@@ -71,10 +73,10 @@ function FortuneCover({ kind, promo, year, screen, onSelect, featured = false }:
 
   return (
     <PressableScale onPress={onPress} accessibilityLabel={`${label}, ${cover.question.replace('\n', ' ')}${isOwned ? ', 다시 보기' : ''}`}
-      style={[s.cover, featured ? s.featured : s.small, { backgroundColor: cover.paper }]}>
+      style={[s.cover, featured ? s.featured : s.small, wideIPad && (featured ? s.tabletFeatured : s.tabletSmall), { backgroundColor: cover.paper }]}>
       <View pointerEvents="none" style={wideMountain ? s.featuredMountain : smallAlmanac ? s.smallAlmanac : StyleSheet.absoluteFill}>
         <Image source={cover.art} accessible={false} draggable={false} style={StyleSheet.absoluteFill}
-          contentFit="cover" contentPosition={kind === 'newyear' ? 'right bottom' : 'bottom'} />
+          contentFit={wideIPad ? 'contain' : 'cover'} contentPosition={kind === 'newyear' || (wideIPad && wideMountain) ? 'right bottom' : 'bottom'} />
         {wideMountain || smallAlmanac ? (
           <LinearGradient colors={[cover.paper, `${cover.paper}00`]} start={{ x: 0, y: 0 }}
             end={wideMountain ? { x: 0.45, y: 0 } : { x: 0, y: 0.4 }} style={StyleSheet.absoluteFill} />
@@ -98,16 +100,17 @@ function FortuneCover({ kind, promo, year, screen, onSelect, featured = false }:
 
 export default function FortuneCovers({ today, promos, screen, onSelect }: { onSelect?: (item: Item) => void; today: string; screen: CoverScreen; promos: Record<CoverKey, Promo> }) {
   const { width, fontScale } = useWindowDimensions();
+  const wideIPad = useWideIPad();
   const year = newYearOf(today);
   const seasonal = isNewYearSeason(today);
   const hero = seasonal ? 'newyear' : 'life';
   const other = seasonal ? 'life' : 'newyear';
   return (
     <View style={s.group}>
-      <FortuneCover kind={hero} promo={promos[hero]} year={year} screen={screen} onSelect={onSelect} featured />
+      <FortuneCover kind={hero} promo={promos[hero]} year={year} screen={screen} onSelect={onSelect} wideIPad={wideIPad} featured />
       <View style={[s.row, width / fontScale < 320 && s.stacked]}>
-        <FortuneCover kind={other} promo={promos[other]} year={year} screen={screen} onSelect={onSelect} />
-        <FortuneCover kind="sajuDeep" promo={promos.sajuDeep} year={year} screen={screen} onSelect={onSelect} />
+        <FortuneCover kind={other} promo={promos[other]} year={year} screen={screen} onSelect={onSelect} wideIPad={wideIPad} />
+        <FortuneCover kind="sajuDeep" promo={promos.sajuDeep} year={year} screen={screen} onSelect={onSelect} wideIPad={wideIPad} />
       </View>
     </View>
   );
@@ -125,6 +128,8 @@ const s = StyleSheet.create({
   previewCta: { alignSelf: 'flex-start' },
   featured: { minHeight: 168, padding: 17, gap: 18 },
   small: { flexGrow: 1, flexBasis: 0, minWidth: 0, minHeight: 180, padding: 13, gap: 58 },
+  tabletFeatured: { minHeight: 192, aspectRatio: 2.05 },
+  tabletSmall: { minHeight: 196, aspectRatio: 0.96 },
   copy: { gap: 4 },
   featuredCopy: { width: '62%' },
   featuredMountain: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '57%' },

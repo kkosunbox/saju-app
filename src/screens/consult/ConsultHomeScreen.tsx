@@ -263,6 +263,7 @@ export default function ConsultHomeScreen() {
       left={<Animated.View {...hiddenDuringIntro} style={headerEntrance}><ChatHeaderLeft /></Animated.View>}
       right={<Animated.View {...hiddenDuringIntro} style={headerEntrance}><PointPill attendHint quiet /></Animated.View>}
       scroll={false}
+      tabletReadingWidth
     >
       <Animated.View {...hiddenDuringIntro} style={s.body}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">

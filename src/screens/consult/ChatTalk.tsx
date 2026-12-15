@@ -311,7 +311,7 @@ export default function ChatTalk({ chat, fresh }: { chat: ConsultView; fresh: bo
   );
 
   return (
-    <Screen left={<ChatHeaderLeft current={id} />} sky scroll={false} right={<PointPill attendHint quiet />}>
+    <Screen left={<ChatHeaderLeft current={id} />} sky scroll={false} tabletReadingWidth right={<PointPill attendHint quiet />}>
       <ScrollView ref={scroll} contentContainerStyle={s.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <Text style={[txt.caption, { textAlign: 'center' }]}>{kstDate(chat.createdAt)} · 나만 볼 수 있어요</Text>
         {chat.source?.title ? <SourceBanner source={chat.source} /> : null}

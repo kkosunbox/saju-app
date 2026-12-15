@@ -192,7 +192,7 @@ export default function RootLayout() {
   const frame = useRef<ViewInstance>(null);
   useWebSideScroll(bg, frame);
   const app = (
-    <SafeAreaProvider>
+    <SafeAreaProvider style={s.app}>
       <KeyboardProvider>
         <QueryClientProvider client={queryClient}>
           <AppProvider>
@@ -227,6 +227,8 @@ export default function RootLayout() {
 }
 
 const s = StyleSheet.create({
+  // 네이티브 루트 배경은 다크 모드에서도 흰색이라, 깔지 않으면 탭 바의 둥근 위 모서리 바깥으로 흰 조각이 비친다
+  app: { flex: 1, backgroundColor: colors.cream },
   // 첫 화면과 같은 커밋에 붙는 빈 점 — 레이아웃 이벤트가 오면 첫 화면이 그려진 것
   probe: { position: 'absolute', width: 0, height: 0 },
   boot: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cream },

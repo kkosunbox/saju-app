@@ -323,7 +323,7 @@ export default function FortuneChatScreen() {
       left={fromPremiumReading ? undefined : <ChatHeaderLeft current="today" />}
       back={fromPremiumReading}
       onBack={fromPremiumReading ? () => router.back() : undefined}
-      sky scroll={false}
+      sky scroll={false} tabletReadingWidth
       right={(
         <>
           <PressableScale onPress={() => fortune && nav.navigate('Share')} disabled={!ready} hitSlop={8} scaleTo={0.9} style={[s.share, !ready && { opacity: 0.35 }]} accessibilityLabel="오늘의 운세 카드 공유하기">
