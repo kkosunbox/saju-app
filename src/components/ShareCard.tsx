@@ -43,6 +43,7 @@ const ART = {
   ThemeMoney: { source: require('../../assets/figma/share/money.webp'), x: -31.76, y: -31.15, w: 167.22, h: 167.22 },
   Pet: { source: require('../../assets/images/soon-pet.webp'), x: -2.7, y: 0, w: 115.4, h: 110 },
   Child: { source: require('../../assets/images/soon-baby.webp'), x: -6.8, y: 0, w: 127.6, h: 110 },
+  Manual: { source: require('../../assets/images/mascots/checklist.webp'), x: -5, y: -5, w: 120, h: 120 },
   MbtiMatch: { source: require('../../assets/figma/share/mbti.webp'), x: -173.46, y: -74.08, w: 356.07, h: 444.52 },
   // 신살이 없는 결과는 홈 배너 그림을 칸 폭에 맞춰 가운데에 표시한다.
   Sinsal: { source: require('../../assets/figma/home/popular-sinsal.webp'), x: 0, y: 17.95, w: 100, h: 64.1 },

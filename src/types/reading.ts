@@ -162,6 +162,22 @@ export interface SpouseReading {
   timing: { years: Titled[]; months: string[]; periods: string[]; meet: { text: string; places: Titled[] }; advice: string[]; closing: string };
 }
 
+/** 내 설명서의 상황 한 칸: 어느 쪽인지 한 줄 · 그때의 속 · 해 줄 일 · 피할 일 · 건넬 말 */
+export interface ManualMoment { verdict: string; inside: string; do: string; dont: string; say: string }
+/** 내 설명서의 사이 한 칸: 그 사이에서의 모습 · 해 주면 좋은 것 · 하기 쉬운 실수 */
+export interface ManualRelation { line: string; dos: string[]; dont: string }
+/** 내 설명서 (server: manual.reading.ts) — 나를 대하는 법을 상황별 · 사이별로. */
+export interface ManualReading {
+  know: {
+    headline: string; intro: string;
+    misreads: { seen: string; truth: string }[];
+    triggers: { title: string; text: string; instead: string }[];
+  };
+  daily: Record<'contact' | 'plan' | 'together' | 'decide' | 'praise' | 'ask' | 'feedback', ManualMoment>;
+  heart: Record<'tired' | 'upset' | 'worry' | 'sorry' | 'love', ManualMoment>;
+  people: Record<'partner' | 'friend' | 'coworker' | 'family', ManualRelation> & { closing: string };
+}
+
 /** 심층 궁합 (server: pair.reading.ts). */
 export interface CompatReading {
   /** views: compat-v16까지 (MBTI·점성술 관점) · zodiac: compat-v17부터 (띠로 본 두 사람) */

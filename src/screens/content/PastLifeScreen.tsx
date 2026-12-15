@@ -111,6 +111,7 @@ export default function PastLifeScreen() {
         <Text accessibilityRole="header" style={s.cardTitle}>이번 생에서는 조금 다르게</Text>
         <Text style={s.trait}>{P.karma}</Text>
         <Text style={s.traitBody}>{story.practice}</Text>
+        {hook(<HookLink screen={SCREEN} promo={promos.manual} track="manual:karma" color={colors.accent} hook={karmaHook} />)}
       </View>
 
       <Section title="다시 만나는 인연" />
@@ -154,6 +155,8 @@ const talentHook = (x?: unknown): Hook => {
     ? { pre: '이번 생엔 ', em: p.jobs[0], title: ' 쪽에서 그때의 재능이 다시 빛나요', sub: '커리어가 올라가는 때는 언제일까요?' }
     : { title: '그때의 재능, 이번 생엔 어떤 일에서 빛날까요?', sub: '맞는 일과 커리어가 올라가는 때를 볼 수 있어요' };
 };
+/** 03 · 반복하던 마음 — 이번 생의 나는 어떻게 대하면 되는지 (내 설명서) */
+const karmaHook = (): Hook => ({ title: '되풀이하던 그 마음, 이번 생엔 어떻게 돌보면 될까요?', sub: '서운할 때 · 지쳤을 때 곁에서 해 줄 일을 볼 수 있어요' });
 const bondHook = (x?: unknown): Hook => {
   const p = x as SpousePreview | undefined;
   return p?.headline

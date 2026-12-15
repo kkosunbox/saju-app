@@ -42,6 +42,7 @@ export type RootStackParamList = {
   Character: undefined;
   Talisman: undefined;
   Spouse: undefined;
+  Manual: undefined;
   Fortune: { period?: Period } | undefined;
   /** 오늘의 운세 (마스코트를 꾹 눌러 뽑는 화면) */
   Today: undefined;

@@ -24,7 +24,7 @@ import MbtiArt from '../../components/MbtiArt';
 import MbtiScoreRing from '../../components/MbtiScoreRing';
 import Reveal from '../../components/Reveal';
 import { useOpened } from '../../services/content/opened';
-import { AskUnalCard, HookLink, type Hook } from '../../components/ContentHooks';
+import { AskUnalCard, HookLink, manualHook, type Hook } from '../../components/ContentHooks';
 import { useContentScope } from '../../context/ContentScopeContext';
 import { useSharedView } from '../../context/SharedViewContext';
 import { freeContentChatSource } from '../../services/server/consultApi';
@@ -158,6 +158,8 @@ export default function MbtiMatchScreen() {
         ))}
         <PressableScale onPress={() => setShowAll(v => !v)} hitSlop={8}><Text style={s.more}>{showAll ? '접기' : '전체 16개 보기'}</Text></PressableScale>
       </Card>
+
+      {hook(<HookLink screen={SCREEN} promo={promos.manual} track="manual:end" color={colors.mbti} hook={manualHook} variant="card" />)}
 
       <Text style={[txt.caption, { textAlign: 'center', marginTop: 24 }]}>MBTI 궁합은 재미로 보는 성향 조합이에요.</Text>
     </Screen>

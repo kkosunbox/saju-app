@@ -31,6 +31,16 @@ const SKY = '#1BADFE';
  */
 export interface Hook { pre?: string; em?: string; title: string; sub: string }
 
+/** 받침이 있으면 '이라고', 없으면 '라고' */
+const rago = (w: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? '이라고' : '라고'; };
+/** 내 설명서로 잇는 문구 — 표지의 한 줄 소개(미리보기)를 걸 수 있으면 건다 */
+export const manualHook = (x?: unknown): Hook => {
+  const name = (x as { name?: string } | undefined)?.name;
+  return name
+    ? { pre: '내 설명서 표지엔 ', em: name, title: `${rago(name)} 적혀 있어요`, sub: '이런 나를 어떻게 대하면 되는지 볼까요?' }
+    : { title: '이럴 때 나를 어떻게 대하면 좋을까요?', sub: '지쳤을 때 · 서운할 때 · 부탁할 때, 상황별로 볼 수 있어요' };
+};
+
 export function HookLink({ screen, promo, track, previewRef, hook, color, variant = 'inline', style }: {
   /** 기록용 화면 이름 (day_stem, sinsal …) */
   screen: string;

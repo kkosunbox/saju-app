@@ -26,6 +26,7 @@ export type PremiumRef =
   | { kind: 'saju' }
   | { kind: 'life' }
   | { kind: 'spouse' }
+  | { kind: 'manual' }
   | { kind: 'newyear'; year: number }
   | { kind: 'monthly'; month: string }
   | { kind: 'theme'; theme: ThemeKind }
@@ -74,6 +75,7 @@ function getContent<T>(ref: PremiumRef, target: ContentTarget) {
       case 'saju': return api.GET('/v1/premium/contents/saju', { params: { query } });
       case 'life': return api.GET('/v1/premium/contents/life', { params: { query } });
       case 'spouse': return api.GET('/v1/premium/contents/spouse', { params: { query } });
+      case 'manual': return api.GET('/v1/premium/contents/manual', { params: { query } });
       case 'newyear': return api.GET('/v1/premium/contents/newyear/{year}', { params: { path: { year: ref.year }, query } });
       case 'monthly': return api.GET('/v1/premium/contents/monthly/{month}', { params: { path: { month: ref.month }, query } });
       case 'theme': return api.GET('/v1/premium/contents/theme/{kind}', { params: { path: { kind: ref.theme }, query } });
@@ -94,6 +96,7 @@ function getPreview<T>(ref: PremiumRef, profileId?: number) {
       case 'saju': return api.GET('/v1/premium/previews/saju', { params: { query } });
       case 'life': return api.GET('/v1/premium/previews/life', { params: { query } });
       case 'spouse': return api.GET('/v1/premium/previews/spouse', { params: { query } });
+      case 'manual': return api.GET('/v1/premium/previews/manual', { params: { query } });
       case 'newyear': return api.GET('/v1/premium/previews/newyear/{year}', { params: { path: { year: String(ref.year) }, query } });
       case 'monthly': return api.GET('/v1/premium/previews/monthly/{month}', { params: { path: { month: ref.month }, query } });
       case 'theme': return api.GET('/v1/premium/previews/theme/{kind}', { params: { path: { kind: ref.theme }, query } });

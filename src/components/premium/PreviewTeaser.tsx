@@ -68,9 +68,9 @@ export function TeaserIcon({ name }: { name: SajuIconName }) {
  * 결제 전 미리보기: 내 사주에서 계산한 제목들(풀이는 흐리게) + 리포트에 담긴 것(목차).
  * 아래에 LockGate plain 을 붙여 쓴다.
  */
-export function PreviewTeaser({ title, caption, rows, toc, tocCaption, item }: {
+export function PreviewTeaser({ title, caption, rows, toc, tocTitle = '리포트에 담긴 것', tocCaption, item }: {
   title: string; caption: string; rows: TeaserRow[];
-  toc: [string, string][]; tocCaption?: string;
+  toc: [string, string][]; tocTitle?: string; tocCaption?: string;
   /** 있으면 "자세한 풀이를 확인해보세요"를 눌러 아래 결제 버튼과 같은 열람 시트를 연다 (손님은 가입) */
   item?: Item;
 }) {
@@ -102,7 +102,7 @@ export function PreviewTeaser({ title, caption, rows, toc, tocCaption, item }: {
           </Card>
         </>
       ) : null}
-      <SubHead title="리포트에 담긴 것" caption={tocCaption ?? `${toc.length}개 섹션 · ${item?.scope ?? '한 번 열면 계속 볼 수 있어요'}`} />
+      <SubHead title={tocTitle} caption={tocCaption ?? `${toc.length}개 섹션 · ${item?.scope ?? '한 번 열면 계속 볼 수 있어요'}`} />
       <Card style={{ paddingVertical: 4, paddingHorizontal: 16 }}>
         {toc.map(([name, what], i) => (
           <View key={name} style={[s.tocRow, i ? s.line : null]}>

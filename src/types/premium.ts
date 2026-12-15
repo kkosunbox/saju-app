@@ -223,6 +223,27 @@ export interface SpousePreview {
   why?: { chain: string; seat: string; seatWord: string; fit: string };
 }
 
+/* ---------- 내 설명서 (server: fortune-engine manual-report) ---------- */
+/** 표지의 한 칸: 상황(label) · 그때 고를 쪽(value) · 그 이유 한 줄(note) */
+export interface ManualSpec { key: 'rest' | 'comfort' | 'praise' | 'ask'; label: string; value: string; note: string }
+/**
+ * 내 설명서의 표지 — 결제 전 미리보기와 연 뒤의 결과가 같은 구조다 (본문은 AI 풀이).
+ * v: 결과 구조의 판. 이미 연 결과는 다시 만들지 않으니, 구조가 바뀌면 이 값으로 예전 화면을 그린다
+ */
+export interface ManualReport {
+  v: 1;
+  /** 이 사람을 한 줄로 (예: 생각이 깊은 큰 산) */
+  name: string;
+  /** 일주 · MBTI */
+  model: { pillar: string; mbti: string };
+  element: Element;
+  image: string;
+  /** 스스로 채우는 힘 (%) */
+  selfCharge: number;
+  specs: ManualSpec[];
+  caution: { title: string; text: string };
+}
+
 /* ---------- 우리 아이 사주 (server: fortune-engine child) ---------- */
 export type ChildLevel = 'strong' | 'normal' | 'light';
 export interface ChildTalent { group: TenGodGroup; name: string; score: number; line: string; activities: string[] }

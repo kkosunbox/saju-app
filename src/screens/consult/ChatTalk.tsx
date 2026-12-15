@@ -69,6 +69,7 @@ function sourceRoute(source: NonNullable<ConsultView['source']>): [string, objec
   if (key === 'life') return ['Life'];
   if (key === 'saju') return ['SajuDeep'];
   if (key === 'spouse') return ['Spouse'];
+  if (key === 'manual') return ['Manual'];
   if (key === 'day-stem') return ['DayStem'];
   if (key === 'sinsal') return ['Sinsal'];
   if (key === 'past-life') return ['PastLife'];
@@ -117,6 +118,7 @@ const SUGGEST_ART: Record<string, number> = {
   crush: require('../../../assets/figma/home/row-match.webp'),
   child: require('../../../assets/figma/home/row-child.webp'),
   life: require('../../../assets/images/premium-life.webp'),
+  manual: require('../../../assets/images/mascots/checklist.webp'),
   lucky: require('../../../assets/images/premium-lucky.webp'),
   'day-stem': require('../../../assets/figma/home/free-mbti.png'),
 };

@@ -212,6 +212,7 @@ export const REPORT_REC: Record<string, (typeof TOPIC_REC)[ConsultCat]> = {
   spouse: TOPIC_REC.marriage,
   child: TOPIC_REC.children,
   life: TOPIC_REC.self,
+  manual: { key: 'manual', title: '내 설명서', desc: '지쳤을 때 · 서운할 때 · 부탁할 때 나를 대하는 법', item: ITEMS.manual(), to: ['Manual'] },
   lucky: TOPIC_REC.decision,
 };
 

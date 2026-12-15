@@ -166,6 +166,11 @@ export const PREVIEW_STEPS = {
     { key: 'talent', label: '재능 찾기', sub: '가장 빛나는 세 가지' },
     { key: 'bond', label: '엄마·아빠의 자리 찾기', sub: '아이 사주 속 부모의 자리' },
   ],
+  manual: [
+    { key: 'model', label: '태어난 날 살펴보기', sub: '일주와 MBTI' },
+    { key: 'spec', label: '대하는 법 읽기', sub: '지쳤을 때 · 고민을 털어놓을 때 · 칭찬할 때' },
+    { key: 'cover', label: '표지 만들기', sub: '한 줄 소개와 알아 둘 한 가지' },
+  ],
   spouse: [
     { key: 'star', label: '배우자의 별 찾기', sub: '사주 속 인연의 기운' },
     { key: 'year', label: '인연의 해 계산하기', sub: '올해 · 가장 강한 해' },

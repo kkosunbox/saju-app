@@ -133,6 +133,7 @@ function RootStack({ hold, onShown }: { hold: boolean; onShown(): void }) {
           <Stack.Screen name="character" />
           <Stack.Screen name="talisman" />
           <Stack.Screen name="spouse" />
+          <Stack.Screen name="manual" />
           <Stack.Screen name="fortune" />
           <Stack.Screen name="consult/history" />
           <Stack.Screen name="consult/[id]" />

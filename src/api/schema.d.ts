@@ -764,6 +764,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/contents/sinsal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 내 신살 보기 (게스트 가능, 현재 프로필 기준) */
+        get: operations["FreeContentController_sinsal_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/contents/talisman": {
         parameters: {
             query?: never;
@@ -978,9 +995,29 @@ export interface paths {
         put?: never;
         /**
          * 첫 24시간 화면 이동·행동 기록
-         * @description 앱이 화면을 열 때(action 없이)나 기록할 행동을 했을 때(action) 부릅니다. 게스트는 게스트가 된 뒤 24시간, 회원은 가입(게스트 승격 포함)한 뒤 24시간 동안만 저장하고(계정당 최대 500건), 그 밖에는 저장하지 않고 tracking: false 를 돌려줍니다. tracking 이 false 면 앱은 이번 실행 동안 그 계정으로는 더 보내지 않습니다. 입력한 글 같은 내용은 받지 않습니다.
+         * @description 앱이 화면을 열 때(action 없이)나 기록할 행동을 했을 때(action) 부릅니다. visitorId 를 함께 보내면 계정이 없을 때 그 익명 id로 남긴 기록을 이 계정에 잇습니다. 게스트는 게스트가 된 뒤 24시간, 회원은 가입(게스트 승격 포함)한 뒤 24시간 동안만 저장하고(계정당 최대 500건), 그 밖에는 저장하지 않고 tracking: false 를 돌려줍니다. tracking 이 false 면 앱은 이번 실행 동안 그 계정으로는 더 보내지 않습니다. 입력한 글 같은 내용은 받지 않습니다.
          */
         post: operations["ScreenViewController_create_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/screen-views/visitor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 계정이 생기기 전 화면 이동·행동 기록
+         * @description 계정이 없는 기기(프로필 입력 전)가 화면을 열거나 기록할 행동을 했을 때 부릅니다. 로그인 없이 받고, 기기에 저장한 익명 id(visitorId)로 쌓습니다(id당 최대 100건). 그 기기에서 계정이 생기거나 로그인하면 POST /screen-views 에 visitorId 를 한 번 보내 그 계정에 잇습니다. 검색엔진·미리보기 봇과 한 네트워크에서 지나치게 많이 오는 요청은 저장하지 않고 tracking: false 를 돌려줍니다. 계정으로 이어지지 않은 기록은 30일 뒤 지웁니다.
+         */
+        post: operations["ScreenViewController_createForVisitor_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1642,6 +1679,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/premium/contents/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 내 설명서 (manual) */
+        get: operations["PremiumContentController_manual_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/premium/contents/child/{childSetId}": {
         parameters: {
             query?: never;
@@ -1833,6 +1887,23 @@ export interface paths {
         };
         /** 미래 배우자 리포트 미리보기 (첫 화면) */
         get: operations["PremiumPreviewController_spouse_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/premium/previews/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 내 설명서 미리보기 (표지: 제품명 · 사양 · 주의 한 가지) */
+        get: operations["PremiumPreviewController_manual_v1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2191,8 +2262,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 운알톡 대화 시작 (하루 2개까지 메시지 2개 무료, 그다음은 메시지마다 5알)
-         * @description 첫 메시지로 대화를 엽니다 (status=chat, turns[0]에 답). source를 주면 그 화면(오늘의 운세 · 콘텐츠) 내용을 기억하고 이야기합니다. 무료 대화가 남았으면 그 대화의 첫 2개 메시지가 무료이고, 아니면 메시지마다 5알 (구독 중이면 알 없이). 알은 답이 만들어진 뒤에만 씁니다 (실패하면 503 CONSULT_UNAVAILABLE). 게스트는 처음 한 대화만, 무료 메시지까지 (그다음은 403 MEMBER_ONLY).
+         * 운알톡 대화 시작 (하루 1개까지 메시지 3개 무료, 그다음은 답에 따라 2~10알)
+         * @description 첫 메시지로 대화를 엽니다 (status=chat, turns[0]에 답). source를 주면 그 화면(오늘의 운세 · 콘텐츠) 내용을 기억하고 이야기합니다. 무료 대화가 남았으면 그 대화의 첫 3개 메시지가 무료이고, 아니면 답의 깊이와 길이에 따라 2~10알 (되묻는 답 · 짧은 답 · 깊은 답, 구독 중이면 알 없이). 잔액이 모자라면 잔액 안에서 답합니다. 알은 답이 만들어진 뒤에만 씁니다 (실패하면 503 CONSULT_UNAVAILABLE). 게스트도 회원과 같이 하루 무료 대화까지, 무료 메시지까지만 (그다음은 403 MEMBER_ONLY).
          */
         post: operations["ConsultController_startChat_v1"];
         delete?: never;
@@ -2274,8 +2345,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 운알톡 메시지 보내기 (무료 메시지를 다 쓰면 5알) · 예전 상담의 이어 묻기
-         * @description 운알톡 대화: 무료 대화의 첫 2개 메시지는 무료, 그다음은 메시지마다 5알 (구독 중이면 알 없이, 모자라면 402). 대화를 연 지 24시간이 지났거나 메시지가 꽉 차면 409 CONSULT_CLOSED (새 대화로). 게스트는 무료 메시지까지만 (403 MEMBER_ONLY). 예전 결제한 상담: 결제 후 24시간 동안 10번까지 (회원만, 잠긴 미리보기면 403 CONTENT_LOCKED). 성공하면 turns가 늘어난 대화 전체를 돌려줍니다.
+         * 운알톡 메시지 보내기 (무료 메시지를 다 쓰면 답에 따라 2~10알) · 예전 상담의 이어 묻기
+         * @description 운알톡 대화: 무료 대화의 첫 3개 메시지는 무료, 그다음은 답의 깊이와 길이에 따라 2~10알 (구독 중이면 알 없이, 2알도 없으면 402). 대화를 연 지 24시간이 지났거나 메시지가 꽉 차면 409 CONSULT_CLOSED (새 대화로). 게스트는 무료 메시지까지만 (403 MEMBER_ONLY). 예전 결제한 상담: 결제 후 24시간 동안 10번까지 (회원만, 잠긴 미리보기면 403 CONTENT_LOCKED). 성공하면 turns가 늘어난 대화 전체를 돌려줍니다.
          */
         post: operations["ConsultController_followUp_v1"];
         delete?: never;
@@ -2340,6 +2411,23 @@ export interface paths {
          * @description 아이와 엄마·아빠 중 한 명 이상을 한 번에 등록합니다. 사람마다 내 프로필을 불러오거나(profileId) 직접 입력하고(profile), 직접 입력한 사람은 saveToProfiles로 내 프로필에도 추가할 수 있어요. 등록한 뒤에는 고칠 수 없고 지우기만 됩니다. 10명까지.
          */
         post: operations["ChildController_create_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/children/{id}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 등록한 아이 정보로 상세사주를 볼 프로필 연결 */
+        post: operations["ChildController_ensureProfile_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2873,12 +2961,27 @@ export interface components {
             /** @example 결제 후 3일, 혜택 미사용 — 고객 문의 #123 */
             reason: string;
         };
-        PushAudienceRequest: {
+        PushSegmentRequest: {
+            /** @enum {string} */
+            status?: "guest" | "active" | "inactive" | "suspended";
+            /** @description 회원 번호 · 이메일 · 전화번호 · 닉네임 */
+            search?: string;
+            /** @description 방문 일수 이상 */
+            minVisitDays?: number;
+            /** @description 방문 일수 이하 */
+            maxVisitDays?: number;
             /**
-             * @description users · all
+             * @description 실제 결제(완료·환불, 테스트 제외) 이력 여부
              * @enum {string}
              */
-            target: "users" | "all";
+            payment?: "paid" | "unpaid";
+        };
+        PushAudienceRequest: {
+            /**
+             * @description users(고른 고객) · all(전체) · segment(고객 조건)
+             * @enum {string}
+             */
+            target: "users" | "all" | "segment";
             /**
              * @description ad · info
              * @enum {string}
@@ -2886,13 +2989,25 @@ export interface components {
             kind: "ad" | "info";
             /** @description target=users일 때 고른 user.id */
             userIds?: number[];
+            /** @description target=segment일 때 고객 조건 (하나 이상) */
+            segment?: components["schemas"]["PushSegmentRequest"];
+            /**
+             * @description 이 플랫폼 기기로만 (ios · android). 빼면 모든 기기
+             * @enum {string}
+             */
+            platform?: "ios" | "android";
+            /**
+             * @description 공지(info)만: 광고성 정보 수신 동의(agreed) · 미동의(declined)한 사람에게만. 광고(ad)는 항상 동의자만
+             * @enum {string}
+             */
+            marketing?: "agreed" | "declined";
         };
         SendPushCampaignRequest: {
             /**
-             * @description users · all
+             * @description users(고른 고객) · all(전체) · segment(고객 조건)
              * @enum {string}
              */
-            target: "users" | "all";
+            target: "users" | "all" | "segment";
             /**
              * @description ad · info
              * @enum {string}
@@ -2900,6 +3015,18 @@ export interface components {
             kind: "ad" | "info";
             /** @description target=users일 때 고른 user.id */
             userIds?: number[];
+            /** @description target=segment일 때 고객 조건 (하나 이상) */
+            segment?: components["schemas"]["PushSegmentRequest"];
+            /**
+             * @description 이 플랫폼 기기로만 (ios · android). 빼면 모든 기기
+             * @enum {string}
+             */
+            platform?: "ios" | "android";
+            /**
+             * @description 공지(info)만: 광고성 정보 수신 동의(agreed) · 미동의(declined)한 사람에게만. 광고(ad)는 항상 동의자만
+             * @enum {string}
+             */
+            marketing?: "agreed" | "declined";
             title?: string;
             body: string;
             /**
@@ -2935,18 +3062,6 @@ export interface components {
         };
         CelebrityVisibleRequest: {
             visible: boolean;
-        };
-        AdminAccessLogRequest: {
-            /**
-             * @description 연 화면 경로 (쿼리 포함 가능)
-             * @example /users/123
-             */
-            path: string;
-            /**
-             * @description 사이드바 메뉴 이름
-             * @example 고객
-             */
-            menu?: string;
         };
         LabelValueDto: {
             label: string;
@@ -3101,6 +3216,8 @@ export interface components {
             luckyTime: string;
             /** @description 행운 색 · 숫자 · 시간을 고른 근거 (한 문장씩). 예전에 저장된 운세에는 없음 */
             luckyReasons?: components["schemas"]["LuckyReasonsDto"];
+            /** @description 역술가가 오늘을 두고 하는 직언 (일진 천간의 십성이 용신·희신·기신·구신일 때). 한신인 날과 예전에 저장된 운세에는 없음 */
+            saying?: string;
         };
         PillarDto: {
             /** @description 천간 0~9 (0=甲) */
@@ -3267,12 +3384,22 @@ export interface components {
             /** @description 내 프로필 id (없으면 대표 프로필) */
             profileId?: number;
             /** @enum {string} */
-            content: "mbti-match" | "character" | "past-life" | "talisman" | "celebrity-match" | "day-stem" | "tarot";
+            content: "mbti-match" | "character" | "past-life" | "talisman" | "celebrity-match" | "day-stem" | "sinsal" | "tarot";
         };
         FreeContentDto: {
             data: Record<string, never>;
             /** @description 누구의 결과인지 (처음 뽑은 때의 프로필 정보) */
             person: components["schemas"]["ContentPersonDto"];
+        };
+        NatalSinsalDto: {
+            /** @description 원국에서 확인된 신살 코드 (돕는 별 → 양면의 별 → 센 기운 순) */
+            sinsal: string[];
+            /** @description 시주를 포함하여 계산했는지 */
+            hasBirthTime: boolean;
+            /** @description 원국 네 기둥 (천간·지지 번호). 시간을 모르면 hour는 null */
+            chart: Record<string, never>;
+            /** @description 신살마다 나온 이유 (sinsal과 같은 순서). marks는 그 신살을 만든 글자 (day.stem · hour.branch) */
+            reasons: Record<string, never>[];
         };
         BirthPlaceDto: {
             /** @description 프로필·궁합 상대 저장 때 birthPlaceId로 보냅니다 */
@@ -3401,6 +3528,30 @@ export interface components {
             /**
              * @description 행동 이름 (영문 소문자·숫자·밑줄). 빼면 화면을 연 것으로 저장합니다. 입력한 글 같은 내용은 보내지 않습니다.
              * @example consult_ask_login_required
+             */
+            action?: string;
+            /** @enum {string} */
+            platform?: "ios" | "android" | "web";
+            /**
+             * Format: uuid
+             * @description 이 기기가 계정 없이 기록을 남길 때 쓴 익명 id. 보내면 그 기록을 이 계정에 잇습니다 (계정이 생기거나 로그인한 뒤 한 번만 보내면 됩니다).
+             */
+            visitorId?: string;
+        };
+        CreateVisitorScreenViewRequest: {
+            /**
+             * Format: uuid
+             * @description 앱이 처음 열릴 때 만들어 기기에 저장한 익명 id
+             */
+            visitorId: string;
+            /**
+             * @description 연 화면 경로 (쿼리 없이). 행동이면 그 행동을 한 화면
+             * @example /onboarding
+             */
+            path: string;
+            /**
+             * @description 행동 이름 (영문 소문자·숫자·밑줄). 빼면 화면을 연 것
+             * @example login_click_kakao
              */
             action?: string;
             /** @enum {string} */
@@ -3943,7 +4094,7 @@ export interface components {
             /** @description 열람권 id — 예전에 산 것(프로필을 고치기 전 정보로 연 것)을 볼 때. 주면 profileId는 무시합니다 */
             entitlementId?: number;
             /**
-             * @description 공유할 콘텐츠 (saju · life · spouse · newyear:{YYYY} · monthly:{YYYY-MM} · theme:{kind} · lucky:{purpose} · compat:{id} · crush:{id} · pet:{id})
+             * @description 공유할 콘텐츠 (saju · life · spouse · manual · newyear:{YYYY} · monthly:{YYYY-MM} · theme:{kind} · lucky:{purpose} · compat:{id} · crush:{id} · pet:{id})
              * @example saju
              */
             contentKey: string;
@@ -4067,12 +4218,17 @@ export interface components {
             /** @description 이어서 물어볼 만한 질문 3개 (운알톡 대화는 빈 배열) */
             followUps: string[];
             /**
-             * @description 운알톡 대화만: 이 답 아래 추가 말풍선으로 권할 콘텐츠 (대화당 많아야 1번). 문구는 앱이 정함
+             * @description 운알톡 대화만: 이 답 아래 추가 말풍선으로 권할 콘텐츠. 유료 리포트(child~pet)와 무료 콘텐츠(day-stem~fortune:yearly)를 대화당 많아야 하나씩. day-stem은 자기 일간을 물었을 때도 안내한다 (대화당 1번). newyear · monthly는 앱이 지금 파는 해와 달로 연다. 문구는 앱이 정함
              * @enum {string|null}
              */
-            suggest?: "child" | "spouse" | "crush" | "compat" | "life" | "theme:love" | "theme:money" | "theme:career" | "lucky" | "day-stem" | null;
+            suggest?: "child" | "spouse" | "crush" | "compat" | "life" | "theme:love" | "theme:money" | "theme:career" | "lucky" | "saju" | "manual" | "newyear" | "monthly" | "pet" | "day-stem" | "sinsal" | "mbti-match" | "character" | "past-life" | "tarot" | "talisman" | "star" | "today" | "fortune:weekly" | "fortune:monthly" | "fortune:yearly" | null;
             /** @description 운알톡 대화만: 이 메시지에 쓴 알 */
             charged?: number;
+            /**
+             * @description 운알톡 대화만: 이 메시지를 낸 방식 (무료 · 구독 · 알). 앱이 답 아래에 무료 / -N알을 붙인다
+             * @enum {string}
+             */
+            charge?: "free" | "subscription" | "points";
             createdAt: string;
         };
         ConsultDto: {
@@ -4133,7 +4289,7 @@ export interface components {
         };
         ChatSourceRequest: {
             /**
-             * @description daily_fortune: 오늘의 운세 화면 (ref = 운세 id) · period_fortune: 주간·월간·연간 운세 화면 (ref = 기간:KST 날짜, 예: weekly:2026-11-25 · monthly:2026-11-25 · yearly:2026-11-25. 어제~내일만) · content: 다른 콘텐츠 화면 (ref = 콘텐츠 키, 예: theme:love · life · character. 열람권을 알면 life@123처럼 붙이면 그 프로필의 풀이를 읽음. MBTI × 일간은 day-stem@프로필 id) · tarot: 오늘의 타로 (ref = 주제:카드번호, 역방향은 뒤에 r. 예: love:3 · love:3r. 화면의 풀이는 detail)
+             * @description daily_fortune: 오늘의 운세 화면 (ref = 운세 id) · period_fortune: 주간·월간·연간 운세 화면 (ref = 기간:KST 날짜, 예: weekly:2026-11-25 · monthly:2026-11-25 · yearly:2026-11-25. 어제~내일만) · content: 다른 콘텐츠 화면 (ref = 콘텐츠 키, 예: theme:love · life · character. 열람권을 알면 life@123처럼 붙이면 그 프로필의 풀이를 읽음. MBTI × 일간은 day-stem@프로필 id, 내 신살 보기는 sinsal@프로필 id) · tarot: 오늘의 타로 (ref = 주제:카드번호, 역방향은 뒤에 r. 예: love:3 · love:3r. 화면의 풀이는 detail)
              * @enum {string}
              */
             type: "daily_fortune" | "period_fortune" | "content" | "tarot";
@@ -4168,15 +4324,47 @@ export interface components {
              */
             topic?: "love" | "crush" | "marriage" | "reunion" | "work" | "job" | "business" | "money" | "people" | "friend" | "family" | "children" | "study" | "decision" | "self";
         };
+        ChatPriceRangeDto: {
+            min: number;
+            max: number;
+        };
+        ChatDepthPricesDto: {
+            /** @description 되묻는 답 · 잡담 */
+            ask: components["schemas"]["ChatPriceRangeDto"];
+            /** @description 짧은 답 */
+            light: components["schemas"]["ChatPriceRangeDto"];
+            /** @description 자세한 풀이 */
+            deep: components["schemas"]["ChatPriceRangeDto"];
+        };
         ChatStatusDto: {
-            /** @description 오늘 남은 무료 대화 수 (게스트는 전체) */
+            /** @description 오늘 남은 무료 대화 수 (회원·게스트 같음) */
             freeChatsLeft: number;
             /** @description 하루 무료 대화 수 */
             freeChatsPerDay: number;
             /** @description 무료 대화 하나에 무료로 보낼 수 있는 메시지 수 */
             freeTurnsPerChat: number;
-            /** @description 무료를 다 쓴 뒤 메시지 1개 가격 (알) */
+            /** @description 무료를 다 쓴 뒤 메시지 1개의 최소 가격 (알) — 답의 깊이에 따라 maxCost까지 */
             cost: number;
+            /** @description 메시지 1개의 최대 가격 (알, 깊게 풀어 준 답) */
+            maxCost: number;
+            /**
+             * @description 답의 깊이별 가격 범위 (알) — 되묻는 답 · 짧은 답 · 자세한 풀이. 같은 깊이 안에서는 답이 길수록 max 쪽
+             * @example {
+             *       "ask": {
+             *         "min": 2,
+             *         "max": 3
+             *       },
+             *       "light": {
+             *         "min": 4,
+             *         "max": 6
+             *       },
+             *       "deep": {
+             *         "min": 7,
+             *         "max": 10
+             *       }
+             *     }
+             */
+            depthPrices: components["schemas"]["ChatDepthPricesDto"];
             /** @description 구독 중이라 알 없이 대화 */
             unlimited: boolean;
             minLength: number;
@@ -4285,6 +4473,9 @@ export interface components {
             child: components["schemas"]["ChildMemberInput"];
             /** @description 함께 볼 보호자 1~2명 (입력한 순서대로). 호칭은 성별로 엄마·아빠, 두 분의 성별이 같으면 이름으로 불러요 */
             parents: components["schemas"]["ChildMemberInput"][];
+        };
+        ChildProfileDto: {
+            profileId: number;
         };
         DeleteChildSetDto: {
             deleted: boolean;
@@ -6323,6 +6514,68 @@ export interface operations {
             };
         };
     };
+    FreeContentController_sinsal_v1: {
+        parameters: {
+            query?: {
+                /** @description 내 프로필 id (없으면 대표 프로필) */
+                profileId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example true */
+                        result?: boolean;
+                        data?: components["schemas"]["NatalSinsalDto"];
+                    };
+                };
+            };
+            /** @description Possible error codes: UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example UNAUTHORIZED */
+                        code?: string;
+                        /** @example UNAUTHORIZED */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+            /** @description Possible error codes: CONTENT_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example CONTENT_NOT_FOUND */
+                        code?: string;
+                        /** @example CONTENT_NOT_FOUND */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+        };
+    };
     FreeContentController_talisman_v1: {
         parameters: {
             query?: {
@@ -7160,6 +7413,51 @@ export interface operations {
                         /** @example MISSING_AUTHENTICATION_TOKEN */
                         code?: string;
                         /** @example MISSING_AUTHENTICATION_TOKEN */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+        };
+    };
+    ScreenViewController_createForVisitor_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateVisitorScreenViewRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example true */
+                        result?: boolean;
+                        data?: components["schemas"]["CreateScreenViewResponse"];
+                    };
+                };
+            };
+            /** @description Possible error codes: BAD_REQUEST */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example BAD_REQUEST */
+                        code?: string;
+                        /** @example BAD_REQUEST */
                         message?: string;
                         /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
                         traceId?: string;
@@ -9893,6 +10191,88 @@ export interface operations {
             };
         };
     };
+    PremiumContentController_manual_v1: {
+        parameters: {
+            query?: {
+                /** @description 내 프로필 id (없으면 대표 프로필) */
+                profileId?: number;
+                /** @description 열람권 id — 예전에 산 것(프로필을 고치기 전 정보로 연 것)을 볼 때. 주면 profileId는 무시합니다 */
+                entitlementId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example true */
+                        result?: boolean;
+                        data?: components["schemas"]["PremiumContentDto"];
+                    };
+                };
+            };
+            /** @description Possible error codes: UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example UNAUTHORIZED */
+                        code?: string;
+                        /** @example UNAUTHORIZED */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+            /** @description Possible error codes: MEMBER_ONLY, CONTENT_LOCKED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example MEMBER_ONLY */
+                        code?: string;
+                        /** @example MEMBER_ONLY */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+            /** @description Possible error codes: CONTENT_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example CONTENT_NOT_FOUND */
+                        code?: string;
+                        /** @example CONTENT_NOT_FOUND */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+        };
+    };
     PremiumContentController_child_v1: {
         parameters: {
             query?: {
@@ -10610,6 +10990,68 @@ export interface operations {
         };
     };
     PremiumPreviewController_spouse_v1: {
+        parameters: {
+            query?: {
+                /** @description 내 프로필 id (없으면 대표 프로필) */
+                profileId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example true */
+                        result?: boolean;
+                        data?: components["schemas"]["PremiumPreviewDto"];
+                    };
+                };
+            };
+            /** @description Possible error codes: UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example UNAUTHORIZED */
+                        code?: string;
+                        /** @example UNAUTHORIZED */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+            /** @description Possible error codes: CONTENT_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example CONTENT_NOT_FOUND */
+                        code?: string;
+                        /** @example CONTENT_NOT_FOUND */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+        };
+    };
+    PremiumPreviewController_manual_v1: {
         parameters: {
             query?: {
                 /** @description 내 프로필 id (없으면 대표 프로필) */
@@ -13053,6 +13495,85 @@ export interface operations {
                 };
             };
             /** @description Possible error codes: BAD_REQUEST, INVALID_BIRTH_DATE */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example BAD_REQUEST */
+                        code?: string;
+                        /** @example BAD_REQUEST */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+            /** @description Possible error codes: UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example UNAUTHORIZED */
+                        code?: string;
+                        /** @example UNAUTHORIZED */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+            /** @description Possible error codes: CONTENT_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        result?: boolean;
+                        /** @example CONTENT_NOT_FOUND */
+                        code?: string;
+                        /** @example CONTENT_NOT_FOUND */
+                        message?: string;
+                        /** @example d3274e1f-2140-4ebe-b1bf-a7120d77f208 */
+                        traceId?: string;
+                    };
+                };
+            };
+        };
+    };
+    ChildController_ensureProfile_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example true */
+                        result?: boolean;
+                        data?: components["schemas"]["ChildProfileDto"];
+                    };
+                };
+            };
+            /** @description Possible error codes: BAD_REQUEST */
             400: {
                 headers: {
                     [name: string]: unknown;

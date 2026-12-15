@@ -78,6 +78,12 @@ export const READING_STEPS = {
     { key: 'mine', label: '내 사주 속 배우자 자리', sub: '배우자의 별과 결혼 생활' },
     { key: 'timing', label: '만나는 시기와 장소', sub: '좋은 해 · 좋은 달 · 만날 곳' },
   ] },
+  manual: { title: '내 설명서를 쓰고 있어요', steps: [
+    { key: 'know', label: '먼저 알아 둘 것', sub: '자주 받는 오해 · 이것만은 피해 주세요' },
+    { key: 'daily', label: '평소에, 말을 건넬 때', sub: '연락 · 약속 · 칭찬 · 부탁 · 싫은 소리' },
+    { key: 'heart', label: '마음이 움직일 때', sub: '지쳤을 때 · 서운할 때 · 고민 · 사과' },
+    { key: 'people', label: '사이마다', sub: '연인 · 친구 · 같이 일하는 사람 · 가족에게' },
+  ] },
   child: { title: '아이의 사주를 풀고 있어요', steps: [
     { key: 'portrait', label: '아이의 타고난 기질', sub: '기질 유형 · 매력 · 이럴 때 이런 마음' },
     { key: 'talent', label: '재능과 배우는 방식', sub: '재능 TOP 3 · 맞는 공부법 · 칭찬' },

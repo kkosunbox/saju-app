@@ -48,6 +48,7 @@ export const ROUTES: Record<string, string> = {
   Character: '/character',
   Talisman: '/talisman',
   Spouse: '/spouse',
+  Manual: '/manual',
   Consult: '/consult',
   PastLife: '/past-life',
   DayStem: '/day-stem',

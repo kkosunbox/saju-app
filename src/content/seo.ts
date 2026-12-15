@@ -62,6 +62,7 @@ const EXACT: Record<string, PageMeta> = {
   '/mbti-match': { title: '찰떡 MBTI' },
   '/talisman': { title: '오늘의 부적' },
   '/spouse': { title: '미래 배우자' },
+  '/manual': { title: '내 설명서' },
   '/wallet': { title: '내 알' },
   '/charge': { title: '알 충전' },
   '/subscribe': { title: '정기 구독' },

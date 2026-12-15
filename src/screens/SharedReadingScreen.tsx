@@ -21,6 +21,7 @@ import MonthlyScreen from './premium/MonthlyScreen';
 import ThemeScreen from './premium/ThemeScreen';
 import LuckyScreen from './premium/LuckyScreen';
 import SpouseScreen from './content/SpouseScreen';
+import ManualScreen from './content/ManualScreen';
 import CompatibilityScreen from './CompatibilityScreen';
 import PetScreen from './content/PetScreen';
 import ChildScreen from './content/ChildScreen';
@@ -32,6 +33,7 @@ const SCREENS: Record<string, React.ComponentType> = {
   saju: SajuDeepScreen,
   life: LifeScreen,
   spouse: SpouseScreen,
+  manual: ManualScreen,
   newyear: NewYearScreen,
   monthly: MonthlyScreen,
   theme: ThemeScreen,

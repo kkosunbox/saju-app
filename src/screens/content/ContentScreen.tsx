@@ -88,6 +88,7 @@ export default function ContentScreen() {
     ['friends', '친구 궁합 초대', '링크 하나로 궁합보기', invite],
   ];
   const spouseOwned = owned(ITEMS.spouse().key);
+  const manualOwned = owned(ITEMS.manual().key);
   // 반려동물 궁합은 아이마다 따로 사지만, 한 마리라도 열어 뒀으면 보유중으로 보인다
   const petOwned = entitlements.some(e => e.contentKey.startsWith('pet:') && e.current);
   const soon = UPCOMING.filter(c => c.status === 'soon');
@@ -108,6 +109,7 @@ export default function ContentScreen() {
   const EXTRA: [string, React.ReactNode, string, string, React.ReactNode, () => void][] = [
     ['pet', tile(require('../../../assets/figma/content/tile-pet.webp')), '반려동물 궁합', '댕냥이와 나의 궁합은?', petOwned ? <LineTag key="pet" label="보유" color={OWNED_GREEN} variant="figma" /> : <CostPill key="pet" cost={ITEMS.pet(0, '').cost} small variant="figma" />, () => nav.navigate('Pet')],
     ['spouse', tile(require('../../../assets/figma/content/tile-spouse.webp')), '미래의 배우자', '나의 미래 배우자는 누구?', <PriceTag key="spouse" item={ITEMS.spouse()} small variant="figma" />, () => nav.navigate('Spouse')],
+    ['manual', tile(require('../../../assets/images/mascots/checklist.webp')), '내 설명서', '나를 대하는 법', <PriceTag key="manual" item={ITEMS.manual()} small variant="figma" />, () => nav.navigate('Manual')],
     // 아이마다 따로 사서 보유 표시 대신 가격만
     ['child', <Mascot key="child" name="soon-baby" size={39} />, '우리 아이 사주', '기질 · 재능 · 공부 방식', <CostPill key="child" cost={ITEMS.child(0, '').cost} small variant="figma" />, () => nav.navigate('Child')],
     ['compat', <Mascot key="compat" name="friends" size={39} />, '궁합', '그 사람과 나, 잘 맞을까?', <LineTag key="compat" label="무료" variant="figma" />, () => nav.navigate('Compatibility')],
@@ -185,10 +187,11 @@ export default function ContentScreen() {
           onPress={() => nav.navigate('Spouse')}
         />
         <TrackedPromoCard
-          screen="content" item="pet"
-          tone="lime" variant="recommendation" title="반려동물 궁합" desc="댕냥이와 나는 어떤 사이? 성격부터 함께 놀기 좋은 날까지"
-          owned={petOwned} coin={!petOwned} cta={petOwned ? '궁합 다시보기 →' : `${ITEMS.pet(0, '').cost}알 · 미리보기 무료 →`} base={require('../../../assets/figma/content/promo-pet-base.webp')}
-          onPress={() => nav.navigate('Pet')}
+          screen="content" item="manual"
+          tone="mint" variant="recommendation" title="내 설명서" desc="지쳤을 때 · 서운할 때 · 부탁할 때 나를 대하는 법"
+          isNew={!manualOwned} badgePlacement="inline"
+          owned={manualOwned} coin={!manualOwned} cta={manualOwned ? '설명서 다시보기 →' : `${ITEMS.manual().cost}알 · 표지 무료 →`} base={require('../../../assets/manual/promo-base.webp')}
+          onPress={() => nav.navigate('Manual')}
         />
       </View>
 

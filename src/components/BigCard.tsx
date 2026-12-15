@@ -18,8 +18,10 @@ export const BIG_CARD_TEXT = {
 /** Figma 327×128 그림 카드 — 제목 · 설명 · 흰 알약 버튼 (홈 '가장 인기있는' 카드).
  * 화면이 넓어지면 높이 · 글 · 그림은 디자인 그대로 두고 폭만 늘린다: 그림은 원래 크기로 오른쪽에 붙이고,
  * 늘어난 왼쪽은 그림 왼쪽 가장자리(그림 없는 바탕)를 좌우로 뒤집어 이어 붙여 이음매 없이 채운다 */
-export default function BigCard({ bg, edge, title, desc, cta, ctaLead, onPress, style }: {
+export default function BigCard({ bg, edge, title, desc, cta, ctaLead, badge, onPress, style }: {
   bg: number; edge: number; title: string; desc: string; cta: string;
+  /** 제목 옆 작은 칩 (예: NEW) */
+  badge?: string;
   /** 버튼 글 앞에 파랗게 붙는 말 (예: 고민상담) */
   ctaLead?: string;
   onPress(): void; style?: object;
@@ -28,7 +30,12 @@ export default function BigCard({ bg, edge, title, desc, cta, ctaLead, onPress, 
     <PressableScale onPress={onPress} style={[s.bigCard, style]} scaleTo={0.98} accessibilityLabel={`${title} ${desc}`}>
       <Image source={bg} style={s.bigArt} contentFit="fill" accessible={false} />
       <Image source={edge} style={s.bigEdge} contentFit="fill" accessible={false} />
-      <Text style={s.bigTitle} numberOfLines={1}>{title}</Text>
+      {badge ? (
+        <View style={s.titleRow}>
+          <Text style={s.bigTitle} numberOfLines={1}>{title}</Text>
+          <View style={s.badge}><Text style={s.badgeText}>{badge}</Text></View>
+        </View>
+      ) : <Text style={s.bigTitle} numberOfLines={1}>{title}</Text>}
       <Text style={s.bigDesc} numberOfLines={1}>{desc}</Text>
       <BigCardCta>{ctaLead ? <Text style={{ color: LEAD_INK }}>{ctaLead}</Text> : null}{cta}</BigCardCta>
     </PressableScale>
@@ -53,12 +60,30 @@ export function SpouseBigCard({ onPress, style }: { onPress(): void; style?: obj
   );
 }
 
+/** 내 설명서 카드 — 무료 결과(MBTI × 일간) 끝에 놓는다. 홈에는 두지 않는다 */
+export function ManualBigCard({ onPress, style }: { onPress(): void; style?: object }) {
+  return (
+    <BigCard
+      bg={require('../../assets/manual/big-card.webp')}
+      edge={require('../../assets/manual/big-card-edge.webp')}
+      title="내 설명서" desc="나는 어떻게 대해야 하는 사람일까?"
+      cta="바로 확인하기 →" badge="NEW"
+      onPress={onPress}
+      style={style}
+    />
+  );
+}
+
 const s = StyleSheet.create({
   bigCard: { height: 128, borderRadius: 12, overflow: 'hidden', paddingTop: 25, paddingLeft: 16, backgroundColor: CARD },
   bigArt: { position: 'absolute', top: 0, right: 0, width: 327, height: 128 },
   // 뒤집은 가장자리 띠(110) — 오른쪽 끝을 그림 왼쪽 12(둥근 모서리 자리)까지 덮는다
   bigEdge: { position: 'absolute', top: 0, height: 128, width: 110, right: 327 - 12 },
   bigTitle: BIG_CARD_TEXT.title,
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 18 },
+  // PromoCard의 NEW 칩과 같은 크기 · 색
+  badge: { height: 18, minWidth: 36, paddingHorizontal: 3.5, justifyContent: 'center', alignItems: 'center', borderRadius: 5, borderWidth: 0.5, borderColor: '#FF7A3C' },
+  badgeText: { ...sansW('600'), fontSize: 12, lineHeight: 14, color: '#FF7A3C', includeFontPadding: false },
   bigDesc: BIG_CARD_TEXT.desc,
   pill: { alignSelf: 'flex-start', marginTop: 8, paddingVertical: 4, paddingHorizontal: 12, borderRadius: 24, backgroundColor: '#FFFFFF' },
   pillText: { ...sansW('700'), fontSize: 13, lineHeight: 18, letterSpacing: -0.65, color: '#000000', includeFontPadding: false },

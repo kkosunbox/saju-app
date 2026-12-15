@@ -8,7 +8,7 @@ import { dayStemIndex } from '../../data/dayStemTones';
 import { RELATIONSHIP_INFO } from '../../data/relationships';
 import { DayStemMbti, MbtiMatches, PastLife, Pet, SajuCharacter, StarMatchDetail, StarScore, Talisman } from '../../types/content';
 import { WEEK, stageKeyOfAge } from '../premium/helpers';
-import { ChildPreview, CrushReport, DaeunTable, LifeStage, LuckyDays, MonthReport, SajuFull, SpousePreview, ThemeCareer, ThemeLove, ThemeMoney, YearData } from '../../types/premium';
+import { ChildPreview, CrushReport, DaeunTable, LifeStage, LuckyDays, ManualReport, MonthReport, SajuFull, SpousePreview, ThemeCareer, ThemeLove, ThemeMoney, YearData } from '../../types/premium';
 import { STEM_PERSONA } from '../premium/data';
 import { parseISO, weekdayOf } from '../../utils/date';
 import { getResultMascot, type MascotPose } from '../../utils/resultMascot';
@@ -302,6 +302,20 @@ export function spouseSpec(u: User, R: SpousePreview, spousePortrait?: number): 
     hook: '내 미래 배우자는 누구일까?',
     spousePortrait,
     text: `${u.nickname}님의 미래 배우자는 '${R.headline}'${ieyo(R.headline)}.\n${seeMine('미래 배우자')}`, file: 'woonpick-spouse', route: 'Spouse', short: R.headline,
+  };
+}
+
+/** 내 설명서는 표지(무료로 보이는 부분) 내용만 싣는다 */
+export function manualSpec(u: User, R: ManualReport): ShareSpec {
+  return {
+    kind: '내 설명서', seal: '書', eyebrow: `${u.nickname}님 설명서`,
+    headline: R.name, sub: `${R.model.pillar}일주 · ${R.model.mbti}`,
+    big: { value: String(R.selfCharge), unit: '%', label: '스스로 채우는 힘' },
+    // 칸 이름은 결과에 담긴 것을 쓴다 — 예전에 연 설명서는 칸 구성이 달라도 그대로 실린다
+    stats: R.specs.slice(0, 2).map(x => [x.label, x.value] as [string, string]),
+    teaser: '이것만은 피해 주세요 두 가지',
+    hook: '나는 어떻게 대해야 하는 사람일까?',
+    text: `${u.nickname}님 설명서의 첫 줄은 '${R.name}'${ieyo(R.name)}.\n${seeMine('설명서')}`, file: 'woonpick-manual', route: 'Manual', short: R.name,
   };
 }
 

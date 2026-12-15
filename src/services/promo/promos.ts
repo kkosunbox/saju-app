@@ -5,11 +5,11 @@
 import { NavigationProp, ParamListBase } from '@/navigation/compat';
 import { ITEMS, Item } from '../premium/catalog';
 import { PremiumRef } from '../server/premiumApi';
-import { MonthPreview, SpousePreview, ThemePreview, YearPreview } from '../../types/premium';
+import { ManualReport, MonthPreview, SpousePreview, ThemePreview, YearPreview } from '../../types/premium';
 import { CategoryKey } from '../../theme/colors';
 import { parseISO } from '../../utils/date';
 
-export type PromoKey = 'theme-love' | 'theme-money' | 'theme-career' | 'consult' | 'lucky' | 'crush' | 'monthly' | 'newyear' | 'life' | 'spouse' | 'sajuDeep';
+export type PromoKey = 'theme-love' | 'theme-money' | 'theme-career' | 'consult' | 'lucky' | 'crush' | 'monthly' | 'newyear' | 'life' | 'spouse' | 'sajuDeep' | 'manual';
 
 export interface Promo {
   key: PromoKey;
@@ -104,6 +104,12 @@ export function promosOf(nav: Nav, today: string): Record<PromoKey, Promo> {
       item: ITEMS.life(), verb: '자세히 보기', go: () => nav.navigate('Life'),
     },
     spouse: spousePromo(() => nav.navigate('Spouse')),
+    manual: {
+      key: 'manual', track: 'manual', title: '내 설명서', desc: '지쳤을 때 · 서운할 때 · 부탁할 때 나를 대하는 법',
+      item: ITEMS.manual(), verb: '설명서 열기', ref: { kind: 'manual' },
+      teaser: d => { const p = d as ManualReport; return p.name ? `「${p.name}」 · 상황 12가지로 보는 나를 대하는 법` : null; },
+      go: () => nav.navigate('Manual'),
+    },
     sajuDeep: {
       key: 'sajuDeep', track: 'saju', title: '상세 사주 해석', desc: '원국표 · 오행 · 신살 · 재물 · 연애까지',
       item: ITEMS.sajuDeep(), verb: '자세히 보기', go: () => nav.navigate('SajuDeep'),

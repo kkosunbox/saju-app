@@ -23,7 +23,7 @@ import PillarSlot from '../../components/PillarSlot';
 import Reveal from '../../components/Reveal';
 import { useOpened } from '../../services/content/opened';
 import NatalTeaser from '../../components/NatalTeaser';
-import { AskUnalCard, HookLink, type Hook } from '../../components/ContentHooks';
+import { AskUnalCard, HookLink, manualHook, type Hook } from '../../components/ContentHooks';
 import { useContentScope } from '../../context/ContentScopeContext';
 import { useSharedView } from '../../context/SharedViewContext';
 import { freeContentChatSource } from '../../services/server/consultApi';
@@ -112,6 +112,7 @@ export default function CharacterScreen() {
       <Card>
         {c.traits.map(t => <Bullet key={t} textStyle={txt.body}>{t}</Bullet>)}
         <Text style={[txt.body, { marginTop: 10, fontSize: 14 }]}>속마음 · {c.inner}</Text>
+        {hook(<HookLink screen={SCREEN} promo={promos.manual} track="manual:traits" color={colors.purpleSoft} hook={manualHook} />)}
       </Card>
       {hook(<AskUnalCard screen={SCREEN} source={talk} sub={`${c.name} 캐릭터를 기억하고 답해 줘요`} questions={CHARACTER_QUESTIONS} />)}
 

@@ -131,11 +131,11 @@ export default function SpouseScreen() {
                 <PromoSlot
                   screen="spouse_report"
                   profileId={profileId}
-                  cta={`${recommendations.sajuDeep.verb} →`}
+                  cta={`${recommendations.manual.verb} →`}
                   promo={{
-                    ...recommendations.sajuDeep,
-                    desc: '오행으로 풀어보는 내 본성과 타고난 운',
-                    go: () => router.push({ pathname: '/premium/saju', params: { profileId } }),
+                    ...recommendations.manual,
+                    desc: '미래의 그 사람이 알아 두면 좋은 나',
+                    go: () => router.push({ pathname: '/manual', params: { profileId } }),
                   }}
                 />
               </View>
