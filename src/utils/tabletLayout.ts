@@ -1,7 +1,8 @@
 import { Platform, useWindowDimensions } from 'react-native';
 
-/** A narrow Split View uses the same layout as a phone. */
-export function useWideIPad() {
-  const { width } = useWindowDimensions();
-  return Platform.OS === 'ios' && Platform.isPad && width >= 700;
+/** Use the wide layout on iPad and on a phone's unfolded display. */
+export function useWideIOSLayout() {
+  const { width, height } = useWindowDimensions();
+  if (Platform.OS !== 'ios') return false;
+  return Platform.isPad ? width >= 700 : Math.min(width, height) >= 600;
 }

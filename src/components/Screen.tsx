@@ -14,7 +14,7 @@ import { SCREEN_PX, txt } from '../theme/typography';
 import { useWebTopBar } from '../utils/webThemeColor';
 import { useSharedView } from '../context/SharedViewContext';
 import { TopBarProbe, TOP_BAR_H, useTopBarInsets } from '../utils/topBarRegion';
-import { useWideIPad } from '../utils/tabletLayout';
+import { useWideIOSLayout } from '../utils/tabletLayout';
 
 interface Props {
   children: React.ReactNode;
@@ -73,7 +73,7 @@ export function TalkEnd() {
 
 export default function Screen({ children, title, titleStyle, largeTitle, back, scroll = true, tabletReadingWidth, scrollRef, scrollEnabled = true, right, left, contentStyle, bg = colors.cream, sky, refreshControl, footer, onBack, floatingBar, talk, talkAction }: Props) {
   const nav = useNavigation();
-  const wideIPad = useWideIPad();
+  const wideLayout = useWideIOSLayout();
   const insets = useSafeAreaInsets();
   // 상단 바 자리: 보통은 안전 영역과 같고, 상태 표시가 모서리에 있는 화면(iPhone Duo)에서는 그 옆까지 올라가 그 쪽만 비켜 선다
   const barInsets = useTopBarInsets();
@@ -176,7 +176,7 @@ export default function Screen({ children, title, titleStyle, largeTitle, back, 
       {scroll ? (
         <Animated.ScrollView
           ref={scrollRef}
-          contentContainerStyle={[s.content, floating && { paddingTop: BAR_H + 8 }, contentStyle, wideIPad && s.tabletColumn]} showsVerticalScrollIndicator={false} scrollEnabled={scrollEnabled} refreshControl={refreshControl} keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[s.content, floating && { paddingTop: BAR_H + 8 }, contentStyle, wideLayout && s.tabletColumn]} showsVerticalScrollIndicator={false} scrollEnabled={scrollEnabled} refreshControl={refreshControl} keyboardShouldPersistTaps="handled"
           // 크기는 늘 적어 둔다 — 운알이가 나중에 생기는 화면(타로 카드 공개 뒤)은 그 전에 잰 높이로 판단한다
           onLayout={e => { viewH.current = e.nativeEvent.layout.height; checkFits(); }}
           onContentSizeChange={(_w, h) => { contentH.current = h; checkFits(); }}
@@ -188,11 +188,11 @@ export default function Screen({ children, title, titleStyle, largeTitle, back, 
           {scrollBottom ? <View style={{ height: scrollBottom }} /> : null}
         </Animated.ScrollView>
       ) : (
-        <View style={[{ flex: 1 }, contentStyle, tabletReadingWidth && wideIPad && s.tabletColumn]}>{children}</View>
+        <View style={[{ flex: 1 }, contentStyle, tabletReadingWidth && wideLayout && s.tabletColumn]}>{children}</View>
       )}
       {/* 운알이는 화면 위쪽, 상단 바 바로 아래에 본문 위로 떠오른다 */}
       {asksTalk && talk ? <AskUnalPopup key={`${talkKey}#${visit}`} source={talk} action={talkAction} visible={nearEnd && focused} top={floating ? BAR_H : 0} bg={bg} /> : null}
-      {footer ? <View style={[s.footer, { paddingBottom: footerBottom }, wideIPad && s.tabletColumn]}>{footer}</View> : null}
+      {footer ? <View style={[s.footer, { paddingBottom: footerBottom }, wideLayout && s.tabletColumn]}>{footer}</View> : null}
       </KeyboardAvoidingView>
       {floating ? (
         // 바 배경: 화면 맨 위 그라디언트와 같은 그림을 바 높이만큼 잘라, 스크롤을 내리면 나타나게 한다

@@ -80,8 +80,8 @@ const s = StyleSheet.create({
   bigCard: { height: 128, borderRadius: 12, overflow: 'hidden', paddingTop: 25, paddingLeft: 16, backgroundColor: CARD },
   fittedCard: { width: '100%', height: undefined, aspectRatio: 327 / 128, minHeight: 112, paddingTop: 16, paddingHorizontal: 16, justifyContent: 'center' },
   bigArt: { position: 'absolute', top: 0, right: 0, width: 327, height: 128 },
-  // 뒤집은 가장자리 띠(110) — 오른쪽 끝을 그림 왼쪽 12(둥근 모서리 자리)까지 덮는다
-  bigEdge: { position: 'absolute', top: 0, height: 128, width: 110, right: 327 - 12 },
+  // 그림 왼쪽 12(둥근 모서리 자리)까지 겹치고, 남은 폭을 카드 가장자리까지 채운다.
+  bigEdge: { position: 'absolute', top: 0, height: 128, left: 0, right: 327 - 12 },
   bigTitle: BIG_CARD_TEXT.title,
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 18 },
   // PromoCard의 NEW 칩과 같은 크기 · 색

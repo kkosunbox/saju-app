@@ -33,7 +33,7 @@ import { useHoldWelcomeBonus } from '../components/WelcomeBonusSheet';
 import { usePendingInviteSheet } from '../components/PendingInviteSheet';
 import HomeNotices from './consult/HomeNotices';
 import { DAY_STEM_TITLE } from '../content/dayStem';
-import { useWideIPad } from '../utils/tabletLayout';
+import { useWideIOSLayout } from '../utils/tabletLayout';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -71,10 +71,10 @@ interface Slide {
  */
 export default function HomeScreen() {
   const nav = useNavigation<Nav>();
-  const wideIPad = useWideIPad();
+  const wideLayout = useWideIOSLayout();
   const { width } = useWindowDimensions();
   const tabletInset = Math.max(32, (width - 936) / 2);
-  const bannerHeight = wideIPad ? 252 : BANNER_H;
+  const bannerHeight = wideLayout ? 252 : BANNER_H;
   const { user, fortuneUser, today, fortuneLoading, refreshFortune } = useApp();
   const invite = usePendingInviteSheet();
   useHoldWelcomeBonus(invite.visible);
@@ -132,7 +132,7 @@ export default function HomeScreen() {
   };
 
   const top = (
-    <View style={[s.topBar, { top: safeTop, paddingLeft: Math.max(wideIPad ? tabletInset : SCREEN_PX, bar.left), paddingRight: Math.max(wideIPad ? tabletInset : SCREEN_PX, bar.right) }]} pointerEvents="box-none">
+    <View style={[s.topBar, { top: safeTop, paddingLeft: Math.max(wideLayout ? tabletInset : SCREEN_PX, bar.left), paddingRight: Math.max(wideLayout ? tabletInset : SCREEN_PX, bar.right) }]} pointerEvents="box-none">
       <Logo height={55} />
       <View style={s.topRight} pointerEvents="box-none">
         {DEV_TOOLS && draw.opened ? (
@@ -158,16 +158,16 @@ export default function HomeScreen() {
   const who = fortuneUser?.nickname ?? user.nickname;
 
   const renderSlide = (b: Slide, onPress: () => void) => {
-    const art = wideIPad ? {
+    const art = wideLayout ? {
       ...b,
       artBox: { width: b.artBox.width * 1.38, height: b.artBox.height * 1.38, right: tabletInset + 72, top: b.artBox.top },
       shadow: { ...b.shadow, cx: b.shadow.cx * 1.38, y: b.shadow.y * 1.38, width: b.shadow.width * 1.38 },
     } : b;
     return (
-      <PressableScale onPress={onPress} scaleTo={1} style={[s.slide, { height: safeTop + bannerHeight, paddingTop: safeTop + BAR_H }, wideIPad && { paddingHorizontal: tabletInset }]} accessibilityLabel={`${who}님 ${b.line[0]}${b.line[2]} ${b.cta.replace(' →', '')}`}>
+      <PressableScale onPress={onPress} scaleTo={1} style={[s.slide, { height: safeTop + bannerHeight, paddingTop: safeTop + BAR_H }, wideLayout && { paddingHorizontal: tabletInset }]} accessibilityLabel={`${who}님 ${b.line[0]}${b.line[2]} ${b.cta.replace(' →', '')}`}>
         <ArtShadow b={art} top={safeTop} />
         <Image source={b.art} style={[s.art, { ...art.artBox, top: safeTop + art.artBox.top }]} contentFit="contain" accessible={false} draggable={false} />
-        <Text style={[s.hello, wideIPad && s.tabletHello]} numberOfLines={2}>
+        <Text style={[s.hello, wideLayout && s.tabletHello]} numberOfLines={2}>
           {`${who}님\n`}
           <Text style={{ color: b.line[1] }}>{b.line[0]}</Text>
           {b.line[2]}
@@ -244,14 +244,14 @@ export default function HomeScreen() {
         />
         {top}
 
-        <View style={{ paddingHorizontal: wideIPad ? tabletInset : SCREEN_PX }}>
+        <View style={{ paddingHorizontal: wideLayout ? tabletInset : SCREEN_PX }}>
           {/* 내 링크로 상대가 궁합을 봤다 · 친구 결과 링크로 들어왔다 */}
           <HomeNotices style={{ marginTop: 0, marginBottom: 24 }} />
 
-          <View style={wideIPad && s.tabletSections}>
-            <View style={wideIPad && s.tabletSection}>
-              <Text style={[s.section, wideIPad && s.tabletHeading]} accessibilityRole="header">운픽에서 가장 인기있는 🔥</Text>
-              <SpouseBigCard onPress={goSpouse} fitArtwork={wideIPad} />
+          <View style={wideLayout && s.tabletSections}>
+            <View style={wideLayout && s.tabletSection}>
+              <Text style={[s.section, wideLayout && s.tabletHeading]} accessibilityRole="header">운픽에서 가장 인기있는 🔥</Text>
+              <SpouseBigCard onPress={goSpouse} fitArtwork={wideLayout} />
               <BigCard
                 bg={require('../../assets/figma/home/popular-mbti.webp')}
                 edge={require('../../assets/figma/home/popular-mbti-edge.webp')}
@@ -259,14 +259,14 @@ export default function HomeScreen() {
                 cta="바로 확인하기 →"
                 onPress={goDayStem}
                 style={{ marginTop: 16 }}
-                fitArtwork={wideIPad}
+                fitArtwork={wideLayout}
               />
               <SinsalBanner onPress={goSinsal} />
             </View>
 
-            <View style={wideIPad && s.tabletSection}>
-              <View style={[s.sectionRow, !wideIPad && { marginTop: 32 }]}>
-                  <Text style={[s.section, s.sectionInRow, wideIPad && s.tabletHeading]} accessibilityRole="header">{FORTUNE_COVERS_TITLE}</Text>
+            <View style={wideLayout && s.tabletSection}>
+              <View style={[s.sectionRow, !wideLayout && { marginTop: 32 }]}>
+                  <Text style={[s.section, s.sectionInRow, wideLayout && s.tabletHeading]} accessibilityRole="header">{FORTUNE_COVERS_TITLE}</Text>
                   <FortuneCoversSale today={today} />
               </View>
               <FortuneCovers screen="home" today={today} promos={promos} />
@@ -285,8 +285,8 @@ export default function HomeScreen() {
           </View>
 
           <Text style={[s.section, { marginTop: 32 }]} accessibilityRole="header">지금 가장 많이 보는 👀</Text>
-          <View style={wideIPad && s.tabletSections}>
-            <View style={wideIPad && s.tabletSection}>
+          <View style={wideLayout && s.tabletSections}>
+            <View style={wideLayout && s.tabletSection}>
               <BigCard
                 bg={require('../../assets/figma/home/trending-consult.webp')}
                 edge={require('../../assets/figma/home/trending-consult-edge.webp')}
@@ -294,10 +294,10 @@ export default function HomeScreen() {
                 ctaLead="고민상담"
                 cta=" 하러가기 →"
                 onPress={goConsult}
-                fitArtwork={wideIPad}
+                fitArtwork={wideLayout}
               />
             </View>
-            <View style={[s.rows, wideIPad && [s.tabletSection, s.tabletRows]]}>
+            <View style={[s.rows, wideLayout && [s.tabletSection, s.tabletRows]]}>
                 {TRENDING.map(r => (
                   <PressableScale key={r.k} onPress={r.go} style={s.row} scaleTo={0.98} accessibilityLabel={`${r.title}, ${r.sub}, ${r.cost == null ? '무료' : `${r.cost}알`}`}>
                     <View style={s.rowIcon}>
