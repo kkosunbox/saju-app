@@ -18,4 +18,6 @@ export const SINSAL_SHARE_ART: Record<NatalSinsalKey, number> = {
   wonjin: require('../../assets/sinsal/share/wonjin.webp'),
   geopsal: require('../../assets/sinsal/share/geopsal.webp'),
   mangsin: require('../../assets/sinsal/share/mangsin.webp'),
+  hongyeom: require('../../assets/sinsal/share/hongyeom.webp'),
+  gwimun: require('../../assets/sinsal/share/gwimungwan.webp'),
 };

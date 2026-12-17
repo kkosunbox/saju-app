@@ -36,9 +36,11 @@ const DISTANCE: Hook = { title: '내 거리를 존중해 줄 사람은 어떤 �
 /** 신살 → 이어 줄 콘텐츠와 문구. 길신 귀인(천을 · 천덕 · 월덕)은 그 자체로 좋은 소식이라 걸지 않는다 */
 const SINSAL_HOOK: Partial<Record<NatalSinsalKey, { promo: PromoKey; hook(data?: unknown): Hook }>> = {
   dohwa: { promo: 'theme-love', hook: () => ({ title: '이 매력, 언제 인연으로 이어질까요?', sub: '인연이 오는 때와 결혼까지 닿는 해를 볼 수 있어요' }) },
+  hongyeom: { promo: 'theme-love', hook: () => ({ title: '은근히 끌리는 이 매력, 언제 인연이 될까요?', sub: '인연이 오는 때와 결혼까지 닿는 해를 볼 수 있어요' }) },
   gosin: { promo: 'spouse', hook: () => DISTANCE },
   gwasuk: { promo: 'spouse', hook: () => DISTANCE },
   wonjin: { promo: 'crush', hook: () => ({ title: '유독 엇갈리는 그 사람, 내 마음과 맞긴 할까요?', sub: '그 사람의 마음 온도를 미리 볼 수 있어요' }) },
+  gwimun: { promo: 'crush', hook: () => ({ title: '자꾸 신경 쓰이는 그 사람, 내 촉이 맞을까요?', sub: '그 사람의 마음 온도를 미리 볼 수 있어요' }) },
   yeokma: { promo: 'lucky', hook: () => ({ title: '움직이면 풀리는 사주, 언제 옮기면 좋을까요?', sub: '이사 · 계약하기 좋은 날을 골라 볼 수 있어요' }) },
   munchang: { promo: 'theme-career', hook: TALENT },
   hwagae: { promo: 'theme-career', hook: TALENT },
@@ -179,9 +181,11 @@ const SINSAL_QUESTION: Partial<Record<NatalSinsalKey, string>> = {
   yangin: '양인살이 있으면 사람들이랑 자주 부딪혀?',
   goegang: '괴강살이 있으면 결혼 생활이 힘들어?',
   wonjin: '원진살이 있으면 가까운 사람이랑 자꾸 틀어져?',
+  gwimun: '귀문관살이 있으면 정말 촉이 좋아?',
   geopsal: '겁살이 있으면 돈을 잃기 쉬워?',
   mangsin: '망신살이 있으면 구설에 자주 올라?',
   dohwa: '도화살이 있으면 바람기도 있는 거야?',
+  hongyeom: '홍염살은 도화살이랑 뭐가 달라?',
   yeokma: '역마살이면 한곳에 오래 못 붙어 있어?',
   hwagae: '화개살이 있으면 외로운 팔자야?',
   gosin: '고신살이 있으면 결혼이 늦어?',

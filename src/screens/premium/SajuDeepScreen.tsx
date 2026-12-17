@@ -46,7 +46,7 @@ const CORE_BG = { outer: coreBg('#F1FAFF'), inner: coreBg('#FFF2F2'), last: core
 
 interface SajuData {
   profile: unknown; axes: CrossAxis[]; daeun: DaeunTable;
-  /** 2026-12부터 처음 연 결과에만 — 신살 17가지. 없으면 예전처럼 원래 8가지만 */
+  /** 2026-12부터 처음 연 결과에만 — 신살 전부(지금은 19가지). 없으면 예전처럼 원래 8가지만 */
   natalSinsal?: { key: string }[];
 }
 
@@ -241,7 +241,7 @@ function SajuBody({ u, F, data, reading, onRetry, today }: {
     ['다음 10년', data.daeun.list[nowIdx + 1], flow?.daeunNext],
   ];
   const curDaeun = data.daeun.list[nowIdx];
-  // 신살: 처음 연 때 남은 17가지가 있으면 그것을, 없으면(예전 결과) 원래 8가지. 앱이 모르는 신살은 건너뛴다
+  // 신살: 처음 연 때 남은 목록이 있으면 그것을, 없으면(예전 결과) 원래 8가지. 앱이 모르는 신살은 건너뛴다
   const sinsal = (data.natalSinsal?.map(r => r.key) ?? F.sinsal).filter(isKnownSinsal);
   // 섹션 번호는 보이는 섹션만 센다 (이전 풀이에는 네 기둥이, 새 풀이에는 대운이 없다)
   let no = 0;

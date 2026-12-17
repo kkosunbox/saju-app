@@ -178,7 +178,7 @@ function SinsalExperience({ nickname, profileId, played, result, spec, onShown }
             <View style={s.results}>
               <Card style={s.result}>
                 <Text style={txt.h3} accessibilityRole="header">확인된 신살이 없어요</Text>
-                <Text style={txt.body}>운픽에서 확인하는 17가지 신살이 이 사주에는 없어요. 사주의 성향과 재능은 오행과 십성으로도 살펴볼 수 있어요.</Text>
+                <Text style={txt.body}>운픽에서 확인하는 19가지 신살이 이 사주에는 없어요. 사주의 성향과 재능은 오행과 십성으로도 살펴볼 수 있어요.</Text>
               </Card>
               {middle}
               <TalkEnd />

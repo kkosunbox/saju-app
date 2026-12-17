@@ -15,7 +15,7 @@ export interface SinsalInfo {
 }
 
 /**
- * 원국에서 찾는 신살 17가지 (서버 natal-sinsal.ts와 같은 이름·분류) — 명리에서 널리 쓰는 것만.
+ * 원국에서 찾는 신살 19가지 (서버 natal-sinsal.ts와 같은 이름·분류) — 명리에서 널리 쓰는 것만.
  * 앞의 8가지는 예전 유료 풀이도 쓰던 신살이고, 나머지는 내 신살 보기와 상세 사주(2026-12부터 처음 연 결과)에만 나온다
  */
 export const SINSAL_INFO: Record<NatalSinsalKey, SinsalInfo> = {
@@ -36,6 +36,8 @@ export const SINSAL_INFO: Record<NatalSinsalKey, SinsalInfo> = {
   wonjin: { name: '원진살', h: '怨嗔殺', tone: 'care', keyword: '미묘한 엇갈림', meaning: '가까운 사이에서 마음이 엇갈리기 쉬운 기운을 뜻해요. 서운함을 바로 말로 풀면 오히려 단단해져요.' },
   geopsal: { name: '겁살', h: '劫殺', tone: 'care', keyword: '과감한 승부', meaning: '빼앗고 빼앗기는 기운이라 불렸지만, 요즘은 과감하게 기회를 잡는 힘으로 봐요. 큰 결정 앞에선 한 번 더 확인해요.' },
   mangsin: { name: '망신살', h: '亡身殺', tone: 'care', keyword: '드러나는 나', meaning: '숨겨 둔 것이 드러나는 기운을 뜻해요. 솔직함이 매력이 되지만, 말과 행동은 한 번 더 다듬으면 좋아요.' },
+  hongyeom: { name: '홍염살', h: '紅艶殺', tone: 'mix', keyword: '은근히 끌리는 매력', meaning: '가까이서 볼수록 은근히 마음을 끄는 매력을 뜻해요. 여러 사람의 눈에 띄는 도화살과 달리, 한 사람의 마음에 오래 남는 분위기로 풀이해요.' },
+  gwimun: { name: '귀문관살', h: '鬼門關殺', tone: 'care', keyword: '예민한 감각과 직감', meaning: '남이 놓치는 것을 먼저 알아채는 감각과 직감을 뜻해요. 생각이 꼬리를 물 때는 잠깐 내려놓고 쉬어 가면 좋아요.' },
 };
 
 /** 서버가 앱보다 새 신살을 먼저 보내도 화면이 깨지지 않게 아는 것만 */

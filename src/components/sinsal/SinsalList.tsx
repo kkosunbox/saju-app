@@ -27,6 +27,9 @@ export const sinsalStyle = (key: NatalSinsalKey) => SINSAL_TONE_COLOR[SINSAL_INF
 const COLUMNS = [['hour', '시'], ['day', '일'], ['month', '월'], ['year', '년']] as const;
 const PARTS = ['stem', 'branch'] as const;
 
+/** 기준 글자 없이 두 글자가 서로 짝인 신살 — 둘 다 채운다 */
+const PAIR_LABEL: Partial<Record<NatalSinsalKey, string>> = { wonjin: '서로 원진인 짝', gwimun: '서로 귀문관인 짝' };
+
 /**
  * 신살이 나온 이유 — 내 사주 여덟 글자를 작게 놓고, 신살이 붙은 글자는 채우고 그 기준이 된 글자는 테두리로.
  * 이을 글자가 없으면(괴강 · 백호, 기준 글자 자체가 자리인 화개) 기준 글자를 채운다. 문장은 읽어 주기로만 쓴다
@@ -37,10 +40,10 @@ export function WhyBoard({ sign, why, chart }: { sign: NatalSinsalKey; why: Sins
   // 예전 서버는 marks만 준다 — 첫 글자가 기준, 나머지가 자리
   const from = why.from ?? why.marks.slice(0, 1);
   const to = why.to ?? why.marks.slice(1);
-  // 원진은 기준 없이 서로 짝이라 둘 다 채운다
-  const filled = new Set<SinsalMark>(to.length && sign !== 'wonjin' ? to : [...from, ...to]);
-  const ring = new Set<SinsalMark>(to.length && sign !== 'wonjin' ? from : []);
-  const filledLabel = sign === 'wonjin' ? '서로 원진인 짝' : !to.length && from.length > 1 ? `${name}이 붙은 일주` : `${name} 자리`;
+  const pairLabel = PAIR_LABEL[sign];
+  const filled = new Set<SinsalMark>(to.length && !pairLabel ? to : [...from, ...to]);
+  const ring = new Set<SinsalMark>(to.length && !pairLabel ? from : []);
+  const filledLabel = pairLabel ? pairLabel : !to.length && from.length > 1 ? `${name}이 붙은 일주` : `${name} 자리`;
   return (
     <View style={s.why} accessible accessibilityLabel={why.reason}>
       <View style={s.board}>
