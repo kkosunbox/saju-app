@@ -13,7 +13,7 @@ export default function SinsalBanner({ onPress }: { onPress(): void }) {
       <SinsalSky />
       <View style={s.copy}>
         <Text style={BIG_CARD_TEXT.title} numberOfLines={1}>{SINSAL_TITLE}</Text>
-        <Text style={BIG_CARD_TEXT.desc} numberOfLines={1}>도화살, 역마살이 내 사주에도?</Text>
+        <Text style={BIG_CARD_TEXT.desc} numberOfLines={2}>도화살, 역마살이 내 사주에도?</Text>
         <BigCardCta>바로 확인하기 →</BigCardCta>
       </View>
       <Image source={SINSAL_MASCOT} style={s.art} contentFit="contain" accessible={false} />

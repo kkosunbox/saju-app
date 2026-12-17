@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -34,7 +34,7 @@ import { useHoldWelcomeBonus } from '../components/WelcomeBonusSheet';
 import { usePendingInviteSheet } from '../components/PendingInviteSheet';
 import HomeNotices from './consult/HomeNotices';
 import { DAY_STEM_TITLE } from '../content/dayStem';
-import { useWideIOSLayout } from '../utils/tabletLayout';
+import { useIOSLayout } from '../utils/tabletLayout';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -72,9 +72,10 @@ interface Slide {
  */
 export default function HomeScreen() {
   const nav = useNavigation<Nav>();
-  const wideLayout = useWideIOSLayout();
-  const { width } = useWindowDimensions();
-  const tabletInset = Math.max(32, (width - 936) / 2);
+  const { width, wide: wideLayout, compact } = useIOSLayout();
+  const tabletInset = compact ? 24 : Math.max(32, (width - 936) / 2);
+  const columns = wideLayout && [s.tabletSections, compact && s.compactSections];
+  const heading = wideLayout && [s.tabletHeading, compact && s.compactHeading];
   const bannerHeight = wideLayout ? 252 : BANNER_H;
   const { user, fortuneUser, today, fortuneLoading, refreshFortune } = useApp();
   const invite = usePendingInviteSheet();
@@ -251,9 +252,9 @@ export default function HomeScreen() {
           {/* 내 링크로 상대가 궁합을 봤다 · 친구 결과 링크로 들어왔다 */}
           <HomeNotices style={{ marginTop: 0, marginBottom: 24 }} />
 
-          <View style={wideLayout && s.tabletSections}>
+          <View style={columns}>
             <View style={wideLayout && s.tabletSection}>
-              <Text style={[s.section, wideLayout && s.tabletHeading]} accessibilityRole="header">운픽에서 가장 인기있는 🔥</Text>
+              <Text style={[s.section, heading]} accessibilityRole="header">운픽에서 가장 인기있는 🔥</Text>
               <SpouseBigCard onPress={goSpouse} fitArtwork={wideLayout} />
               <BigCard
                 bg={require('../../assets/figma/home/popular-mbti.webp')}
@@ -269,10 +270,10 @@ export default function HomeScreen() {
 
             <View style={wideLayout && s.tabletSection}>
               <View style={[s.sectionRow, !wideLayout && { marginTop: 32 }]}>
-                  <Text style={[s.section, s.sectionInRow, wideLayout && s.tabletHeading]} accessibilityRole="header">{FORTUNE_COVERS_TITLE}</Text>
+                  <Text style={[s.section, s.sectionInRow, heading]} accessibilityRole="header">{FORTUNE_COVERS_TITLE}</Text>
                   <FortuneCoversSale today={today} />
               </View>
-              <FortuneCovers screen="home" today={today} promos={promos} />
+              <FortuneCovers screen="home" today={today} promos={promos} compact={compact} />
               <View style={s.cats}>
                   {CATEGORIES.map(c => (
                     <PressableScale key={c.k} onPress={c.go} style={s.cat} scaleTo={0.94} accessibilityLabel={c.label}>
@@ -288,7 +289,7 @@ export default function HomeScreen() {
           </View>
 
           <Text style={[s.section, { marginTop: 32 }]} accessibilityRole="header">지금 가장 많이 보는 👀</Text>
-          <View style={wideLayout && s.tabletSections}>
+          <View style={columns}>
             <View style={wideLayout && s.tabletSection}>
               <BigCard
                 bg={require('../../assets/figma/home/trending-consult.webp')}
@@ -388,6 +389,9 @@ const s = StyleSheet.create({
   tabletSections: { flexDirection: 'row', alignItems: 'flex-start', gap: 24 },
   tabletSection: { flex: 1, minWidth: 0 },
   tabletHeading: { fontSize: 20, lineHeight: 24 },
+  // 펼친 iPhone Duo 세로: 한 열이 휴대폰보다 좁아 간격 · 제목을 줄여 카드에 폭을 준다
+  compactSections: { gap: 16 },
+  compactHeading: { fontSize: 18, lineHeight: 24 },
   tabletRows: { marginTop: 0, gap: 12 },
 
   // 70×70 타일 4개, 아래 7에 이름 (Figma 행 간격 16)

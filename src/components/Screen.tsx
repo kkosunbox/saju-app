@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Animated, Dimensions, Platform, StyleSheet, Text, View, ViewStyle, TextStyle, StyleProp, RefreshControlProps, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native';
+import { Animated, Dimensions, Platform, StyleSheet, Text, View, ViewStyle, TextStyle, StyleProp, RefreshControlProps, TextInput, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import { KeyboardAvoidingView, KeyboardEvents } from 'react-native-keyboard-controller';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@/navigation/compat';
 import { useIsFocused } from 'expo-router';
@@ -206,17 +206,35 @@ export default function Screen({ children, title, titleStyle, largeTitle, back, 
   );
 }
 
-/** 키보드가 떠 있는지. 올라오기 시작할 때 바꿔 버튼 여백이 키보드와 같이 움직이게 한다 (안드로이드도 keyboard-controller가 시작 시점을 알려 준다) */
+/** 회전 · 접고 펴기가 끝나 입력칸 포커스가 자리 잡을 때까지 */
+const ROTATE_SETTLE_MS = 600;
+
+/**
+ * 키보드가 떠 있는지. 올라오기 시작할 때 바꿔 버튼 여백이 키보드와 같이 움직이게 한다 (안드로이드도 keyboard-controller가 시작 시점을 알려 준다).
+ * 화면을 돌리거나 접고 펼 때 키보드 없이 '올라온다'는 알림만 오거나 '내려간다'는 알림이 빠지면 탭 바가 숨은 채로 남으므로,
+ * 높이나 입력칸이 없는 알림은 무시하고, 화면 크기가 바뀐 뒤 입력 중이 아니면 내려간 것으로 되돌린다
+ */
 export function useKeyboardShown() {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     if (Platform.OS === 'web') return;
     const subs = [
-      KeyboardEvents.addListener('keyboardWillShow', () => setShown(true)),
+      KeyboardEvents.addListener('keyboardWillShow', e => {
+        if (e.height > 0 && (Platform.OS !== 'ios' || e.target !== -1)) setShown(true);
+      }),
       KeyboardEvents.addListener('keyboardWillHide', () => setShown(false)),
+      KeyboardEvents.addListener('keyboardDidHide', () => setShown(false)),
     ];
     return () => subs.forEach(sub => sub.remove());
   }, []);
+  const { width, height } = useSafeAreaFrame();
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const t = setTimeout(() => {
+      if (!TextInput.State.currentlyFocusedInput()) setShown(false);
+    }, ROTATE_SETTLE_MS);
+    return () => clearTimeout(t);
+  }, [width, height]);
   return shown;
 }
 
