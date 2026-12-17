@@ -173,10 +173,17 @@ export function usePremiumContent<T>(ref: PremiumRef) {
 }
 
 const READING_POLL_MS = 3000;
+/**
+ * While a reading is being written, the content is fetched again this often. The status poll never starts
+ * anything, but fetching the content makes the server take over a write that stopped (the server restarted
+ * midway; it counts as stopped after 2 minutes). A write that is still going is left alone.
+ */
+const READING_RESUME_MS = 60_000;
 
 /**
  * The AI reading of an opened content. While the server is writing, polls its status (the server
  * keeps writing when the user leaves; coming back shows the finished reading).
+ * A write the server dropped midway is resumed from here (READING_RESUME_MS).
  * `retry` asks the server to write again (a failed reading is restarted when the content is fetched).
  */
 export function useReading<P>(content: { key: string; target?: ContentTarget; data?: { reading: ReadingView | null; entitlementId?: number | null }; refetch(): unknown }) {
@@ -196,6 +203,14 @@ export function useReading<P>(content: { key: string; target?: ContentTarget; da
     refetchInterval: q => (q.state.data && q.state.data.status !== 'writing' ? false : READING_POLL_MS),
   });
   const latest = writing && poll.data ? poll.data : initial;
+  const { refetch } = content;
+  // 공유 링크로 보는 사람은 열람권이 없어 다시 부르지 않는다
+  const resumable = latest?.status === 'writing' && entitlementId !== undefined;
+  useEffect(() => {
+    if (!resumable) return;
+    const timer = setInterval(() => { void refetch(); }, READING_RESUME_MS);
+    return () => clearInterval(timer);
+  }, [resumable, refetch]);
   useEffect(() => {
     // let the app-wide watcher know, so it can tell the user when this finishes elsewhere
     if (writing) qc.invalidateQueries({ queryKey: readingsKey });
