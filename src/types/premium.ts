@@ -231,9 +231,11 @@ export interface ManualSpec { key: 'rest' | 'comfort' | 'praise' | 'ask'; label:
  * v: 결과 구조의 판. 이미 연 결과는 다시 만들지 않으니, 구조가 바뀌면 이 값으로 예전 화면을 그린다
  */
 export interface ManualReport {
-  v: 1;
-  /** 이 사람을 한 줄로 (예: 생각이 깊은 큰 산) */
+  v: 1 | 2;
+  /** 이 사람을 한 줄로 (예: 생각이 세 바퀴 도는 큰 산) */
   name: string;
+  /** 이름 아래 한마디 (v2부터. 그 전에 연 설명서에는 없다) */
+  line?: string;
   /** 일주 · MBTI */
   model: { pillar: string; mbti: string };
   element: Element;

@@ -31,15 +31,15 @@ import { manualSpec } from '../../services/share/shareSpecs';
 import { colors, isDark } from '../../theme/colors';
 import { radius, sansW, SCREEN_PX, txt } from '../../theme/typography';
 import { ManualReport } from '../../types/premium';
-import { ManualMoment, ManualReading, ReadingView } from '../../types/reading';
+import { ManualChapter, ManualMoment, ManualReading, ManualRelation, ReadingView } from '../../types/reading';
 
 const TITLE = '내 설명서';
 const MASCOT = require('../../../assets/images/mascots/checklist.webp');
 
 /**
  * 프리미엄: 내 설명서 — 한 사람을 곁의 사람이 알기 쉽게 소개한다 (물건의 설명서를 흉내 내지 않는다).
- * 표지(한 줄 소개 · 상황 네 가지의 대하는 법 · 알아 둘 한 가지)는 무료로 보여 주고, 본문(먼저 알아 둘 것 ·
- * 상황 12가지 · 사이 4가지로 보는 대하는 법)은 잠근다.
+ * 표지(한 줄 소개와 한마디 · 상황 네 가지의 대하는 법 · 알아 둘 한 가지)는 무료로 보여 주고, 본문(먼저 알아 둘 것 ·
+ * 상황 12가지 · 연인 사이 · 그 밖의 사이로 보는 대하는 법)은 잠근다.
  * 표지는 서버 계산값(결제 전 미리보기와 연 뒤의 결과가 같은 구조), 본문은 AI 풀이.
  */
 export default function ManualScreen() {
@@ -89,7 +89,7 @@ export default function ManualScreen() {
       {!content.open ? (
         <>
           <LockGate item={item} plain />
-          <PreviewTeaser title="" caption="" rows={[]} toc={TOC} tocTitle="설명서에 담긴 것" tocCaption={`상황 12가지 · 사이 4가지 · 상황마다 해 줄 일 · 피할 일 · 건넬 말`} item={item} />
+          <PreviewTeaser title="" caption="" rows={[]} toc={TOC} tocTitle="설명서에 담긴 것" tocCaption="상황 12가지 · 연인 사이 6가지 · 친구 · 동료 · 가족" item={item} />
         </>
       ) : (
         <ReadingReveal on={gate.appeared}><ManualBody nickname={u.nickname} reading={reading} onRetry={retry} /></ReadingReveal>
@@ -131,11 +131,12 @@ export default function ManualScreen() {
 
 /** 결제 전 · 설명서에 담긴 것 (본문 순서대로) */
 const TOC: [string, string][] = [
-  ['먼저 알아 둘 것', '자주 받는 오해 3가지 · 이것만은 피해 주세요 2가지'],
+  ['먼저 알아 둘 것', '이 말의 속뜻 4가지 · 자주 받는 오해 3가지 · 이것만은 피해 주세요 2가지'],
   ['평소에', '연락할 때 · 약속을 잡을 때 · 같이 시간을 보낼 때 · 같이 정할 때'],
   ['말을 건넬 때', '칭찬할 때 · 부탁할 때 · 싫은 소리를 해야 할 때'],
   ['마음이 움직일 때', '지쳐 보일 때 · 서운해할 때 · 고민을 털어놓을 때 · 사과할 때 · 마음을 전할 때'],
-  ['사이마다', '연인 · 친구 · 같이 일하는 사람 · 가족에게'],
+  ['연인 사이', '마음을 드러낼 때 · 사랑받는다고 느낄 때 · 데이트 · 각자의 시간 · 다투고 나서 · 앞날 이야기'],
+  ['그 밖의 사이', '친구 · 같이 일하는 사람 · 가족에게'],
 ];
 
 /** 표지 (무료): 한 줄 소개 · 스스로 채우는 힘 · 상황 네 가지(지쳤을 때 · 고민 · 칭찬 · 부탁)의 대하는 법 · 알아 둘 한 가지 */
@@ -151,6 +152,7 @@ function Cover({ R, nickname }: { R: ManualReport; nickname: string }) {
         <View style={s.coverCopy}>
           <Text style={s.eyebrow}>{nickname}님 설명서</Text>
           <Text style={s.name} accessibilityRole="header">{R.name}</Text>
+          {R.line ? <Text style={s.tagline}>{R.line}</Text> : null}
           <View style={s.chips}>
             <View style={[s.chip, { borderColor: GOLD }]}><Text style={[s.chipText, { color: GOLD, opacity: 1 }]}>{R.model.mbti}</Text></View>
             <View style={s.chip}><Text style={s.chipText}>{R.model.pillar}일주</Text></View>
@@ -195,12 +197,13 @@ function Cover({ R, nickname }: { R: ManualReport; nickname: string }) {
 const DAILY = [['contact', '연락할 때'], ['plan', '약속을 잡을 때'], ['together', '같이 시간을 보낼 때'], ['decide', '같이 무언가를 정해야 할 때']] as const;
 const WORDS = [['praise', '칭찬할 때'], ['ask', '부탁할 때'], ['feedback', '싫은 소리를 해야 할 때']] as const;
 const HEART = [['tired', '지쳐 보일 때'], ['upset', '서운해하거나 화났을 때'], ['worry', '고민을 털어놓을 때'], ['sorry', '내가 잘못해서 사과할 때'], ['love', '마음을 전할 때']] as const;
-const PEOPLE = [['partner', '연인에게'], ['friend', '친구에게'], ['coworker', '같이 일하는 사람에게'], ['family', '가족에게']] as const;
+const LOVE = [['express', '마음을 드러낼 때'], ['loved', '사랑받는다고 느낄 때'], ['date', '데이트할 때'], ['space', '각자의 시간과 연락'], ['fight', '다투고 나서'], ['future', '앞날을 이야기할 때']] as const;
+const PEOPLE = [['friend', '친구에게'], ['coworker', '같이 일하는 사람에게'], ['family', '가족에게']] as const;
 
-/** 본문 — 먼저 알아 둘 것 · 상황 12가지 · 사이 4가지. 글은 모두 AI 풀이 (파트: know · daily · heart · people) */
+/** 본문 — 먼저 알아 둘 것 · 상황 12가지 · 연인 사이 · 그 밖의 사이. 글은 모두 AI 풀이 (파트: know · daily · heart · love · people) */
 function ManualBody({ nickname, reading, onRetry }: { nickname: string; reading: ReadingView<ManualReading> | null; onRetry(): void }) {
   const writing = reading?.status === 'writing';
-  const { know, daily, heart, people } = reading?.parts ?? {};
+  const { know, daily, heart, love, people } = reading?.parts ?? {};
   const pending = (lines = 3) => <PartPending writing={writing} lines={lines} />;
   const moments = <K extends string>(list: readonly (readonly [K, string])[], part: Record<K, ManualMoment> | undefined) => (
     <View style={{ gap: 10 }}>
@@ -215,6 +218,25 @@ function ManualBody({ nickname, reading, onRetry }: { nickname: string; reading:
       <Card style={{ marginTop: 16 }}>
         {know ? <><Text style={txt.bodyStrong}>{know.headline}</Text><Para>{know.intro}</Para></> : pending(5)}
       </Card>
+
+      {/* 예전에 쓴 풀이에는 없는 칸: 쓰는 중이거나 글이 있을 때만 */}
+      {!know || know.phrases?.length ? (
+        <>
+          <SubHead title="이 말의 속뜻" caption={`${nickname}님이 이렇게 말하면`} />
+          <Card style={{ paddingVertical: 4 }}>
+            {know ? know.phrases?.map((x, i) => (
+              <View key={i} style={[s.row, i ? s.line : null]}>
+                <View style={s.bubble}><Text style={txt.body}>“{bare(x.says)}”</Text></View>
+                <View style={s.means}>
+                  <Text style={s.meansLabel}>속뜻</Text>
+                  <Text style={[txt.h3, { flex: 1 }]}>{bare(x.means)}</Text>
+                </View>
+                <Text style={[txt.small, { marginTop: 4 }]}>{x.tip}</Text>
+              </View>
+            )) : <View style={s.row}>{pending(5)}</View>}
+          </Card>
+        </>
+      ) : null}
 
       <SubHead title="자주 받는 오해" caption="이렇게 보여도 실제로는" />
       <Card style={{ paddingVertical: 4 }}>
@@ -245,7 +267,7 @@ function ManualBody({ nickname, reading, onRetry }: { nickname: string; reading:
         </View>
       ) : <Card>{pending(5)}</Card>}
 
-      <PartHead n={2} title="이럴 땐 이렇게" sub="상황 열두 가지 · 해 줄 일과 피할 일, 건넬 말" />
+      <PartHead n={2} title="이럴 땐 이렇게" sub="상황 열두 가지 · 해 줄 일과 피할 일, 말하는 법" />
       <SubHead title="평소에" />
       {moments(DAILY, daily)}
       <SubHead title="말을 건넬 때" />
@@ -253,33 +275,93 @@ function ManualBody({ nickname, reading, onRetry }: { nickname: string; reading:
       <SubHead title="마음이 움직일 때" />
       {moments(HEART, heart)}
 
-      <PartHead n={3} title="사이마다" sub={`${nickname}님과 가까운 분께 건네는 이야기`} />
-      {PEOPLE.map(([key, title]) => {
-        const x = people?.[key];
-        return (
-          <React.Fragment key={key}>
-            <SubHead title={title} />
-            <Card>
-              {x ? (
-                <>
-                  <Text style={txt.bodyStrong}>{x.line}</Text>
-                  <View style={{ marginTop: 8 }}>{x.dos.map((t, k) => <Bullet key={k} color={colors.accent}>{t}</Bullet>)}</View>
-                  <View style={s.instead}>
-                    <Text style={s.insteadLabel}>주의</Text>
-                    <Text style={[txt.body, { flex: 1 }]}>{x.dont}</Text>
+      {people && 'partner' in people ? <RelationsV1 nickname={nickname} people={people} /> : (
+        <>
+          <PartHead n={3} title="연인 사이" sub={`${nickname}님의 연인이 된 분께`} />
+          <Card style={{ marginTop: 16 }}>
+            {love ? <><Text style={txt.bodyStrong}>{love.headline}</Text><Para>{love.intro}</Para></> : pending(3)}
+          </Card>
+          <View style={{ marginTop: 24 }}>
+            {LOVE.map(([key, scene], i) => (
+              <ChapterRow key={key} n={i + 1} last={i === LOVE.length - 1} scene={scene} chapter={love?.[key]} pending={pending(3)} />
+            ))}
+          </View>
+          {love ? <Tip title="하나만 기억한다면" style={{ marginTop: 24 }}>{love.remember}</Tip> : null}
+
+          <PartHead n={4} title="그 밖의 사이" sub="친구 · 같이 일하는 사람 · 가족에게" />
+          <View style={{ gap: 10, marginTop: 16 }}>
+            {PEOPLE.map(([key, title]) => (
+              <Card key={key} style={{ paddingTop: 14, paddingBottom: 4 }}>
+                <Text style={s.scene}>{title}</Text>
+                {people ? people[key].map((x, i) => (
+                  <View key={i} style={[s.row, i ? s.line : { paddingTop: 6 }]}>
+                    <Text style={txt.h3}>{bare(x.trait)}</Text>
+                    <Text style={[txt.body, { marginTop: 4 }]}>{x.ask}</Text>
                   </View>
-                </>
-              ) : pending(4)}
-            </Card>
-          </React.Fragment>
-        );
-      })}
+                )) : <View style={s.row}>{pending(4)}</View>}
+              </Card>
+            ))}
+          </View>
+        </>
+      )}
       {people ? <Tip title="오래 곁에 두면">{people.closing}</Tip> : null}
     </>
   );
 }
 
-/** 상황 한 칸 — 상황 · 어느 쪽인지 한 줄 · 그때의 속 · 해 줄 일 / 피할 일 · 건넬 말 한마디 */
+/**
+ * 연인 사이의 한 대목 — 세로줄을 따라 위에서 아래로 읽는 글: 번호 · 큰 제목(특성) · 부탁 한 줄 · 짧은 글.
+ * 2부의 ○× 카드가 열두 장 이어진 뒤라, 여기서는 카드 없이 펼쳐 놓는다.
+ */
+function ChapterRow({ n, last, scene, chapter, pending }: { n: number; last: boolean; scene: string; chapter: ManualChapter | undefined; pending: React.ReactNode }) {
+  return (
+    <View style={s.chapter}>
+      <View style={s.rail}>
+        <View style={s.dot}><Text style={s.dotText}>{n}</Text></View>
+        {last ? null : <View style={s.railLine} />}
+      </View>
+      <View style={[s.chapterBody, last ? { paddingBottom: 0 } : null]}>
+        <Text style={s.chapterScene}>{scene}</Text>
+        {chapter ? (
+          <>
+            <Text style={s.chapterTitle}>{bare(chapter.trait)}</Text>
+            <Text style={s.ask}>{bare(chapter.ask)}</Text>
+            <Text style={[txt.body, { marginTop: 8 }]}>{chapter.story}</Text>
+          </>
+        ) : <View style={{ marginTop: 8 }}>{pending}</View>}
+      </View>
+    </View>
+  );
+}
+
+const PEOPLE_V1 = [['partner', '연인에게'], ...PEOPLE] as const;
+
+/** 예전(manual-v1)에 쓴 풀이의 3부 — 산 설명서는 다시 쓰지 않으니 그때 구성 그대로 그린다 */
+function RelationsV1({ nickname, people }: { nickname: string; people: Record<'partner' | 'friend' | 'coworker' | 'family', ManualRelation> }) {
+  return (
+    <>
+      <PartHead n={3} title="사이마다" sub={`${nickname}님과 가까운 분께 건네는 이야기`} />
+      {PEOPLE_V1.map(([key, title]) => {
+        const x = people[key];
+        return (
+          <React.Fragment key={key}>
+            <SubHead title={title} />
+            <Card>
+              <Text style={txt.bodyStrong}>{x.line}</Text>
+              <View style={{ marginTop: 8 }}>{x.dos.map((t, k) => <Bullet key={k} color={colors.accent}>{t}</Bullet>)}</View>
+              <View style={s.instead}>
+                <Text style={s.insteadLabel}>주의</Text>
+                <Text style={[txt.body, { flex: 1 }]}>{x.dont}</Text>
+              </View>
+            </Card>
+          </React.Fragment>
+        );
+      })}
+    </>
+  );
+}
+
+/** 상황 한 칸 — 상황 · 어느 쪽인지 한 줄 · 그때의 속 · 해 줄 일 / 피할 일 · 말하는 법 (예전 풀이는 건넬 말 한마디) */
 function MomentCard({ scene, moment, pending }: { scene: string; moment: ManualMoment | undefined; pending: React.ReactNode }) {
   return (
     <Card>
@@ -293,14 +375,17 @@ function MomentCard({ scene, moment, pending }: { scene: string; moment: ManualM
             <Do tone="care">{moment.dont}</Do>
           </View>
           <View style={s.say}>
-            <Text style={txt.caption}>이렇게 말해 보세요</Text>
-            <Text style={[txt.bodyStrong, { marginTop: 2 }]}>“{moment.say.replace(/[.。]$/, '')}”</Text>
+            <Text style={txt.caption}>{moment.how ? '말할 때는' : '이렇게 말해 보세요'}</Text>
+            <Text style={[moment.how ? txt.body : txt.bodyStrong, { marginTop: 2 }]}>{moment.how ?? `“${bare(moment.say ?? '')}”`}</Text>
           </View>
         </>
       ) : <View style={{ marginTop: 8 }}>{pending}</View>}
     </Card>
   );
 }
+
+/** 따옴표 안에 넣을 말: 끝의 마침표와 풀이가 스스로 붙인 따옴표를 뗀다 */
+const bare = (text: string) => text.trim().replace(/^["“”]+|["“”]+$/g, '').replace(/[.。]$/, '');
 
 /** 해 줄 일(○) · 피할 일(×) 한 줄 */
 function Do({ tone, children }: { tone: 'ok' | 'care'; children: string }) {
@@ -342,6 +427,7 @@ const s = StyleSheet.create({
   coverCopy: { marginLeft: 24, marginRight: 20, marginTop: 96 },
   eyebrow: { ...sansW('400'), fontSize: 13, lineHeight: 18, letterSpacing: -0.65, color: '#DDDDDD', ...TIGHT },
   name: { ...sansW('700'), fontSize: 22, lineHeight: 28, letterSpacing: -1, color: '#FFFFFF', marginTop: 6, ...TIGHT },
+  tagline: { ...sansW('400'), fontSize: 14, lineHeight: 20, letterSpacing: -0.5, color: '#DDDDDD', marginTop: 4, ...TIGHT },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   chip: { borderWidth: 0.5, borderColor: '#FFFFFF', borderRadius: 5, paddingHorizontal: 4, paddingVertical: 2 },
   chipText: { ...sansW('600'), fontSize: 12, lineHeight: 14, color: '#FFFFFF', opacity: 0.8, ...TIGHT },
@@ -366,6 +452,20 @@ const s = StyleSheet.create({
   partTitle: { ...sansW('700'), fontSize: 18, lineHeight: 24, letterSpacing: -0.7, color: colors.ink },
   row: { paddingVertical: 13 },
   line: { borderTopWidth: 1, borderTopColor: colors.line },
+  // 연인 사이 — 세로줄과 번호, 그 옆에 펼친 글
+  chapter: { flexDirection: 'row', gap: 14 },
+  rail: { width: 24, alignItems: 'center' },
+  railLine: { flex: 1, width: 1, backgroundColor: colors.lineStrong },
+  dot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
+  dotText: { ...sansW('700'), fontSize: 12, lineHeight: 15, color: colors.accent, ...TIGHT },
+  chapterBody: { flex: 1, paddingBottom: 32 },
+  chapterScene: { ...sansW('500'), fontSize: 13, lineHeight: 24, letterSpacing: -0.4, color: colors.inkMute, ...TIGHT },
+  chapterTitle: { ...sansW('700'), fontSize: 18, lineHeight: 25, letterSpacing: -0.7, color: colors.ink, marginTop: 2 },
+  ask: { ...sansW('600'), fontSize: 15, lineHeight: 22, letterSpacing: -0.5, color: colors.accent, marginTop: 6 },
+  // 이 말의 속뜻 — 말풍선 하나와 그 아래 속마음
+  bubble: { alignSelf: 'flex-start', maxWidth: '90%', paddingVertical: 8, paddingHorizontal: 12, borderRadius: radius.md, borderTopLeftRadius: 2, backgroundColor: colors.surface },
+  means: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 10 },
+  meansLabel: { ...sansW('700'), fontSize: 12, lineHeight: 22, letterSpacing: -0.3, color: colors.accent },
   mark: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   markText: { ...sansW('800'), fontSize: 15, lineHeight: 18, ...TIGHT },
   avoid: { padding: 16, borderRadius: radius.lg, backgroundColor: colors.careBg },

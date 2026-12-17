@@ -74,7 +74,7 @@ export const ITEMS = {
     desc: '오늘의 종합운과 분야별 점수 · 오늘의 이야기 · 해볼 일과 피할 일 · 타로 한 장',
   }),
   spouse: (): Item => ({ key: 'spouse', title: '미래 배우자 리포트', cost: SPOUSE_COST, orig: 300, event: true, scope: '한 번 열면 계속 볼 수 있어요', desc: '배우자의 성격·외모·직업·경제관 · 알아보는 신호 · 찰떡 조건 · 나의 배우자 운 · 6년 인연 지수와 결혼 시기 · 만나는 길과 장소 · 결혼 생활 미리보기 · 놓치기 쉬운 점 · 개운법' }),
-  manual: (): Item => ({ key: 'manual', title: '내 설명서', cost: MANUAL_COST, orig: MANUAL_ORIG, event: true, scope: '한 번 열면 계속 볼 수 있어요', desc: '자주 받는 오해 · 이것만은 피해 주세요 · 연락 · 약속 · 같이 보내는 시간 · 결정 · 칭찬 · 부탁 · 싫은 소리 · 지쳤을 때 · 서운할 때 · 고민 · 사과 · 마음을 전할 때 · 연인 · 친구 · 같이 일하는 사람 · 가족에게 건네는 이야기' }),
+  manual: (): Item => ({ key: 'manual', title: '내 설명서', cost: MANUAL_COST, orig: MANUAL_ORIG, event: true, scope: '한 번 열면 계속 볼 수 있어요', desc: '이 말의 속뜻 · 자주 받는 오해 · 이것만은 피해 주세요 · 연락 · 약속 · 같이 보내는 시간 · 결정 · 칭찬 · 부탁 · 싫은 소리 · 지쳤을 때 · 서운할 때 · 고민 · 사과 · 마음을 전할 때 · 연인 사이 여섯 가지 · 친구 · 같이 일하는 사람 · 가족에게 건네는 이야기' }),
   /** 등록한 가족(아이 · 엄마 · 아빠)마다 산다 (서버 child:{id}, 프로필을 고쳐도 그대로) */
   child: (childSetId: number, name: string): Item => ({ key: 'child:' + childSetId, title: name ? `${name} · 우리 아이 사주` : '우리 아이 사주', cost: 300, scope: '이 아이의 사주는 계속 볼 수 있어요', desc: '기질 유형과 매력 · 재능 TOP 3와 키워 주는 법 · 맞는 공부 방식 · 혼낼 때 · 친구 · 속상할 때 · 아이 사주 속 엄마·아빠의 자리 · 대운으로 본 자라는 흐름 · 사춘기와 입학 · 올해' }),
   crush: (compatibilityId: number, name: string): Item => ({ key: 'crush:' + compatibilityId, title: name + '님의 속마음', cost: 150, scope: '이 상대의 속마음은 계속 볼 수 있어요', desc: '마음 온도 · 그 사람 머릿속 비율 · 나를 어떻게 느끼는지와 끌리는 이유 · 남긴 고민에 대한 답 · 호감 신호 체크리스트 · 관계 속도와 오해 포인트 · 3개월 흐름 · 연락·고백하기 좋은 날 · 대화 주제와 연락하는 법' }),

@@ -162,20 +162,32 @@ export interface SpouseReading {
   timing: { years: Titled[]; months: string[]; periods: string[]; meet: { text: string; places: Titled[] }; advice: string[]; closing: string };
 }
 
-/** 내 설명서의 상황 한 칸: 어느 쪽인지 한 줄 · 그때의 속 · 해 줄 일 · 피할 일 · 건넬 말 */
-export interface ManualMoment { verdict: string; inside: string; do: string; dont: string; say: string }
-/** 내 설명서의 사이 한 칸: 그 사이에서의 모습 · 해 주면 좋은 것 · 하기 쉬운 실수 */
+/**
+ * 내 설명서의 상황 한 칸: 어느 쪽인지 한 줄 · 그때의 속 · 해 줄 일 · 피할 일 · 말하는 법
+ * how: manual-v2부터 (말하는 법 설명) · say: manual-v1까지 (건넬 말 한마디)
+ */
+export interface ManualMoment { verdict: string; inside: string; do: string; dont: string; how?: string; say?: string }
+/** 내 설명서의 사이 한 줄 (manual-v2부터): 특성 하나 · 그래서 해 달라는 부탁 */
+export interface ManualTrait { trait: string; ask: string }
+/** 연인 사이의 한 대목: 특성 · 부탁 한 줄 · 짧은 글 */
+export interface ManualChapter extends ManualTrait { story: string }
+/** 내 설명서의 사이 한 칸 (manual-v1까지): 그 사이에서의 모습 · 해 주면 좋은 것 · 하기 쉬운 실수 */
 export interface ManualRelation { line: string; dos: string[]; dont: string }
 /** 내 설명서 (server: manual.reading.ts) — 나를 대하는 법을 상황별 · 사이별로. */
 export interface ManualReading {
   know: {
     headline: string; intro: string;
+    /** manual-v2부터: 이 말의 속뜻 (자주 하는 말 · 속마음 · 들었을 때 할 일). 그 전에 쓴 풀이에는 없다 */
+    phrases?: { says: string; means: string; tip: string }[];
     misreads: { seen: string; truth: string }[];
     triggers: { title: string; text: string; instead: string }[];
   };
   daily: Record<'contact' | 'plan' | 'together' | 'decide' | 'praise' | 'ask' | 'feedback', ManualMoment>;
   heart: Record<'tired' | 'upset' | 'worry' | 'sorry' | 'love', ManualMoment>;
-  people: Record<'partner' | 'friend' | 'coworker' | 'family', ManualRelation> & { closing: string };
+  /** manual-v2부터: 연인 사이 */
+  love?: Record<'express' | 'loved' | 'date' | 'space' | 'fight' | 'future', ManualChapter> & { headline: string; intro: string; remember: string };
+  /** v2는 사이마다 특성 2개(연인은 love로 옮겼다), v1은 연인까지 네 사이가 한 칸씩 */
+  people: (Record<'friend' | 'coworker' | 'family', ManualTrait[]> | Record<'partner' | 'friend' | 'coworker' | 'family', ManualRelation>) & { closing: string };
 }
 
 /** 심층 궁합 (server: pair.reading.ts). */
