@@ -9,6 +9,7 @@ import { ShareIconButton } from '../../components/ShareCta';
 import ProfileSwitch from '../../components/premium/ProfileSwitch';
 import ShareActions from '../../components/ShareActions';
 import { useApp } from '../../context/AppContext';
+import { useContentScope } from '../../context/ContentScopeContext';
 import { usePremium } from '../../context/PremiumContext';
 import { useFreeContent } from '../../services/server/contentApi';
 import LoadingScreen from '../../components/LoadingScreen';
@@ -73,6 +74,7 @@ function usePreparedCard(drawing: PaperDrawing | null, ready: boolean, file: str
 export default function TalismanScreen() {
   const { user: u, today } = useApp();
   const nav = useNavigation();
+  const profileId = useContentScope()?.profileId ?? undefined;
   const { toast, rewardShare } = usePremium();
   const card = useRef<ViewInstance>(null);
   const giftCard = useRef<ViewInstance>(null);
@@ -232,7 +234,7 @@ export default function TalismanScreen() {
           </View>
           <Text style={s.tip}>휴대폰 배경화면으로 저장해 두고 하루를 시작해 보세요.</Text>
           {/* 오늘의 행운 다음은 그날 부적 글자에 맞는 이야기 — 財는 재물, 新은 인연, 機 · 挑 · 學 · 集은 일, 그 밖은 길일 찾기 */}
-          <View style={{ marginTop: 24 }}><TalismanPromo hanja={t.hanja} promos={promosOf(nav, today)} /></View>
+          <View style={{ marginTop: 24 }}><TalismanPromo hanja={t.hanja} promos={promosOf(nav, today, profileId)} profileId={profileId} /></View>
         </>}
       </> : <>
         <View style={s.form}>
@@ -282,9 +284,9 @@ const TALISMAN_PROMO: Record<string, [PromoKey, (hanja: string) => string]> = {
   集: ['theme-career', h => `오늘은 ${h} 부적 · 나한테 맞는 일은 따로 있어요`],
 };
 
-function TalismanPromo({ hanja, promos }: { hanja: string; promos: Record<PromoKey, Promo> }) {
+function TalismanPromo({ hanja, promos, profileId }: { hanja: string; promos: Record<PromoKey, Promo>; profileId?: number }) {
   const [key, title] = TALISMAN_PROMO[hanja] ?? (['lucky', () => '중요한 일, 좋은 날에 하고 싶다면'] as const);
-  return <PromoSlot screen="talisman" promo={promos[key]} tone="gold" title={title(hanja)} teaser />;
+  return <PromoSlot screen="talisman" promo={promos[key]} profileId={profileId} tone="gold" title={title(hanja)} teaser />;
 }
 
 const FRAME_W = 311, FRAME_H = 548;

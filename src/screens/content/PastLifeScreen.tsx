@@ -39,7 +39,7 @@ export default function PastLifeScreen() {
   const P = q.data;
   const story = pastLifeStory(P);
   const spec = pastLifeSpec(u, P);
-  const promos = promosOf(nav, today);
+  const promos = promosOf(nav, today, scope?.profileId ?? undefined);
   const talk = freeContentChatSource('past-life', TITLE, scope?.profileId);
   // 장마다 그 이야기를 이번 생으로 잇는 이어 보기 (공유 링크로 연 화면에는 두지 않는다)
   const hook = (node: React.ReactNode) => (shared ? null : node);

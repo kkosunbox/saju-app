@@ -51,7 +51,11 @@ export function spousePromo(go: () => void): Promo {
   };
 }
 
-export function promosOf(nav: Nav, today: string): Record<PromoKey, Promo> {
+/**
+ * profileId: 무료 화면에서 지금 보고 있는 프로필 — 유료 화면도 그 사람 것으로 연다 (없으면 그 화면에서 마지막에 고른 프로필).
+ * 운알톡 · 속마음에는 넘기지 않는다.
+ */
+export function promosOf(nav: Nav, today: string, profileId?: number): Record<PromoKey, Promo> {
   const ny = newYearOf(today);
   const mo = monthOf(today);
   const month = `${mo.y}-${String(mo.m).padStart(2, '0')}`;
@@ -59,19 +63,19 @@ export function promosOf(nav: Nav, today: string): Record<PromoKey, Promo> {
     'theme-love': {
       key: 'theme-love', track: 'theme:love', title: '연애·결혼 운세', desc: '내 연애 스타일과 관계에서 반복되는 패턴',
       item: ITEMS.theme('love'), verb: '자세히 보기',
-      go: () => nav.navigate('Theme', { kind: 'love' }),
+      go: () => nav.navigate('Theme', { kind: 'love', profileId }),
     },
     'theme-money': {
       key: 'theme-money', track: 'theme:money', title: '재물 운세', desc: '돈 버는 방식 · 재물이 모이는 시기 · 5년 흐름',
       item: ITEMS.theme('money'), verb: '자세히 보기', ref: { kind: 'theme', theme: 'money' },
       teaser: d => { const p = d as ThemePreview; return p.kind === 'money' && p.t?.name ? `내 돈 성향은 「${p.t.name}」 · 재물이 모이는 시기 · 5년 흐름` : null; },
-      go: () => nav.navigate('Theme', { kind: 'money' }),
+      go: () => nav.navigate('Theme', { kind: 'money', profileId }),
     },
     'theme-career': {
       key: 'theme-career', track: 'theme:career', title: '직업 · 적성 운세', desc: '맞는 일 · 커리어 상승기 · 이직 타이밍',
       item: ITEMS.theme('career'), verb: '확인하기', ref: { kind: 'theme', theme: 'career' },
       teaser: d => { const p = d as ThemePreview; return p.kind === 'career' && p.jobs?.length ? `잘 맞는 일 ${p.jobs.slice(0, 2).join(' · ')} · 커리어 상승기 · 이직 타이밍` : null; },
-      go: () => nav.navigate('Theme', { kind: 'career' }),
+      go: () => nav.navigate('Theme', { kind: 'career', profileId }),
     },
     consult: {
       key: 'consult', track: 'consult', title: '운알톡', desc: '운알이와 가벼운 대화 · 매일 무료로 시작',
@@ -79,7 +83,7 @@ export function promosOf(nav: Nav, today: string): Record<PromoKey, Promo> {
     },
     lucky: {
       key: 'lucky', track: 'lucky', title: '길일 찾기', desc: '이사 · 계약 · 고백 · 면접하기 좋은 날 TOP 5',
-      item: ITEMS.lucky('move', today), verb: '자세히 보기', go: () => nav.navigate('Lucky'),
+      item: ITEMS.lucky('move', today), verb: '자세히 보기', go: () => nav.navigate('Lucky', { profileId }),
     },
     crush: {
       key: 'crush', track: 'crush', title: '그 사람의 속마음', desc: '마음 온도 · 연인 가능성 · 연락하기 좋은 날',
@@ -90,29 +94,29 @@ export function promosOf(nav: Nav, today: string): Record<PromoKey, Promo> {
       desc: '운세 달력 · 주차별 흐름 · 좋은 날 활용법 · 이달의 미션',
       item: ITEMS.monthly(mo.y, mo.m), verb: '자세히 보기', ref: { kind: 'monthly', month },
       teaser: d => { const p = d as MonthPreview; return p.line?.headline ? `「${p.line.headline}」 · 운세 달력 · 좋은 날과 조심할 날` : null; },
-      go: () => nav.navigate('Monthly', { y: mo.y, m: mo.m }),
+      go: () => nav.navigate('Monthly', { y: mo.y, m: mo.m, profileId }),
     },
     newyear: {
       key: 'newyear', track: `newyear:${ny}`, title: ny > parseISO(today).y ? `${ny}년 신년운세 미리 보기` : `${ny}년 신년운세`,
       desc: '올해의 사자성어 · 분야별 6대 운세 · 12개월 하나하나',
       item: ITEMS.newyear(ny), verb: '자세히 보기', ref: { kind: 'newyear', year: ny },
       teaser: d => { const p = d as YearPreview; return p.idiom?.[0] ? `${ny}년의 사자성어 「${p.idiom[0]}」 · 분야별 6대 운세 · 12개월 흐름` : null; },
-      go: () => nav.navigate('NewYear', { year: ny }),
+      go: () => nav.navigate('NewYear', { year: ny, profileId }),
     },
     life: {
       key: 'life', track: 'life', title: '평생운 · 10년 대운', desc: '인생 그래프 · 황금기와 위기 · 앞으로 10년',
-      item: ITEMS.life(), verb: '자세히 보기', go: () => nav.navigate('Life'),
+      item: ITEMS.life(), verb: '자세히 보기', go: () => nav.navigate('Life', { profileId }),
     },
-    spouse: spousePromo(() => nav.navigate('Spouse')),
+    spouse: spousePromo(() => nav.navigate('Spouse', { profileId })),
     manual: {
       key: 'manual', track: 'manual', title: '내 설명서', desc: '지쳤을 때 · 서운할 때 · 부탁할 때 나를 대하는 법',
       item: ITEMS.manual(), verb: '설명서 열기', ref: { kind: 'manual' },
       teaser: d => { const p = d as ManualReport; return p.name ? `「${p.name}」 · 상황 12가지로 보는 나를 대하는 법` : null; },
-      go: () => nav.navigate('Manual'),
+      go: () => nav.navigate('Manual', { profileId }),
     },
     sajuDeep: {
       key: 'sajuDeep', track: 'saju', title: '상세 사주 해석', desc: '원국표 · 오행 · 신살 · 재물 · 연애까지',
-      item: ITEMS.sajuDeep(), verb: '자세히 보기', go: () => nav.navigate('SajuDeep'),
+      item: ITEMS.sajuDeep(), verb: '자세히 보기', go: () => nav.navigate('SajuDeep', { profileId }),
     },
   };
 }

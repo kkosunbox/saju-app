@@ -49,7 +49,7 @@ export default function CharacterScreen() {
   const energyLabel = scene?.energyLabel ?? CHARACTER_ENERGY_LABELS[c.element];
   // 첫 정보 박스 색·하트 색 — 오행마다 다르다
   const info = CHARACTER_SHARE_THEMES[scene?.element ?? c.element];
-  const promos = promosOf(nav, today);
+  const promos = promosOf(nav, today, scope?.profileId ?? undefined);
   const talk = freeContentChatSource('character', TITLE, scope?.profileId);
   // 공유 링크로 연 화면에는 이어 보기를 두지 않는다
   const hook = (node: React.ReactNode) => (shared ? null : node);

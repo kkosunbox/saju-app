@@ -49,7 +49,7 @@ export default function MbtiMatchScreen() {
   if (!q.data || !draw.ready) return <LoadingScreen title={TITLE} error={q.error} onRetry={q.refetch} />;
   const { best, worst, all } = q.data;
   const top = best[0];
-  const promos = promosOf(nav, today);
+  const promos = promosOf(nav, today, scope?.profileId ?? undefined);
   const talk = freeContentChatSource('mbti-match', TITLE, scope?.profileId);
   // 공유 링크로 연 화면에는 이어 보기를 두지 않는다
   const hook = (node: React.ReactNode) => (shared ? null : node);

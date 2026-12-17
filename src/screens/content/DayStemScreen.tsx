@@ -9,7 +9,7 @@ import { useNavigation } from '@/navigation/compat';
 import { promosOf } from '../../services/promo/promos';
 import { useSharedView } from '../../context/SharedViewContext';
 import { NatalTeaser } from './DayStemBridges';
-import { AskUnalCard, HookLink, manualHook, type Hook } from '../../components/ContentHooks';
+import { AskUnalCard, HookLink, type Hook } from '../../components/ContentHooks';
 import type { ThemePreview } from '../../types/premium';
 import Screen, { TalkEnd } from '../../components/Screen';
 import { dayStemChatSource } from '../../services/server/consultApi';
@@ -86,7 +86,7 @@ export default function DayStemScreen() {
   const spec = dayStemSpec(u, d);
   const tone = toneOf(d);
   const hero = <Hero d={d} nickname={u.nickname} tone={tone} />;
-  const P = promosOf(nav, today);
+  const P = promosOf(nav, today, scope?.profileId ?? undefined);
   const talk = dayStemChatSource(TITLE, scope?.profileId);
   // 상황별 나 — 칸마다 그 상황을 더 깊이 보는 콘텐츠로 이어 준다 (공유 링크로 연 화면에는 두지 않는다)
   const links = shared ? [null, null, null] : [
@@ -136,14 +136,12 @@ export default function DayStemScreen() {
           <Scene key={title} n={i + 1} title={title} body={body} color={tone.accent} last={i === 2} link={links[i]} />
         ))}
       </View>
-      {/* 상황별 나를 읽은 자리에서: 그래서 이런 나를 어떻게 대하면 되는지 (내 설명서) */}
-      {shared ? null : <HookLink screen="day_stem" promo={P.manual} track="manual:scene" color={tone.accent} hook={manualHook} variant="card" />}
       {/* 운알이 알림은 풀이를 다 읽은 여기서 (아래 공유·배너까지 내려가지 않아도) */}
       <TalkEnd />
 
       <ShareActions spec={spec} title="그 사람은 무슨 조합일까?" sub="내 조합을 보내고, 상대의 MBTI × 일간도 받아 보세요" pose="question" outlined marginTop={16} />
 
-      <ManualBanner />
+      <ManualBanner profileId={scope?.profileId ?? undefined} />
     </Screen>
   );
 }
@@ -171,8 +169,8 @@ const workHook = (x?: unknown): Hook => {
 const friendHook = (): Hook => ({ title: '가까워지고 싶은 그 사람, 나를 어떻게 생각할까요?', sub: '그 사람의 마음 온도를 미리 볼 수 있어요' });
 
 /** 홈과 같은 내 설명서 카드 (노출·클릭 기록) — '나는 어떤 사람'을 본 뒤 '나를 어떻게 다루는지'로 잇는다 */
-function ManualBanner() {
-  const onPress = usePromoTrack('day_stem', 'manual', () => router.push('/manual'));
+function ManualBanner({ profileId }: { profileId?: number }) {
+  const onPress = usePromoTrack('day_stem', 'manual', () => router.push({ pathname: '/manual', params: { profileId } }));
   return <ManualBigCard onPress={onPress} style={{ marginTop: 24 }} />;
 }
 

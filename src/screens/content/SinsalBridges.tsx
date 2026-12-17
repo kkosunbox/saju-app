@@ -10,6 +10,7 @@ import { usePromoTrack } from '../../components/PromoSlot';
 import { SINSAL_TONE_COLOR } from '../../components/sinsal/SinsalList';
 import { SINSAL_INFO, SINSAL_TONES } from '../../content/sinsal';
 import { useApp } from '../../context/AppContext';
+import { useContentScope } from '../../context/ContentScopeContext';
 import { promosOf, type PromoKey } from '../../services/promo/promos';
 import type { ChatSource } from '../../services/server/consultApi';
 import { BRANCHES, STEMS } from '../../data/sajuData';
@@ -70,9 +71,10 @@ export function hookedSigns(signs: NatalSinsalKey[]): Set<NatalSinsalKey> {
 export function SinsalHook({ sign }: { sign: NatalSinsalKey }) {
   const nav = useNavigation();
   const { today } = useApp();
+  const profileId = useContentScope()?.profileId ?? undefined;
   const h = SINSAL_HOOK[sign];
   if (!h) return null;
-  const promo = promosOf(nav, today)[h.promo];
+  const promo = promosOf(nav, today, profileId)[h.promo];
   const careerRef = h.promo === 'theme-career' ? { kind: 'theme' as const, theme: 'career' as const } : undefined;
   return (
     <HookLink screen={SCREEN} promo={promo} track={`${promo.track}:${sign}`} previewRef={careerRef} hook={h.hook}
@@ -119,7 +121,8 @@ export function yearSinsal(year: number): { name: string; who: string; line: str
 export function SinsalYear() {
   const nav = useNavigation();
   const { today } = useApp();
-  const promo = promosOf(nav, today).newyear;
+  const profileId = useContentScope()?.profileId ?? undefined;
+  const promo = promosOf(nav, today, profileId).newyear;
   const onPress = usePromoTrack(SCREEN, `${promo.track}:sinsal`, promo.go);
   const year = promo.ref?.kind === 'newyear' ? promo.ref.year : undefined;
   if (!year) return null;

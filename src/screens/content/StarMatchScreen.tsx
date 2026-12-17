@@ -11,6 +11,7 @@ import LoadingScreen from '../../components/LoadingScreen';
 import StarRoulette from '../../components/StarRoulette';
 import { PointPill } from '../../components/HeaderPoints';
 import { useApp } from '../../context/AppContext';
+import { useContentScope } from '../../context/ContentScopeContext';
 import { useOpened } from '../../services/content/opened';
 import { useStarDetail, useStarMatch } from '../../services/server/starApi';
 import { josa, starSpec } from '../../services/share/shareSpecs';
@@ -33,6 +34,7 @@ import type { ThemePreview } from '../../types/premium';
 export default function StarMatchScreen() {
   const nav = useNavigation();
   const { user: u, today } = useApp();
+  const profileId = useContentScope()?.profileId ?? undefined;
   const q = useStarMatch();
   const draw = useOpened('celebrity-match');
   const [drawn, setDrawn] = useState(false);
@@ -70,7 +72,7 @@ export default function StarMatchScreen() {
           ) : null}
           {/* 상상 속 연애 스타일 바로 아래에서 현실의 내 연애로 — 이 화면의 유일한 유료 이어 보기 */}
           <StarSections me={u} star={d} loverFoot={
-            <HookLink screen="star_match" promo={promosOf(nav, today)['theme-love']} track="theme:love:star" previewRef={{ kind: 'theme', theme: 'love' }} color={THREAD} hook={loveHook} />
+            <HookLink screen="star_match" promo={promosOf(nav, today, profileId)['theme-love']} track="theme:love:star" previewRef={{ kind: 'theme', theme: 'love' }} color={THREAD} hook={loveHook} />
           } />
           <StarCompatCta screen="star_match" me={u} star={d} />
         </View>,
@@ -81,7 +83,7 @@ export default function StarMatchScreen() {
       <StarOthers stars={data.stars} exclude={pick?.id} gender={u.gender} />
 
       {/* 다른 연예인 다음은 현실의 짝 — 홈 · MBTI × 일간과 같은 미래 배우자 카드 */}
-      <SpouseBanner />
+      <SpouseBanner profileId={profileId} />
 
       {spec ? <ShareActions spec={spec} title={`${pick?.name ?? '연예인'}님과의 궁합을 공유해 볼까요?`} sub="궁합 점수와 케미까지 카드 한 장에 담았어요" marginTop={24} /> : null}
     </Screen>
@@ -89,9 +91,9 @@ export default function StarMatchScreen() {
 }
 
 /** 홈과 같은 미래 배우자 카드 (노출·클릭 기록) */
-function SpouseBanner() {
+function SpouseBanner({ profileId }: { profileId?: number }) {
   const nav = useNavigation();
-  const onPress = usePromoTrack('star_match', 'spouse', () => nav.navigate('Spouse'));
+  const onPress = usePromoTrack('star_match', 'spouse', () => nav.navigate('Spouse', { profileId }));
   return <SpouseBigCard onPress={onPress} style={{ marginTop: 24 }} />;
 }
 
