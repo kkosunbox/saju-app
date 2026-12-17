@@ -16,6 +16,8 @@ import { carriedTalent, characterStrength, COMFORT, lifeRange, moneyCopy, person
 import type { TalismanPaperData } from '../../components/TalismanPaper';
 import { SINSAL_INFO, SINSAL_TONE_TITLE, SINSAL_TONES } from '../../content/sinsal';
 import type { NatalSinsalKey } from '../../types/premium';
+import type { FiveElementRow, FiveElements } from '../server/contentApi';
+import { ELEMENTS_TITLE, elementTip, type ElementTip } from '../../content/fiveElements';
 
 export interface ShareSpec {
   /** 상단 분류 (예: 미래 배우자 리포트) */
@@ -61,6 +63,8 @@ export interface ShareSpec {
   dayStem?: DayStemCardData;
   /** 연예인 궁합: 드라마 장면 · 나와 연예인 실루엣 · 점수 고리를 그리는 전용 카드 */
   star?: StarCardData;
+  /** 내 오행: 다섯 기운의 개수대로 궤도를 그리는 전용 카드 */
+  elements?: { elements: Pick<FiveElementRow, 'key' | 'name' | 'count'>[]; me: Pick<FiveElements['me'], 'key' | 'name' | 'image'>; tip: ElementTip };
 }
 
 export interface StarCardData {
@@ -273,6 +277,26 @@ export function sinsalSpec(u: User, signs: NatalSinsalKey[]): ShareSpec {
       ? `${u.nickname}님의 사주에는 ${names.length > 3 ? `${names.slice(0, 3).join(' · ')} 외 ${names.length - 3}가지가` : `${names.join(' · ')}${josa(names[names.length - 1], '이', '가')}`} 깃들어 있어요.\n${seeMine('신살')}`
       : `${u.nickname}님의 사주는 두드러진 신살이 없는 담백한 사주예요.\n${seeMine('신살')}`,
     file: 'woonpick-sinsal', route: 'Sinsal', short,
+  };
+}
+
+/** 내 오행 보기 — 필요한 것과 피할 것 · 다섯 기운 개수 · 일간 상징만 싣는다 (생일 · 원국은 넣지 않는다) */
+export function elementsSpec(u: User, d: FiveElements): ShareSpec {
+  const name = (key: FiveElements['me']['key']) => d.elements.find(e => e.key === key)!.name;
+  const tip = elementTip(d.strong[0]?.key, d.missing[0]?.key);
+  return {
+    kind: ELEMENTS_TITLE, seal: '行', eyebrow: `${u.nickname}님의 오행`,
+    headline: tip.need,
+    elements: { elements: d.elements.map(({ key, name, count }) => ({ key, name, count })), me: { key: d.me.key, name: d.me.name, image: d.me.image }, tip },
+    stats: [
+      ['많은 기운', d.strong.map(x => name(x.key)).join('·') || '고르게'],
+      ['없는 기운', d.missing.map(x => name(x.key)).join('·') || '없음'],
+      ['나의 상징', d.me.image],
+    ],
+    teaser: '내게 가장 필요한 기운',
+    hook: '너에게는 뭐가 필요할까?',
+    text: `${u.nickname}님에게 필요한 건 '${tip.need}', 피할 건 '${tip.avoid}'예요.\n${seeMine('오행')}`,
+    file: 'woonpick-elements', route: 'Elements', short: d.title,
   };
 }
 

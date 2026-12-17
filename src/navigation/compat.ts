@@ -53,6 +53,7 @@ export const ROUTES: Record<string, string> = {
   PastLife: '/past-life',
   DayStem: '/day-stem',
   Sinsal: '/sinsal',
+  Elements: '/elements',
   StarMatch: '/star',
   StarMatchDetail: '/star/[id]',
   Pet: '/pet',

@@ -11,6 +11,8 @@ import { useContentScope } from '../../context/ContentScopeContext';
 import { ContentPerson } from './profileApi';
 import { DayStemMbti, MbtiMatches, PastLife, SajuCharacter, Talisman } from '../../types/content';
 import type { NatalSinsalKey, SajuChart } from '../../types/premium';
+import type { ElementLevel } from '../../content/fiveElements';
+import type { Element } from '../../data/sajuData';
 
 /** 신살을 만든 글자 — 기둥과 천간·지지 (day.stem · hour.branch) */
 export type SinsalMark = `${'year' | 'month' | 'day' | 'hour'}.${'stem' | 'branch'}`;
@@ -39,6 +41,38 @@ export function useNatalSinsal() {
     queryFn: () => requestData<NatalSinsal>(profileId == null
       ? '/v1/contents/sinsal'
       : `/v1/contents/sinsal?profileId=${profileId}`),
+    staleTime: 10 * 60_000,
+  });
+}
+
+/** 다섯 기운 한 줄 — name 나무 · label 목(木) · keyword 성장과 시작 · line 그 개수일 때 드러나는 모습 */
+export interface FiveElementRow { key: Element; name: string; label: string; keyword: string; count: number; level: ElementLevel; line: string }
+/** 내 오행 보기 (server: fortune-engine five-elements) */
+export interface FiveElements {
+  /** 불이 많고 물이 없는 사주 */
+  title: string;
+  hasBirthTime: boolean;
+  chart: SajuChart;
+  /** 일간 — name 갑목(甲木) · image 큰 나무 · core 곧게 위로 뻗는 추진력 */
+  me: { key: Element; name: string; image: string; core: string };
+  /** 상생 순서 (목 → 화 → 토 → 금 → 수) */
+  elements: FiveElementRow[];
+  /** 세 개 이상인 기운, 많은 순. 비어 있으면 even이 있다 */
+  strong: { key: Element; title: string; shines: string; over: string }[];
+  missing: { key: Element; title: string; shows: string; bright: string }[];
+  even: { title: string; shines: string; over: string } | null;
+}
+
+/** 내 오행도 신살처럼 뽑은 기록을 남기지 않고, 고른 프로필의 현재 생년월일시로 본다 */
+export function useFiveElements() {
+  const { user } = useApp();
+  const profileId = useContentScope()?.profileId ?? user?.profileId;
+  return useQuery({
+    queryKey: ['free', 'elements', user?.id, profileId, user?.version],
+    enabled: !!user,
+    queryFn: async () => (await requestData<{ data: FiveElements }>(profileId == null
+      ? '/v1/contents/elements'
+      : `/v1/contents/elements?profileId=${profileId}`)).data,
     staleTime: 10 * 60_000,
   });
 }

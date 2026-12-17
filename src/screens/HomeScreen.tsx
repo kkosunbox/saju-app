@@ -19,6 +19,7 @@ import { CostPill, LineTag } from '../components/premium/Kit';
 import { PointPill } from '../components/HeaderPoints';
 import FortuneCovers, { FORTUNE_COVERS_TITLE, FortuneCoversSale } from '../components/home/FortuneCovers';
 import SinsalBanner from '../components/home/SinsalBanner';
+import { ELEMENTS_ART, ELEMENTS_CAPTION, ELEMENTS_TITLE } from '../content/fiveElements';
 import { ITEMS } from '../services/premium/catalog';
 import { newYearOf, promosOf } from '../services/promo/promos';
 import { useFortuneDraw } from '../services/content/opened';
@@ -84,6 +85,7 @@ export default function HomeScreen() {
   const goConsult = usePromoTrack('home', 'consult', () => nav.navigate('Consult'));
   const goDayStem = usePromoTrack('home', 'day-stem', () => nav.navigate('DayStem'));
   const goSinsal = usePromoTrack('home', 'sinsal', () => router.push('/sinsal'));
+  const goElements = usePromoTrack('home', 'elements', () => router.push('/elements'));
 
   const slides: Slide[] = [
     {
@@ -201,6 +203,7 @@ export default function HomeScreen() {
   ];
   const TRENDING: { k: string; title: string; sub: string; cost?: number; img: number; box: { width: number; height: number; left: number; top: number }; go(): void }[] = [
     { k: 'tarot', title: '오늘의 타로', sub: '오늘 나에게 온 카드 한 장', img: require('../../assets/figma/home/row-tarot.webp'), box: { width: 25, height: 22, left: 6, top: 8 }, go: () => nav.navigate('AnalysisDetail', { source: 'tarot' }) },
+    { k: 'elements', title: ELEMENTS_TITLE, sub: ELEMENTS_CAPTION, img: ELEMENTS_ART, box: { width: 28, height: 28, left: 5, top: 5 }, go: goElements },
     { k: 'pet', title: '반려동물 궁합', sub: '댕냥이와 나의 궁합은?', cost: ITEMS.pet(0, '').cost, img: require('../../assets/figma/home/row-pet.webp'), box: { width: 35, height: 34, left: 1, top: 2 }, go: () => nav.navigate('Pet') },
     { k: 'child', title: '우리 아이 사주', sub: '어떤 사람으로 자랄까?', cost: ITEMS.child(0, '').cost, img: require('../../assets/figma/home/row-child.webp'), box: { width: 33, height: 29, left: 3, top: 4 }, go: () => nav.navigate('Child') },
     { k: 'match', title: '궁합', sub: '그사람과 나 잘 맞을까?', cost: ITEMS.compat(0, '').cost, img: require('../../assets/figma/home/row-match.webp'), box: { width: 35, height: 21, left: 1, top: 8 }, go: () => nav.navigate('Tabs', { screen: 'Compatibility' }) },

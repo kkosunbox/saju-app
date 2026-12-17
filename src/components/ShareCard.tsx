@@ -9,6 +9,7 @@ import CharacterArt from './CharacterArt';
 import TodayShareCard from './TodayShareCard';
 import CharacterShareCard from './CharacterShareCard';
 import DayStemShareCard from './DayStemShareCard';
+import ElementsShareCard from './ElementsShareCard';
 import StarShareCard from './StarShareCard';
 import TarotCard from './tarot/TarotCard';
 import MbtiArt from './MbtiArt';
@@ -54,6 +55,7 @@ const ShareCard = forwardRef<ViewInstance, { spec: ShareSpec; today: string; onA
   if (spec.today) return <TodayShareCard ref={ref} data={spec.today} today={today} />;
   if (spec.character) return <CharacterShareCard ref={ref} data={spec.character} today={today} />;
   if (spec.dayStem) return <DayStemShareCard ref={ref} spec={spec} today={today} />;
+  if (spec.elements) return <ElementsShareCard ref={ref} spec={spec} today={today} />;
   if (spec.star) return <StarShareCard ref={ref} spec={spec} data={spec.star} today={today} />;
   if (spec.spousePortrait) return <SpouseShareCard ref={ref} spec={spec} onArtReady={onArtReady} />;
   const gold = !!spec.talisman;

@@ -98,7 +98,7 @@ export default function ShareScreen() {
         </View>
       }
     >
-      <View style={[s.todayShadow, spec.tarot && { backgroundColor: '#1B2D65' }, !!portrait && { backgroundColor: '#21141E' }]}>
+      <View style={[s.todayShadow, spec.tarot && { backgroundColor: '#1B2D65' }, spec.elements && { backgroundColor: '#141C43' }, !!portrait && { backgroundColor: '#21141E' }]}>
         <ShareCard ref={ref} spec={spec} today={today} onArtReady={onArtReady} />
       </View>
       <Text style={s.todayCaption}>{spec.today

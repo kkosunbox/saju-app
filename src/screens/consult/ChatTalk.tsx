@@ -10,6 +10,7 @@ import Icon from '../../components/Icon';
 import BottomSheet from '../../components/BottomSheet';
 import { DAY_STEM_TITLE, dayStemCaption } from '../../content/dayStem';
 import { SINSAL_TITLE } from '../../content/sinsal';
+import { ELEMENTS_ART, ELEMENTS_CAPTION, ELEMENTS_TITLE } from '../../content/fiveElements';
 import { ART } from '../../components/Mascot';
 import { SINSAL_MASCOT } from '../../components/SinsalSky';
 import { promosOf } from '../../services/promo/promos';
@@ -72,6 +73,7 @@ function sourceRoute(source: NonNullable<ConsultView['source']>): [string, objec
   if (key === 'manual') return ['Manual'];
   if (key === 'day-stem') return ['DayStem'];
   if (key === 'sinsal') return ['Sinsal'];
+  if (key === 'elements') return ['Elements'];
   if (key === 'past-life') return ['PastLife'];
   if (key === 'character') return ['Character'];
   if (key === 'mbti-match') return ['MbtiMatch'];
@@ -176,6 +178,7 @@ function suggestRecOf(report: string, nav: Nav, user: Parameters<typeof dayStemC
         lead: '내 일간은 MBTI와 엮어서 여기서 바로 볼 수 있어요.', go: () => nav.navigate('DayStem'),
       };
     case 'sinsal': return free('sinsal', SINSAL_TITLE, '도화살, 역마살이 내 사주에도?', SINSAL_MASCOT, () => nav.navigate('Sinsal'));
+    case 'elements': return free('elements', ELEMENTS_TITLE, ELEMENTS_CAPTION, ELEMENTS_ART, () => nav.navigate('Elements'));
     case 'mbti-match': return free('mbti-match', '찰떡 MBTI', '나와 가장 잘 맞는 유형', ART.mbti, () => nav.navigate('MbtiMatch'));
     case 'character': return free('character', '사주 캐릭터', '60가지 중 나는 누구?', require('../../../assets/figma/home/free-character.webp'), () => nav.navigate('Character'));
     case 'past-life': return free('past-life', '전생 테스트', '나는 전생에 누구였을까?', ART.pastLife, () => nav.navigate('PastLife'));
