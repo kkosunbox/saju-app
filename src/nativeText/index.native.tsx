@@ -9,6 +9,7 @@ import type { StyleProp, TextInputProps, TextProps, TextStyle } from 'react-nati
  * 네이티브는 fontFamily 가 없으면 시스템 글꼴(Apple SD Gothic Neo)로 그려 한글이 눈에 띄게 작아 보인다.
  * - 바깥 Text: 글꼴이 없으면 fontWeight 에 맞는 Pretendard 파일과 웹과 같은 자간을 넣는다
  * - 안쪽 Text: 부모 글꼴을 물려받고, fontWeight 를 따로 줬을 때만 그 굵기 파일로 바꾼다
+ * - iOS는 한글을 글자 단위로 끊어 '달 / 은'처럼 조사만 다음 줄로 넘어간다 → 어절 단위로 줄을 바꾼다 (안쪽 Text는 바깥 것을 따른다)
  * - 시스템 글자 크기(iOS 텍스트 크기·Android 글꼴 크기)는 따르지 않는다. 웹과 같은 크기로 디자인대로 보이게 (화면에서 allowFontScaling 을 주면 그 값을 쓴다)
  *
  * react-native 의 내보내기는 처음 읽을 때 모듈을 불러오는 getter 라서, export * 대신 getter 를 그대로 옮겨 담는다
@@ -39,7 +40,7 @@ function pretendard(style: StyleProp<TextStyle>, nested: boolean): TextStyle | u
 
 const Text = React.forwardRef<React.ComponentRef<typeof BaseText>, TextProps>((props, ref) => {
   const add = pretendard(props.style, React.useContext(TextAncestor));
-  return React.createElement(BaseText, { ref, allowFontScaling: false, ...props, style: add ? [add, props.style] : props.style });
+  return React.createElement(BaseText, { ref, allowFontScaling: false, lineBreakStrategyIOS: 'hangul-word', ...props, style: add ? [add, props.style] : props.style });
 });
 Text.displayName = 'Text';
 
