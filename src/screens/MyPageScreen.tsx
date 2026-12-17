@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Animated, AppState, DevSettings, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Animated, Appearance, AppState, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { reloadAppAsync } from 'expo';
 import * as Updates from 'expo-updates';
 import { useFocusEffect, useNavigation } from '@/navigation/compat';
 import { router } from 'expo-router';
@@ -41,10 +42,16 @@ import appJson from '../../app.json';
 const THEME_LABEL: Record<ThemePref, string> = { system: '시스템', light: '라이트', dark: '다크' };
 
 /** 색은 앱 시작 때 정해지므로(colors.ts) 모드를 바꾸면 앱을 다시 불러와 적용한다. 앱은 안내 시트를 거치고 웹은 바로 새로고침 */
-async function reloadApp() {
+async function reloadApp(pref: ThemePref) {
   if (Platform.OS === 'web') { location.reload(); return; }
-  try { await Updates.reloadAsync(); } catch { DevSettings.reload(); }
+  // 네이티브에 걸린 예전 모드를 먼저 푼다 — 남겨 두면 다시 뜬 앱이 '시스템'을 예전 모드로 읽는다
+  Appearance.setColorScheme(pref === 'system' ? 'unspecified' : pref);
+  // 개발 빌드처럼 expo-updates 를 못 쓰면 지금 번들로 다시 시작한다 (DevSettings.reload 는 릴리스에서 아무 일도 하지 않는다)
+  try { await Updates.reloadAsync(); } catch { await reloadAppAsync(); }
 }
+
+/** 시트가 내려갔다는 알림을 놓쳐도 이만큼 지나면 다시 시작한다 */
+const RESTART_FALLBACK_MS = 1000;
 
 function Row({ icon, label, value, last, right }: { icon: 'user' | 'mail'; label: string; value?: string; last?: boolean; right?: React.ReactNode }) {
   return (
@@ -182,6 +189,26 @@ export default function MyPageScreen() {
   const fortuneOpened = useOpened('fortune').opened; // 뽑기 전엔 점수 대신 홈으로 뽑으러 가게 한다
   const [theme] = useState<ThemePref>(readThemePrefSync());
   const [themeAsk, setThemeAsk] = useState<ThemePref | null>(null);
+  // 시트(네이티브 Modal)가 떠 있는 채로 다시 시작하면 iOS에서 예전 시트가 새 화면 위에 남아 눌러도 반응하지 않는다 → 다 내려간 뒤 시작한다
+  const restartTo = useRef<ThemePref | null>(null);
+  const restartNow = () => {
+    const pref = restartTo.current;
+    if (!pref) return;
+    restartTo.current = null;
+    reloadApp(pref).catch(() => toast('다시 시작하지 못했어요. 앱을 껐다 켜면 바뀐 모드로 보여요'));
+  };
+  const restartWith = async (pref: ThemePref) => {
+    if (restartTo.current) return;
+    restartTo.current = pref;
+    const saved = await saveThemePref(pref);
+    setThemeAsk(null);
+    if (!saved) {
+      restartTo.current = null;
+      toast('화면 모드를 저장하지 못했어요. 잠시 후 다시 시도해 주세요');
+      return;
+    }
+    setTimeout(restartNow, RESTART_FALLBACK_MS);
+  };
   const nav = useNavigation();
   const [noti, setNoti] = useState<NotificationSettings | null>(null);
   const [timeDraft, setTimeDraft] = useState<number | null>(null); // 시간 고르기 시트 — 저장을 눌러야 바뀐다
@@ -368,7 +395,7 @@ export default function MyPageScreen() {
           if (t === theme) return;
           if (Platform.OS !== 'web') { setThemeAsk(t); return; }
           await saveThemePref(t);
-          reloadApp();
+          reloadApp(t);
         }}
       />
 
@@ -428,12 +455,12 @@ export default function MyPageScreen() {
         </View>}
       </BottomSheet>
 
-      <BottomSheet visible={!!themeAsk} onClose={() => setThemeAsk(null)}>
+      <BottomSheet visible={!!themeAsk} onClose={() => setThemeAsk(null)} onClosed={restartNow}>
         {themeAsk && <View>
           <Text style={[txt.caption, s.center]}>화면 모드</Text>
           <Text style={[txt.h2, s.center, { marginTop: 6 }]}>{THEME_LABEL[themeAsk]} 모드로 바꿀까요?</Text>
           <Text style={[txt.small, s.center, { marginTop: 4, marginBottom: 18 }]}>모든 화면에 적용하려면 앱이 다시 시작돼요</Text>
-          <PrimaryButton label="다시 시작하기" onPress={async () => { await saveThemePref(themeAsk); reloadApp(); }} />
+          <PrimaryButton label="다시 시작하기" onPress={() => restartWith(themeAsk)} />
           <PrimaryButton label="취소" variant="soft" onPress={() => setThemeAsk(null)} style={{ marginTop: 8 }} />
         </View>}
       </BottomSheet>

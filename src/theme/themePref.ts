@@ -22,9 +22,13 @@ export function readThemePrefSync(): ThemePref {
   }
 }
 
-export async function saveThemePref(pref: ThemePref): Promise<void> {
+/** 저장했는지 돌려준다 — 저장하지 못했으면 다시 불러와도 모드가 그대로라 알려야 한다 */
+export async function saveThemePref(pref: ThemePref): Promise<boolean> {
   try {
     if (Platform.OS === 'web') localStorage.setItem(THEME_KEY, pref);
     else await SecureStore.setItemAsync(THEME_KEY, pref);
-  } catch {}
+    return readThemePrefSync() === pref;
+  } catch {
+    return false;
+  }
 }
