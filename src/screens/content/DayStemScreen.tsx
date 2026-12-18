@@ -43,6 +43,7 @@ import type { MBTI } from '../../types';
 import type { DayStemMbti } from '../../types/content';
 import { colors, isDark } from '../../theme/colors';
 import { radius, sansW, txt } from '../../theme/typography';
+import RoastCard from '../../components/RoastCard';
 
 const TITLE = DAY_STEM_TITLE;
 const CLOUDS = require('../../../assets/figma/day-stem/clouds.webp');
@@ -136,6 +137,7 @@ export default function DayStemScreen() {
           <Scene key={title} n={i + 1} title={title} body={body} color={tone.accent} last={i === 2} link={links[i]} />
         ))}
       </View>
+      <RoastCard title={`${d.mbti} × ${d.label} 조심할 것`} lines={d.roast} style={{ marginTop: 24 }} />
       {/* 운알이 알림은 풀이를 다 읽은 여기서 (아래 공유·배너까지 내려가지 않아도) */}
       <TalkEnd />
 

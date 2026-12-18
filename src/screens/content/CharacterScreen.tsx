@@ -30,6 +30,7 @@ import { freeContentChatSource } from '../../services/server/consultApi';
 import SolidIcon from '../../components/SolidIcon';
 import { PointPill } from '../../components/HeaderPoints';
 import { promosOf } from '../../services/promo/promos';
+import RoastCard from '../../components/RoastCard';
 
 /** 무료: 일주(60갑자)로 보는 나의 사주 캐릭터 */
 export default function CharacterScreen() {
@@ -114,6 +115,7 @@ export default function CharacterScreen() {
         <Text style={[txt.body, { marginTop: 10, fontSize: 14 }]}>속마음 · {c.inner}</Text>
         {hook(<HookLink screen={SCREEN} promo={promos.manual} track="manual:traits" color={colors.purpleSoft} hook={manualHook} />)}
       </Card>
+      <RoastCard tag="주의" title={`${c.name}${josa(c.name, '이', '가')} 흑화하면`} lines={c.dark ? [c.dark] : undefined} style={{ marginTop: 12 }} />
       {hook(<AskUnalCard screen={SCREEN} source={talk} sub={`${c.name} 캐릭터를 기억하고 답해 줘요`} questions={CHARACTER_QUESTIONS} />)}
 
       <SubHead title="찰떡 캐릭터" caption="함께 있으면 편안한 기운" />

@@ -11,6 +11,8 @@ export interface SajuCharacter {
   core: string; traits: string[]; inner: string; bestFriend: string; keyword: string;
   /** 찰떡 캐릭터의 일주 한자 (그림 고르기용) · 어떤 사이인지 한 줄 (예: 함께 빛나는 사이) · 이유 문장 */
   bestFriendHanja?: string; bestFriendBasis?: string; bestFriendReasons?: string[];
+  /** 흑화하면 — 일간의 그림자 한 줄 (2026-12부터, 예전 서버에는 없다) */
+  dark?: string;
 }
 
 export interface Talisman {
@@ -146,6 +148,8 @@ export interface DayStemMbti {
   strengths: string[];
   /** 이 MBTI와 이 일간이 만난 사람 — 세 문단 (에너지 · 생각과 판단 · 생활 리듬) */
   meet: string[];
+  /** 팩폭 세 줄 — 일간의 그림자 · 관계 · 생활 (2026-12부터, 예전 서버에는 없다) */
+  roast?: string[];
   love: string;
   work: string;
   friend: string;

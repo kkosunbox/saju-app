@@ -131,7 +131,15 @@ function SinsalCard({ sign, why, chart, body, extra }: {
         </View>
       </View>
       <View style={s.body}>
-        {body ?? <Text style={s.meaning}>{info.meaning}</Text>}
+        {body ?? (
+          <>
+            <Text style={s.meaning}>{info.meaning}</Text>
+            <View style={s.dark}>
+              <Text style={s.darkLabel}>조심할 점</Text>
+              <Text style={s.darkText}>{info.dark}</Text>
+            </View>
+          </>
+        )}
         {why && chart ? <WhyBoard sign={sign} why={why} chart={chart} /> : null}
         {extra}
       </View>
@@ -187,6 +195,9 @@ const s = StyleSheet.create({
   keyword: { ...txt.small, color: colors.inkSub },
   body: { gap: 12, paddingHorizontal: 16, paddingBottom: 16 },
   meaning: { ...txt.body, fontSize: 15, lineHeight: 23 },
+  dark: { borderLeftWidth: 3, borderLeftColor: colors.danger, paddingLeft: 12, gap: 3 },
+  darkLabel: { ...sansW('700'), fontSize: 13, lineHeight: 18, color: colors.danger, letterSpacing: -0.4 },
+  darkText: { ...txt.body, fontSize: 14, lineHeight: 21 },
   why: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 14, borderRadius: 12, backgroundColor: isDark ? '#1A1624' : '#FFFFFF' },
   board: { flexDirection: 'row', gap: 5 },
   column: { alignItems: 'center', gap: 4 },
