@@ -10,7 +10,7 @@ interface Props extends TextInputProps { ref?: Ref<TextInputInstance>; suffix?: 
 export default function TextField({ suffix, containerStyle, invalid, compact, variant = 'default', style, onFocus, onBlur, ...rest }: Props) {
   const [focused, setFocused] = useState(false);
   return (
-    <View style={[s.box, compact && s.compactBox, variant === 'profile' && s.profileBox, focused && s.focus, invalid && s.invalid, containerStyle]}>
+    <View style={[s.box, compact && s.compactBox, variant === 'profile' && s.profileBox, containerStyle, focused && s.focus, invalid && s.invalid]}>
       <TextInput
         {...rest}
         placeholderTextColor={variant === 'profile' && !isDark ? '#999999' : colors.inkMute}

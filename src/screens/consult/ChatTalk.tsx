@@ -18,7 +18,10 @@ import { todayISO } from '../../utils/date';
 import { PointPill } from '../../components/HeaderPoints';
 import { Stream, StreamBlock, StreamText } from '../../components/Stream';
 import { useApp } from '../../context/AppContext';
-import { refreshPoints, usePremium } from '../../context/PremiumContext';
+import { RewardRow, SHARE_P, refreshPoints, usePremium } from '../../context/PremiumContext';
+import { Amount } from '../../components/Amount';
+import { ITEMS, MONTHLY_COST, NEWYEAR_COST, SIGNUP_BONUS } from '../../services/premium/catalog';
+import { supportsRewardedShare } from '../../services/share/linkShare';
 import { RootStackParamList } from '../../navigation/types';
 import { CHAT_CONFIG } from '../../services/content/consult';
 import { goLogin } from '../../services/loginIntent';
@@ -28,9 +31,12 @@ import { queryClient } from '../../api/query';
 import { ApiError } from '../../api/client';
 import { colors, isDark } from '../../theme/colors';
 import { radius, sansW, SCREEN_PX, shadow, txt } from '../../theme/typography';
+import { ChatCardView, shownCardOf } from './ChatCards';
 import { ChatHeaderLeft } from './ChatMenu';
+import { useOpened } from '../../services/content/opened';
+import { loadTopicTarotDraws } from '../../services/content/topicTarotDraws';
 import { useChatCostConfirm } from './ChatCostSheet';
-import { Counselor, MyBubble, REPORT_REC, ReplyBubble, STAGES, WEB_ONE_ROW, kstDate, useWebAutoGrow, webEnterToSend } from './parts';
+import { Counselor, MyBubble, REPORT_REC, ReplyBubble, STAGES, SuggestionChips, WEB_ONE_ROW, kstDate, useWebAutoGrow, webEnterToSend } from './parts';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -57,6 +63,12 @@ export function ReplyLines({ turn }: { turn: ConsultTurn }) {
       {lines.map((line, i) => <StreamText key={i} style={s.replyText}>{line}</StreamText>)}
     </Counselor>
   );
+}
+
+/** 마지막 답 아래 이어 물을 말 — 누르면 그대로 보낸다 (대화가 열려 있고 마음 건강 신호가 없을 때만, 예전 답은 없음) */
+export function nextAsksOf(chat: Pick<ConsultView, 'risk' | 'followUpsLeft'> | null | undefined, turn: ConsultTurn, last: boolean): string[] {
+  if (!last || !chat || chat.risk !== 'none' || chat.followUpsLeft <= 0) return [];
+  return turn.followUps ?? [];
 }
 
 /** 대화를 시작한 화면 → 그 화면으로 (모르는 콘텐츠면 null) */
@@ -140,7 +152,7 @@ function SuggestCard({ art, title, desc, onPress }: { art?: number; title: strin
 }
 
 /** 추천 카드 하나 — 추적 키(chat_suggest_…) · 제목 · 설명 · 그림 · 이동, 카드 위 한마디 */
-interface SuggestRec { track: string; title: string; desc: string; art?: number; lead: string; go(): void }
+export interface SuggestRec { track: string; title: string; desc: string; art?: number; lead: string; go(): void }
 
 const REPORT_LEAD = '이 얘기라면 이것도 같이 보면 좋아요.';
 const FREE_LEAD = '이건 무료로 바로 볼 수 있어요.';
@@ -149,7 +161,7 @@ const FREE_LEAD = '이건 무료로 바로 볼 수 있어요.';
  * 서버 turns[].suggest(consult-report.ts CHAT_SUGGESTS)의 카드. 고민 주제 리포트는 REPORT_REC 그대로,
  * 나머지 리포트와 무료 콘텐츠는 콘텐츠 탭과 같은 제목·그림으로. 신년운세·월별 상세운세는 지금 파는 해와 달로 연다
  */
-function suggestRecOf(report: string, nav: Nav, user: Parameters<typeof dayStemCaption>[0]): SuggestRec | null {
+export function suggestRecOf(report: string, nav: Nav, user: Parameters<typeof dayStemCaption>[0]): SuggestRec | null {
   const rec = REPORT_REC[report];
   if (rec) {
     return {
@@ -191,6 +203,199 @@ function suggestRecOf(report: string, nav: Nav, user: Parameters<typeof dayStemC
     case 'fortune:yearly': return free('fortune-yearly', '올해 운세', '올해 흐름 한눈에', ART.year, () => nav.navigate('Fortune', { period: 'yearly' }));
     default: return null;
   }
+}
+
+/** 알 안내 카드에 붙이는 값 — 무료 콘텐츠는 0. 신년운세는 이미 연 달을 빼기 전 값 */
+function guidePriceOf(key: string): number {
+  const rec = REPORT_REC[key];
+  if (rec) return rec.item.cost;
+  switch (key) {
+    case 'saju': return ITEMS.sajuDeep().cost;
+    case 'newyear': return NEWYEAR_COST;
+    case 'monthly': return MONTHLY_COST;
+    case 'pet': return ITEMS.pet(0, '').cost;
+    default: return 0;
+  }
+}
+
+interface GuideItem { key: string; rec: SuggestRec; cost: number; owned: boolean }
+
+/** 알 안내 카드의 무료 콘텐츠 수 */
+const GUIDE_FREE_COUNT = 3;
+/** 무료 칸에 가장 먼저 권하는 다섯 — 아직 안 본 것만, 이 순서로 */
+const GUIDE_FREE_FIRST = ['today', 'tarot', 'elements', 'sinsal', 'day-stem'];
+/** 다섯을 다 봤을 때 채우는 차선 (운알이가 고른 무료 콘텐츠가 이보다 먼저) */
+const GUIDE_FREE_NEXT = ['talisman', 'mbti-match', 'character', 'past-life', 'star', 'fortune:weekly', 'fortune:monthly', 'fortune:yearly'];
+const GUIDE_FREE_KEYS = new Set([...GUIDE_FREE_FIRST, ...GUIDE_FREE_NEXT]);
+
+/** 오늘 타로를 한 주제라도 뽑았는지 (주제마다 이 기기에 남는다) */
+function useTarotDrawnToday(userId: string | undefined, today: string): boolean {
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    if (!userId) return;
+    let live = true;
+    loadTopicTarotDraws(userId, today).then(d => { if (live) setDrawn(Object.keys(d).length > 0); }).catch(() => {});
+    return () => { live = false; };
+  }, [userId, today]);
+  return drawn;
+}
+
+/**
+ * 무료 콘텐츠마다 이미 봤는지 — 오늘의 운세·부적·연예인 궁합·타로는 오늘 뽑았는지, 나머지는 이 프로필로 한 번이라도 뽑았는지.
+ * 주간·월간·연간 운세는 기록이 없어 늘 안 본 것으로 둔다
+ */
+function useFreeSeen(): (key: string) => boolean {
+  const { user, today } = useApp();
+  const seen: Record<string, boolean> = {
+    today: useOpened('fortune').opened,
+    tarot: useTarotDrawnToday(user?.id, today),
+    elements: useOpened('elements').opened,
+    sinsal: useOpened('sinsal').opened,
+    'day-stem': useOpened('day-stem').opened,
+    talisman: useOpened('talisman').opened,
+    'mbti-match': useOpened('mbti-match').opened,
+    character: useOpened('character').opened,
+    'past-life': useOpened('past-life').opened,
+    star: useOpened('celebrity-match').opened,
+  };
+  return key => !!seen[key];
+}
+
+/**
+ * 무료 칸 세 개: 안 본 기본 다섯 → 안 본 차선(운알이가 고른 것 먼저) → 그래도 모자라면 본 것도 같은 순서로
+ */
+function guideFreeOf(picked: string[], seen: (key: string) => boolean): string[] {
+  const order = [...new Set([...GUIDE_FREE_FIRST, ...picked.filter(k => GUIDE_FREE_KEYS.has(k)), ...GUIDE_FREE_NEXT])];
+  return [...order.filter(k => !seen(k)), ...order.filter(seen)].slice(0, GUIDE_FREE_COUNT);
+}
+
+/** 알 안내 카드의 콘텐츠 한 줄 — 그림 · 제목 · 한 줄 설명 · 값(무료) · 보러 가기 */
+function GuideRow({ it, children }: { it: GuideItem; children?: React.ReactNode }) {
+  // 콘텐츠 탭 추천 문구의 "~로 더 깊이"는 목록에서는 뗀다
+  const title = it.rec.title.replace(/로 더 깊이$/, '');
+  return (
+    <PressableScale
+      onPress={() => { trackAction(`chat_guide_${it.rec.track}`); it.rec.go(); }}
+      style={s.guideRow} scaleTo={0.98}
+      accessibilityLabel={`${title}, ${it.owned ? '열어 둠' : it.cost ? `${it.cost}알` : '무료'}, 보러 가기`}
+    >
+      <View style={s.guideArt}>{it.rec.art ? <Image source={it.rec.art} style={s.guideImg} contentFit="contain" accessible={false} /> : null}</View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={s.guideTitle} numberOfLines={1}>{title}</Text>
+        {children ?? <Text style={s.guideDesc} numberOfLines={1}>{it.rec.desc}</Text>}
+      </View>
+      {it.owned ? <View style={s.ownedChip}><Text style={s.ownedChipText}>열어 둠</Text></View>
+        : it.cost ? <Amount value={it.cost} size={13} style={s.guidePrice} />
+        : <View style={s.freeChip}><Text style={s.freeChipText}>무료</Text></View>}
+      <Icon name="chevronRight" size={14} color={colors.inkMute} strokeWidth={2.2} />
+    </PressableScale>
+  );
+}
+
+function GuideSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={{ gap: 2 }}>
+      <Text accessibilityRole="header" style={s.guideHead}>{title}</Text>
+      {children}
+    </View>
+  );
+}
+
+/**
+ * "58알로 뭐 볼 수 있어?"처럼 알·앱 쓰는 법을 물었을 때 운알이 답 아래 한 장의 안내 카드 (서버 turns[].guide).
+ * 운알이가 이 사람에게 맞게 고른 콘텐츠를 지금 알로 바로 열 수 있는 것 · 조금 모으면 열 것 · 무료로 나누고,
+ * 목표까지 남은 알과 출석 몇 번이면 되는지, 출석 체크 · 공유로 알 모으기를 붙인다. 값과 보유 알은 지금 것으로
+ */
+export function GuideCard({ keys, owned = [] }: { keys: string[]; owned?: string[] }) {
+  const nav = useNavigation<Nav>();
+  const { user, account } = useApp();
+  const { points, ready, attendedToday, attendanceReward, attend, shareForPoints, shareRewardsLeft } = usePremium();
+  const [sharing, setSharing] = useState(false);
+  const member = !!account;
+  const known = member && ready;
+  const seen = useFreeSeen();
+  const reports = keys.filter(k => guidePriceOf(k) > 0);
+  const items = [...reports, ...guideFreeOf(keys.filter(k => guidePriceOf(k) === 0), seen)]
+    .map(key => { const rec = suggestRecOf(key, nav, user); return rec ? { key, rec, cost: guidePriceOf(key), owned: owned.includes(key) } : null; })
+    .filter((x): x is GuideItem => !!x);
+  if (!items.length) return null;
+  // 이미 열어 둔 리포트는 알 없이 바로 볼 수 있어 맨 위에
+  const paid = items.filter(x => x.cost > 0 && !x.owned);
+  const free = items.filter(x => x.cost === 0);
+  const open = [...items.filter(x => x.owned), ...(known ? paid.filter(x => x.cost <= points) : [])];
+  const later = known ? paid.filter(x => x.cost > points) : paid;
+  const sharedToday = shareRewardsLeft === 0;
+  const canShare = supportsRewardedShare();
+  const share = async () => {
+    if (sharing) return;
+    setSharing(true);
+    trackAction('chat_guide_share');
+    try { await shareForPoints(); } finally { setSharing(false); }
+  };
+
+  return (
+    <StreamBlock>
+      <View style={s.guide}>
+        {known ? (
+          <View style={s.guideTop}>
+            <Text style={s.guideTopLabel}>지금 내 알</Text>
+            <Amount value={points} size={15} style={s.guideTopValue} />
+          </View>
+        ) : null}
+        {open.length ? (
+          <GuideSection title={open.every(x => x.owned) ? '지금 바로 볼 수 있어요' : '지금 바로 열 수 있어요'}>
+            {open.map(it => <GuideRow key={it.key} it={it} />)}
+          </GuideSection>
+        ) : null}
+        {later.length ? (
+          <GuideSection title={known ? '조금만 모으면' : '알로 볼 수 있어요'}>
+            {later.map(it => {
+              if (!known) return <GuideRow key={it.key} it={it} />;
+              const need = it.cost - points;
+              const days = Math.ceil(need / Math.max(1, attendanceReward));
+              return (
+                <GuideRow key={it.key} it={it}>
+                  <View style={s.goalBar}><View style={[s.goalFill, { width: `${Math.max(4, Math.min(100, (points / it.cost) * 100))}%` }]} /></View>
+                  <Text style={s.guideDesc} numberOfLines={1}>{need}알 남았어요 · 출석 {days}번이면 열려요</Text>
+                </GuideRow>
+              );
+            })}
+          </GuideSection>
+        ) : null}
+        {free.length ? (
+          <GuideSection title="알 없이 무료로">
+            {free.map(it => <GuideRow key={it.key} it={it} />)}
+          </GuideSection>
+        ) : null}
+        <GuideSection title="무료로 알 모으기">
+          <View style={s.guideEarn}>
+            <RewardRow
+              icon="calendar"
+              title="출석 체크"
+              detail={!member ? `가입하면 ${SIGNUP_BONUS}알, 매일 출석하면 ${attendanceReward}알` : attendedToday ? '내일 다시 받을 수 있어요' : '매일 한 번, 지금 바로 받기'}
+              reward={attendanceReward}
+              done={member && attendedToday}
+              onPress={member && attendedToday ? undefined : () => { trackAction('chat_guide_attend'); void attend(); }}
+            />
+            {member && canShare ? (
+              <>
+                <View style={s.guideEarnLine} />
+                <RewardRow
+                  icon="share"
+                  title="오늘 첫 공유"
+                  detail={sharedToday ? '내일 다시 받을 수 있어요' : '운Pick을 친구에게 공유하기'}
+                  reward={SHARE_P}
+                  done={sharedToday}
+                  loading={sharing}
+                  onPress={sharedToday || sharing ? undefined : () => { void share(); }}
+                />
+              </>
+            ) : null}
+          </View>
+        </GuideSection>
+      </View>
+    </StreamBlock>
+  );
 }
 
 /** 대화 중 어울리는 콘텐츠가 있을 때 운알이가 건네는 추가 말풍선 (문구 고정) */
@@ -248,6 +453,11 @@ export default function ChatTalk({ chat, fresh }: { chat: ConsultView; fresh: bo
   const login = () => {
     trackAction('chat_login_required');
     goLogin({ kind: 'unlock', title: '운알톡', returnTo: `/consult/${id}` });
+  };
+
+  const askNext = (q: string) => {
+    trackAction('chat_next_ask');
+    send(q);
   };
 
   const send = (raw: string) => {
@@ -325,7 +535,10 @@ export default function ChatTalk({ chat, fresh }: { chat: ConsultView; fresh: bo
             {/* 방금 받은 답만 써진다 */}
             <Stream active={i >= seen}>
               <ReplyLines turn={t} />
+              {t.guide?.length && chat.risk === 'none' ? <GuideCard keys={t.guide} owned={t.guideOwned} /> : null}
+              {!t.guide?.length && shownCardOf(turns, i) && chat.risk === 'none' ? <ChatCardView card={shownCardOf(turns, i)!} at={t.createdAt} /> : null}
               {t.suggest && chat.risk === 'none' ? <SuggestBubble report={t.suggest} /> : null}
+              {sending ? null : <SuggestionChips items={nextAsksOf(chat, t, i === turns.length - 1)} onPick={askNext} />}
             </Stream>
           </View>
         ))}
@@ -364,6 +577,25 @@ const s = StyleSheet.create({
   sourceIcon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
   sourceK: { fontSize: 11, color: colors.inkSub, letterSpacing: -0.3 },
   sourceT: { fontSize: 14, fontWeight: '700', color: colors.ink, letterSpacing: -0.5 },
+  guide: { marginTop: 10, marginLeft: 42, padding: 14, gap: 14, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, shadowColor: '#000', shadowOpacity: isDark ? 0 : 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  guideTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.lineStrong },
+  guideTopLabel: { ...sansW('600'), fontSize: 14, letterSpacing: -0.5, color: colors.ink },
+  guideTopValue: { ...sansW('700'), fontSize: 16, letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] },
+  guideHead: { ...sansW('600'), fontSize: 12.5, lineHeight: 17, letterSpacing: -0.4, color: colors.inkMute, marginBottom: 2 },
+  guideRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 },
+  guideArt: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
+  guideImg: { width: 30, height: 30 },
+  guideTitle: { ...sansW('700'), fontSize: 14.5, lineHeight: 19, letterSpacing: -0.6, color: colors.ink },
+  guideDesc: { ...sansW('400'), fontSize: 12, lineHeight: 16, letterSpacing: -0.4, color: colors.inkMute },
+  guidePrice: { ...sansW('700'), fontSize: 13.5, letterSpacing: -0.3, color: colors.purple, fontVariant: ['tabular-nums'] },
+  ownedChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.line },
+  ownedChipText: { ...sansW('600'), fontSize: 12, letterSpacing: -0.3, color: colors.inkSub },
+  freeChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.accentSoft },
+  freeChipText: { ...sansW('700'), fontSize: 12, letterSpacing: -0.3, color: colors.accent },
+  goalBar: { height: 5, borderRadius: 3, backgroundColor: colors.line, overflow: 'hidden', marginTop: 4, marginBottom: 3 },
+  goalFill: { height: 5, borderRadius: 3, backgroundColor: colors.purple },
+  guideEarn: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.lineStrong, backgroundColor: colors.cream },
+  guideEarnLine: { height: StyleSheet.hairlineWidth, backgroundColor: colors.lineStrong, marginLeft: 56, marginRight: 12 },
   suggest: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, paddingVertical: 12, paddingLeft: 12, paddingRight: 14, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, shadowColor: '#000', shadowOpacity: isDark ? 0 : 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   suggestArt: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
   suggestImg: { width: 36, height: 36 },

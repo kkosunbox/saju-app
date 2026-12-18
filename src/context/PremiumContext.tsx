@@ -68,6 +68,8 @@ interface PremiumState {
   toggleMission(key: string): void;
   /** 공유 보상: 하루 한 번 +10알 (서버가 판단). 링크를 복사만 한 경우는 요청하지 않는다 */
   rewardShare(key: string): Promise<void>;
+  /** 운Pick 링크를 공유하고, 오늘 첫 공유면 +10알 */
+  shareForPoints(): Promise<void>;
   shareRewardsLeft: number;
   /** onPress가 있으면 눌러서 이동할 수 있는 토스트 (끝에 › 표시) */
   toast(msg: string, onPress?: () => void): void;
@@ -323,6 +325,7 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
       if (missionKey) AsyncStorage.setItem(missionKey, JSON.stringify(next)).catch(() => {});
     },
     rewardShare,
+    shareForPoints,
     shareRewardsLeft: member ? wallet.data?.shareRewardsLeft ?? 0 : 0,
     toast,
     goWallet: () => goWalletRef.current?.(),
@@ -555,7 +558,8 @@ function PlusTag() {
   );
 }
 
-function RewardRow({ icon, title, detail, reward, done, loading, onPress }: {
+/** 알 모으기 한 줄 — 출석 체크 · 오늘 첫 공유 (열기 시트 · 운알톡 알 안내 카드) */
+export function RewardRow({ icon, title, detail, reward, done, loading, onPress }: {
   icon: 'calendar' | 'share'; title: string; detail: string; reward: number; done: boolean; loading?: boolean; onPress?(): void;
 }) {
   const status = done ? '완료' : loading ? '확인 중' : `+${fmtP(reward)}`;

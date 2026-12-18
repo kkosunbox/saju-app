@@ -72,6 +72,12 @@ export interface ConsultTurn {
   question: string; reply: string; followUps: string[]; createdAt: string;
   /** 운알톡만: 이 답 아래 추가 말풍선으로 권할 콘텐츠 (대화당 많아야 1번) */
   suggest?: string | null;
+  /** 운알톡만: 알로 뭘 볼 수 있는지·알 모으는 법을 물었을 때 안내 카드에 보여 줄 콘텐츠 (운알이가 고른 순서, 예전 서버는 없음) */
+  guide?: string[];
+  /** 운알톡만: guide 가운데 답을 쓸 때 이미 열어 둔 리포트 — 값 대신 "열어 둠" */
+  guideOwned?: string[];
+  /** 운알톡만: 답 아래 카드 (날짜 달력 · 바로 궁합 · 다른 사람 운세 · 내 원국 · 알 안내) */
+  card?: ChatCard | null;
   /** 운알톡만: 이 메시지에 쓴 알 */
   charged?: number;
   /** 운알톡만: 이 메시지를 낸 방식 — 무료 · 구독 · 알 (예전 서버는 없음) */
@@ -208,3 +214,24 @@ export function forgetConsult(id: number) {
 export function useConsultStatus(enabled: boolean) {
   return useQuery({ queryKey: consultKeys.status, queryFn: consultApi.status, enabled, staleTime: 60_000 });
 }
+
+export type ChatCardRelation = 'lover' | 'spouse' | 'parent' | 'child' | 'sibling' | 'friend' | 'work' | 'other';
+
+/** 대화에서 나온 그 사람 정보 — 카드의 입력 칸을 채운다 (모르면 null) */
+export interface ChatCardPerson {
+  name: string | null;
+  relation: ChatCardRelation | null;
+  /** 말한 달력 그대로 (YYYY-MM-DD) */
+  birthDate: string | null;
+  lunar: boolean;
+  /** HH:mm */
+  birthTime: string | null;
+  gender: 'male' | 'female' | null;
+}
+
+export type ChatCard =
+  | { kind: 'days'; purpose: string | null; from: string; to: string; days: { date: string; score: number }[]; good: string[]; caution: string[] }
+  | { kind: 'compat'; person: ChatCardPerson }
+  | { kind: 'fortune'; person: ChatCardPerson }
+  | { kind: 'chart' }
+  | { kind: 'help'; topics: ('expiry' | 'refund' | 'owned' | 'charge' | 'subscription' | 'account' | 'profile' | 'notification')[] };

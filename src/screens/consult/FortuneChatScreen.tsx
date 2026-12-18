@@ -22,6 +22,7 @@ import { CategoryKey, categoryTheme, colors } from '../../theme/colors';
 import { radius, SCREEN_PX, txt } from '../../theme/typography';
 import { formatKoreanDate } from '../../utils/date';
 import { DEV_TOOLS } from '../../utils/devTools';
+import { trackAction } from '../../services/screenViews';
 import { useScreenLive } from '../../utils/motion';
 import { Counselor, MyBubble, ReplyBubble, SuggestionChips, WEB_ONE_ROW, useWebAutoGrow, webEnterToSend } from './parts';
 import { InlineChatTurns, useInlineChat } from './InlineChat';
@@ -312,6 +313,11 @@ export default function FortuneChatScreen() {
         .then(ok => { if (!ok) setAskText(message); });
     });
   };
+  // 운알이 답 아래 이어 물을 말 — 이미 열린 대화로 이어진다
+  const askNext = (q: string) => {
+    trackAction('inline_chat_next_ask');
+    confirmCost(askCost, () => { void inline.send(q); });
+  };
   const askLen = askText.trim().length;
   const unlock = () => {
     if (!fortune) return;
@@ -382,7 +388,7 @@ export default function FortuneChatScreen() {
         )}
 
         {/* 아래 입력창으로 이어 말한 대화 — 화면을 넘기지 않고 여기에 쌓인다 */}
-        <InlineChatTurns chat={inline.chat} sending={inline.sending} />
+        <InlineChatTurns chat={inline.chat} sending={inline.sending} onAsk={askNext} />
 
         {DEV_TOOLS && draw.opened ? (
           <Text style={[txt.caption, { textAlign: 'center', marginTop: 24 }]} onPress={() => { draw.reset(); setJustDrawn(false); }}>뽑기 초기화 (테스트용)</Text>

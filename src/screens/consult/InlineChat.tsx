@@ -4,6 +4,7 @@
  * 운세(프로필)마다 대화가 따로이고, 이 앱을 켜 둔 동안에는 다시 와도 이어서 보인다.
  */
 import React, { useState } from 'react';
+import { ChatCardView, shownCardOf } from './ChatCards';
 import { Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { Stream } from '../../components/Stream';
@@ -15,8 +16,8 @@ import { goLogin } from '../../services/loginIntent';
 import { trackAction } from '../../services/screenViews';
 import { ChatSource, ConsultView, consultApi, consultKeys, nextChatCost, useConsultStatus } from '../../services/server/consultApi';
 import { txt } from '../../theme/typography';
-import { ReplyLines, SuggestBubble } from './ChatTalk';
-import { MyBubble, ReplyBubble, STAGES } from './parts';
+import { GuideCard, ReplyLines, SuggestBubble, nextAsksOf } from './ChatTalk';
+import { MyBubble, ReplyBubble, STAGES, SuggestionChips } from './parts';
 
 /** 운세 id → 그 운세에서 이어 말한 대화 id (앱을 켜 둔 동안) */
 const chatOfFortune = new Map<number, number>();
@@ -87,8 +88,8 @@ export function useInlineChat(key: number | undefined) {
   return { chat, sending, send, cost };
 }
 
-/** 이어 말한 대화 — 운세 아래에 그대로 쌓인다 (방금 받은 답만 써진다) */
-export function InlineChatTurns({ chat, sending }: { chat: ConsultView | null; sending: string | null }) {
+/** 이어 말한 대화 — 운세 아래에 그대로 쌓인다 (방금 받은 답만 써진다). onAsk: 마지막 답 아래 이어 물을 말을 눌렀을 때 */
+export function InlineChatTurns({ chat, sending, onAsk }: { chat: ConsultView | null; sending: string | null; onAsk?(q: string): void }) {
   // 이 화면을 연 뒤에 받은 답만 써지는 것처럼
   const [openedAt] = useState(() => new Date().toISOString());
   const turns = chat?.turns ?? [];
@@ -96,12 +97,15 @@ export function InlineChatTurns({ chat, sending }: { chat: ConsultView | null; s
   return (
     <View style={{ marginTop: 28 }}>
       <Text style={[txt.caption, { textAlign: 'center' }]}>여기서부터 운알이와 나눈 이야기예요 · 운알톡에도 남아요</Text>
-      {turns.map(t => (
+      {turns.map((t, i) => (
         <View key={t.createdAt}>
           <MyBubble at={t.createdAt}>{t.question}</MyBubble>
           <Stream active={t.createdAt > openedAt}>
             <ReplyLines turn={t} />
+            {t.guide?.length && chat?.risk === 'none' ? <GuideCard keys={t.guide} owned={t.guideOwned} /> : null}
+            {!t.guide?.length && shownCardOf(turns, i) && chat?.risk === 'none' ? <ChatCardView card={shownCardOf(turns, i)!} at={t.createdAt} /> : null}
             {t.suggest && chat?.risk === 'none' ? <SuggestBubble report={t.suggest} /> : null}
+            {onAsk && !sending ? <SuggestionChips items={nextAsksOf(chat, t, i === turns.length - 1)} onPick={onAsk} /> : null}
           </Stream>
         </View>
       ))}
