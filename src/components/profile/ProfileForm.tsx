@@ -139,8 +139,8 @@ export default function ProfileForm({ initial, initialNickname, title, hint, sub
         <View style={inline ? s.inlineGender : undefined}>
           <Text style={s.label}>성별</Text>
           <View style={inline ? s.inlineGenderChoices : s.row}>
-            <OptionChip variant="profile" style={[s.choice, inline && [s.contentChoice, gender === 'female' && s.contentChoiceOn]]} label={subject === 'child' ? '여아' : '여성'} selected={gender === 'female'} onPress={() => setGender('female')} />
-            <OptionChip variant="profile" style={[s.choice, inline && [s.contentChoice, gender === 'male' && s.contentChoiceOn]]} label={subject === 'child' ? '남아' : '남성'} selected={gender === 'male'} onPress={() => setGender('male')} />
+            <OptionChip variant="profile" style={[s.choice, inline && s.contentChoice]} label={subject === 'child' ? '여아' : '여성'} selected={gender === 'female'} onPress={() => setGender('female')} />
+            <OptionChip variant="profile" style={[s.choice, inline && s.contentChoice]} label={subject === 'child' ? '남아' : '남성'} selected={gender === 'male'} onPress={() => setGender('male')} />
           </View>
         </View>
       </View>
@@ -223,7 +223,6 @@ const s = StyleSheet.create({
   inlineGender: { width: 112 },
   inlineGenderChoices: { flexDirection: 'row', gap: 6 },
   contentChoice: { backgroundColor: colors.surface, borderColor: colors.surface },
-  contentChoiceOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   contentSummary: { backgroundColor: colors.surface, borderColor: colors.surface, minHeight: 36, paddingVertical: 8 },
   label: { ...profileType(14, '600', 17, -0.56, colors.ink), marginBottom: 8 },
   row: { flexDirection: 'row', gap: 12 },

@@ -9,6 +9,7 @@ import Screen from '../components/Screen';
 import { PointPill } from '../components/HeaderPoints';
 import Card from '../components/Card';
 import OptionChip from '../components/OptionChip';
+import HScroll from '../components/HScroll';
 import TextField from '../components/TextField';
 import { BirthDateField, CalendarType, JasiSide, SijinGrid, checkBirth, sijinLabel, sijinOf, sijinTime } from '../components/BirthFields';
 import PrimaryButton from '../components/PrimaryButton';
@@ -38,7 +39,7 @@ import { useQuery } from '@tanstack/react-query';
 import { queryClient } from '../api/query';
 import BottomSheet from '../components/BottomSheet';
 import { ApiError } from '../api/client';
-import { BirthPlace, CompatibilityResult, Gender, MBTI, PartnerInput, ProfileRelationship, Relationship, User } from '../types';
+import { BirthPlace, CompatibilityResult, Gender, MBTI, PartnerInput, ProfileRelationship, RELATIONSHIP_LABEL, Relationship, User } from '../types';
 import { MBTI_INFO, MBTI_LIST } from '../data/mbtiData';
 import { RELATIONSHIPS, RELATIONSHIP_INFO } from '../data/relationships';
 import { colors, gradients, isDark } from '../theme/colors';
@@ -70,7 +71,7 @@ function Label({ children }: { children: string }) {
 function Pick({ label, selected, onPress }: { label: string; selected: boolean; onPress(): void }) {
   return (
     <PressableScale onPress={onPress} haptic scaleTo={0.95} style={[s.pick, selected && s.pickOn]} accessibilityRole="radio" accessibilityState={{ selected }}>
-      <Text style={[s.pickText, selected && { color: '#EDEDED' }]}>{label}</Text>
+      <Text style={[s.pickText, selected && s.pickTextOn]}>{label}</Text>
     </PressableScale>
   );
 }
@@ -461,10 +462,10 @@ export default function CompatibilityScreen() {
               const on = relationship === x.k;
               return (
                 <PressableScale key={x.k} onPress={() => setRelationship(x.k)} haptic scaleTo={0.96} style={[s.relCell, on && s.relOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${x.l} · ${x.hint}`}>
-                  <View style={[s.relIco, on && { backgroundColor: '#3B3E48' }]}><RelationIcon relationship={x.k} color={colors.accent} /></View>
+                  <View style={[s.relIco, on && s.relIcoOn]}><RelationIcon relationship={x.k} color={colors.accent} /></View>
                   <View style={{ flex: 1 }}>
-                    <Text style={[s.relLabel, on && { color: colors.white }]} numberOfLines={1}>{x.l}</Text>
-                    <Text style={[s.relHint, on && { color: colors.white }]} numberOfLines={1}>{x.hint}</Text>
+                    <Text style={s.relLabel} numberOfLines={1}>{x.l}</Text>
+                    <Text style={s.relHint} numberOfLines={1}>{x.hint}</Text>
                   </View>
                 </PressableScale>
               );
@@ -475,11 +476,22 @@ export default function CompatibilityScreen() {
         {profiles.some(p => p.profileId !== user.profileId) ? (
           <View>
             <Label>내 프로필에서 불러오기</Label>
-            <View style={s.pickRow}>
-              {profiles.filter(p => p.profileId !== user.profileId).map(p => (
-                <OptionChip key={p.profileId} compact style={s.pickChip} label={p.nickname} selected={partnerProfileId === p.profileId} onPress={() => fillFrom(p)} />
-              ))}
-            </View>
+            {/* 가로로 넘기는 사람 카드 — 이름만으로는 같은 이름(김태풍 둘)을 못 가려서 관계 · 태어난 해를 함께 */}
+            <HScroll style={s.pickScroll} contentContainerStyle={s.pickRow}>
+              {profiles.filter(p => p.profileId !== user.profileId).map(p => {
+                const on = partnerProfileId === p.profileId;
+                return (
+                  <PressableScale key={p.profileId} onPress={() => fillFrom(p)} haptic scaleTo={0.96} style={[s.pickCard, on && s.pickCardOn]}
+                    accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${p.nickname}, ${RELATIONSHIP_LABEL[p.relationship ?? 'other']}, ${p.birthDate.slice(0, 4)}년생 불러오기`}>
+                    <View style={[s.pickSeal, on && s.pickSealOn]}><Text style={s.pickSealText}>{p.nickname.slice(0, 1)}</Text></View>
+                    <View style={{ maxWidth: 96 }}>
+                      <Text style={[s.pickName, on && { fontWeight: '700' }]} numberOfLines={1}>{p.nickname}</Text>
+                      <Text style={s.pickSub} numberOfLines={1}>{RELATIONSHIP_LABEL[p.relationship ?? 'other']} · {p.birthDate.slice(2, 4)}년생</Text>
+                    </View>
+                  </PressableScale>
+                );
+              })}
+            </HScroll>
           </View>
         ) : null}
 
@@ -604,8 +616,16 @@ const HERO: Record<Relationship, ImageSourcePropType> = {
 };
 
 const s = StyleSheet.create({
-  pickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pickChip: { minWidth: 72 },
+  // 카드(Card) 안쪽 여백만큼 바깥으로 넓혀 가장자리까지 넘기게
+  pickScroll: { marginHorizontal: -16 },
+  pickRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16 },
+  pickCard: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 52, paddingLeft: 8, paddingRight: 14, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.surface },
+  pickCardOn: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+  pickSeal: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  pickSealOn: { backgroundColor: colors.surface },
+  pickSealText: { fontSize: 14, fontWeight: '700', letterSpacing: -0.56, color: colors.ink },
+  pickName: { fontSize: 13, fontWeight: '600', letterSpacing: -0.52, color: colors.ink },
+  pickSub: { marginTop: 1, fontSize: 11, letterSpacing: -0.4, color: colors.inkMute },
   // 시작 화면
   pairSheet: { flexDirection: 'row', alignItems: 'center', height: 120, paddingHorizontal: 17, borderRadius: radius.lg },
   pairTile: { width: 96, height: 96, borderRadius: radius.lg, backgroundColor: colors.surface, alignItems: 'center', paddingTop: 11, paddingHorizontal: 6, shadowColor: '#28B2FE', shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
@@ -629,14 +649,17 @@ const s = StyleSheet.create({
   mbtiCell: { flexGrow: 1, flexBasis: '22%' },
   relGrid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 7, rowGap: 8 },
   relCell: { flexBasis: '45%', flexGrow: 1, height: 50, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 10, paddingRight: 6, borderRadius: 6, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.surface },
-  relOn: { backgroundColor: colors.navy, borderColor: '#E8E8E8' },
+  // 고른 칸은 하늘색 테두리 + 옅은 바탕 — 진한 채움은 '궁합 보기' 버튼에만
+  relOn: { backgroundColor: colors.accentSoft, borderColor: colors.accent, borderWidth: 1.5 },
+  relIcoOn: { backgroundColor: colors.surface },
   relIco: { width: 28, height: 28, borderRadius: 6, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   relLabel: { fontSize: 13, fontWeight: '700', letterSpacing: -0.52, color: colors.ink },
-  relHint: { fontSize: 11, lineHeight: 18, letterSpacing: -0.55, color: colors.ink },
+  relHint: { fontSize: 11, lineHeight: 18, letterSpacing: -0.55, color: colors.inkMute },
   select: { height: 36, borderRadius: 6, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.surface, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   selectText: { fontSize: 13, fontWeight: '500', color: colors.ink },
-  pick: { flex: 1, height: 36, borderRadius: 5, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  pickOn: { backgroundColor: colors.navy },
+  pick: { flex: 1, height: 36, borderRadius: 5, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  pickOn: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+  pickTextOn: { fontWeight: '700' },
   pickText: { fontSize: 13, fontWeight: '600', letterSpacing: -0.26, color: colors.ink },
   newBadge: { fontSize: 10, fontWeight: '800', color: colors.white, backgroundColor: colors.accent, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1, overflow: 'hidden' },
   deleteLink: { ...sansW('700'), fontSize: 12, lineHeight: 20, fontWeight: '700', letterSpacing: -0.48, color: colors.inkMute, textDecorationLine: 'underline' },
