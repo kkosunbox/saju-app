@@ -9,6 +9,7 @@ import Disclaimer from '../../components/Disclaimer';
 import { BodyState, HeadRow, LockGate, Hero, Pill, UnlockButton, heroTxt } from '../../components/premium/Kit';
 import { Bullet, Closing, InfoRows, Para, SajuHeading, SajuIconName, SourceMark, SubHead, Tip, ViewRow } from '../../components/premium/SajuParts';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
+import BitterCard from '../../components/premium/BitterCard';
 import { PreviewTeaser, TeaserIcon } from '../../components/premium/PreviewTeaser';
 import { ReadingReveal, ReadingStepsScreen, useReadingGate } from '../../components/premium/ReadingGate';
 import { useApp } from '../../context/AppContext';
@@ -287,6 +288,7 @@ function SajuBody({ u, F, data, reading, onRetry, today }: {
             <Text style={[s.label, { color: CAUTION_HEX, marginTop: 16 }]}>보완하면 좋은 점</Text>
             {core.cautions.map((t, i) => <TitledRow key={i} t={t} color="#C27A2C" />)}
           </Card>
+          <BitterCard bitter={core.bitter} label="남들이 말 안 해 주는 내 모습" style={{ marginTop: 16 }} />
         </>
       ) : <Card><PartPending writing={writing} lines={6} /></Card>}
 

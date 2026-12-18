@@ -12,6 +12,7 @@ import { emojiFor } from '../../components/KeywordChip';
 import Disclaimer from '../../components/Disclaimer';
 import { BodyState, Bullet, ChipSelect, FortuneCalendar, HeadRow, LockCard, LockGate, UnlockButton, Para, scoreColor } from '../../components/premium/Kit';
 import { Closing, InfoRows, SajuHeading, SajuIconName, SubHead } from '../../components/premium/SajuParts';
+import BitterCard from '../../components/premium/BitterCard';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
 import { PreviewTeaser, TeaserIcon } from '../../components/premium/PreviewTeaser';
 import { PREVIEW_STEPS, PreviewMakingCard, PreviewReveal, usePreviewMaking } from '../../components/premium/PreviewMaking';
@@ -184,6 +185,8 @@ function MonthlyBody({ R, F, reading, onRetry }: { R: MonthContent; F: SajuFull;
 
       <Head title={`01 · ${R.m}월 총운`} />
       <Card>{overview ? <><Text style={txt.h3}>{overview.headline}</Text><Para>{overview.summary}</Para></> : <PartPending writing={writing} lines={4} />}</Card>
+      {/* 총운의 첫인상 바로 뒤에: 이달 가장 조심할 건 바깥이 아니라 내 버릇 (monthly-v22-bitter부터) */}
+      <BitterCard bitter={overview?.bitter} label="이달 내 발목을 잡을 버릇" style={{ marginTop: 12 }} />
 
       <Head title="02 · 이달의 사주 기운" caption={'월운(月運) · ' + pText(X.pillar)} />
       <View style={s.grid3}>

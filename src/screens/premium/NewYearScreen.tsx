@@ -10,6 +10,7 @@ import Disclaimer from '../../components/Disclaimer';
 import { BodyState, Bullet, ChipSelect, HeadRow, LockGate, UnlockButton, MonthLine, Para, Tip, scoreColor } from '../../components/premium/Kit';
 import { Logo } from '../../components/Mascot';
 import { Closing, InfoRows, Para as LuckPara, SajuHeading, SajuIconName, SubHead } from '../../components/premium/SajuParts';
+import BitterCard from '../../components/premium/BitterCard';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
 import { PreviewTeaser, TeaserIcon } from '../../components/premium/PreviewTeaser';
 import { PREVIEW_STEPS, PreviewMakingCard, PreviewReveal, usePreviewMaking } from '../../components/premium/PreviewMaking';
@@ -176,6 +177,8 @@ function NewYearBody({ D, F, reading, onRetry }: { D: YearContent; F: SajuFull |
           </>
         ) : <PartPending writing={writing} lines={4} />}
       </Card>
+      {/* 총운의 첫인상 바로 뒤에: 올해 가장 조심할 건 바깥이 아니라 내 버릇 (newyear-v24-bitter부터) */}
+      <BitterCard bitter={overview?.bitter} label="올해 내 발목을 잡을 버릇" style={{ marginTop: 12 }} />
 
       <SubHead title={`${num()} · 올해의 사주 기운`} caption="세운(歲運)과 나의 관계" />
       <View style={s.grid3}>

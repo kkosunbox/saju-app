@@ -7,6 +7,7 @@ import ScoreRing from '../ScoreRing';
 import { ActRow, Bullet, Hero, Para, SoftCard, SubHead, heroTxt } from './Kit';
 import { Closing } from './SajuParts';
 import { PartPending, ReadingBanner } from './Reading';
+import BitterCard from './BitterCard';
 import { CrushAskedLine, DiaryCard, MindChart, SignalChecklist, StageBar } from './PairPlay';
 import { ReadingPart, useReadingSections } from './ReadingGate';
 import { parseISO, weekdayOf } from '../../utils/date';
@@ -65,6 +66,7 @@ export default function CrushView({ r, R, reading, onRetry, shareAction }: {
         <Text style={[s.label, { marginTop: 14 }]}>망설이기 쉬운 이유</Text>
         {heart ? <Para mt={4}>{heart.hesitate}</Para> : pending(2)}
       </Card>
+      <BitterCard bitter={heart?.bitter} label="그 사람 눈에 비친 나" style={{ marginTop: 16 }} />
 
       {heart?.diary ? (
         <>

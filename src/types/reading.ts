@@ -15,6 +15,12 @@ export interface ReadingView<P = Record<string, unknown>> {
 export interface Titled { title: string; text: string }
 export interface FieldText { headline: string; text: string; tip: string }
 export interface Period { title: string; text: string }
+/** 쓴소리 전용 칸 (server: reading-bitter.ts, 2026-12 bitter 버전부터). 예전 풀이에는 없다 */
+export interface Bitter {
+  headline: string;
+  /** next: 본문에 이어 붙는 맺는 문장 — 그 버릇 때문에 놓치는 것 */
+  items: (Titled & { next?: string })[];
+}
 
 /**
  * 신강약과 용신 글 (saju-v29~v33): 용신 채우는 법 3 · 희신 활용법 · 기신 조심할 때 2.
@@ -42,6 +48,7 @@ export interface SajuReading {
   core: {
     headline: string; summary: string; outer: string; inner: string; dayPillar: string;
     strengths: Titled[]; cautions: Titled[]; closing: string;
+    bitter?: Bitter;
   };
   structure: {
     elements: { text: string; balance: string[] };
@@ -90,6 +97,7 @@ export interface YearReading {
   overview: {
     headline: string; summary: string; energy: string; flags: string[]; cautions: string[];
     luck: { text: string; actions: string[] }; closing: string;
+    bitter?: Bitter;
   };
   fields: Record<'money' | 'work' | 'love' | 'health' | 'people' | 'study', { headline: string; text: string; strategy: string }>;
   months: { months: Titled[]; quarters: Titled[] };
@@ -106,6 +114,7 @@ export interface MonthReading {
     headline: string; summary: string; energy: string;
     fields: Record<'love' | 'money' | 'work' | 'relationship', FieldText>;
     missions: string[]; closing: string;
+    bitter?: Bitter;
   };
   days: { weeks: Titled[]; bestDays: string[]; lowDays: string[] };
 }
@@ -115,7 +124,7 @@ export interface MonthReading {
 export interface ThemeTiming { years: Titled[]; months: string[]; periods: string[]; now: string; luck?: string; move?: string; cautionMonths?: string[] }
 export interface ThemeLoveReading {
   /** pattern[].tip: 그 단계에서 해 볼 것 (theme-love-v24부터. 그 전 풀이에는 없다) */
-  core: { headline: string; summary: string; pattern: (Titled & { tip?: string })[]; charms: string[]; cautions: string[]; closing: string };
+  core: { headline: string; summary: string; pattern: (Titled & { tip?: string })[]; charms: string[]; cautions: string[]; closing: string; bitter?: Bitter };
   match: { match: Titled[]; clash: Titled; signals: string[] };
   timing: ThemeTiming;
   /** 결혼운 · 상황별 조언 · 인연이 닿는 곳 (theme-love-v14부터. 그 전 풀이에는 없다) */
@@ -133,6 +142,7 @@ export interface ThemeMoneyReading {
     headline: string; summary: string; vessel?: Titled;
     earn: { text: string; ways: Titled[] }; spend?: { text: string; leaks: string[] }; manage?: { text: string; habits: string[] };
     closing: string;
+    bitter?: Bitter;
   };
   habit?: { spend: { text: string; leaks: string[] }; manage: { text: string; habits: string[] } };
   life?: { flow: string; people: string };
@@ -146,6 +156,7 @@ export interface ThemeCareerReading {
   core: {
     headline: string; summary: string; type: string; jobs: Titled[]; style?: string; leadership?: string; environment?: string;
     strengths: string[]; weaknesses: string[]; closing: string;
+    bitter?: Bitter;
   };
   work?: { style: string; leadership: string; environment: string; people: string; avoid: Titled[]; growth: string };
   timing: ThemeTiming;
@@ -200,6 +211,7 @@ export interface CompatReading {
   together: {
     frictions: { title: string; text: string; say: string }[];
     forMe: string; forPartner: string; lasting: string[]; dateIdeas: string[]; closing: string;
+    bitter?: Bitter;
   };
   /** compat-v16부터 (그 전에 쓴 풀이에는 없다) */
   scenes?: { scenes: { title: string; text: string }[] };
@@ -210,7 +222,7 @@ export interface CompatReading {
 /** 그 사람의 속마음 (server: pair.reading.ts). */
 export interface CrushReading {
   /** signals: crush-v14까지 · diary: crush-v15에만 (상상으로 써 본 그 사람의 일기) */
-  heart: { headline: string; summary: string; feel: string; pull: string; hesitate: string; signals?: string[]; diary?: string };
+  heart: { headline: string; summary: string; feel: string; pull: string; hesitate: string; signals?: string[]; diary?: string; bitter?: Bitter };
   /** crush-v16부터, 열 때 상황·고민을 남겼을 때만: 고민에 대한 답 */
   answer?: { headline: string; read: string; steps: { title: string; why: string }[] };
   approach: {

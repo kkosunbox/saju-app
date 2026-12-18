@@ -7,6 +7,7 @@ import Disclaimer from '../../components/Disclaimer';
 import { BodyState, Bullet, DarkChip, HeadRow, LockGate, Para, UnlockButton, SubHead, heroTxt, scoreColor } from '../../components/premium/Kit';
 import { Image } from 'expo-image';
 import { Closing, InfoRows, SajuIcon, SajuIconName } from '../../components/premium/SajuParts';
+import BitterCard from '../../components/premium/BitterCard';
 import { PartPending, ReadingBanner } from '../../components/premium/Reading';
 import { PreviewTeaser, TeaserIcon, TeaserRow } from '../../components/premium/PreviewTeaser';
 import { PREVIEW_STEPS, PreviewMakingCard, PreviewReveal, usePreviewMaking } from '../../components/premium/PreviewMaking';
@@ -333,6 +334,7 @@ function ThemeBody({ kind, D, F, reading, onRetry }: { kind: ThemeKind; D: Theme
           ) : <Card style={{ marginTop: 12 }}>{pending(5)}</Card>}
           <SubHead title={`${no()} · 연애할 때 조심할 점`} />
           <Card>{P.core?.cautions ? P.core.cautions.map((t, i) => <Bullet key={i} color={colors.love}>{t}</Bullet>) : pending()}</Card>
+          <BitterCard bitter={P.core?.bitter} label="연애가 꼬이는 진짜 이유" style={{ marginTop: 16 }} />
         </>
       ) : null}
 
@@ -560,6 +562,7 @@ function renderMoneyCore({ D, P, no, pending }: { D: ThemeDetails; P: ThemeReadi
       <Card>
         {spend ? (<><Para mt={0}>{spend.text}</Para><Text style={[s.label, { marginTop: 12 }]}>돈이 새기 쉬운 곳</Text>{spend.leaks.map((t, i) => <Bullet key={i} color={colors.money}>{t}</Bullet>)}</>) : pending(5)}
       </Card>
+      <BitterCard bitter={P.core?.bitter} label="돈이 새는 진짜 구멍" style={{ marginTop: 16 }} />
       <SubHead title={`${no()} · 맞춤 관리법`} />
       <Card>
         {manage ? (<><Para mt={0}>{manage.text}</Para><Text style={[s.label, { marginTop: 12 }]}>재물 습관</Text>{manage.habits.map((t, i) => <Bullet key={i} color={colors.money}>{t}</Bullet>)}</>) : pending(5)}
@@ -655,6 +658,7 @@ function renderCareerWork({ D, P, writing, no, pending }: { D: ThemeDetails; P: 
           </>
         ) : pending(5)}
       </Card>
+      <BitterCard bitter={P.core?.bitter} label="일에서 밀리는 진짜 이유" style={{ marginTop: 16 }} />
       {fresh ? (
         <>
           <SubHead title={`${no()} · 결이 덜 맞는 일`} />

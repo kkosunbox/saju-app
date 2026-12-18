@@ -8,6 +8,7 @@ import { RelationIcon } from '../SolidIcon';
 import { ART } from '../Mascot';
 import { Bullet, Para, Pill, SoftCard, SubHead, Tip, scoreColor } from './Kit';
 import { PartPending, ReadingBanner } from './Reading';
+import BitterCard from './BitterCard';
 import { ChemiCard, EnergyBars, SceneCards, VersusList } from './PairPlay';
 import { ReadingPart, useReadingSections } from './ReadingGate';
 import { CompatibilityResult, User } from '../../types';
@@ -200,6 +201,7 @@ export default function CompatDeep({ u, r, D, reading, onRetry }: {
           </SoftCard>
         </Card>
       )) : <Card>{pending(5)}</Card>}
+      <BitterCard bitter={together?.bitter} label="둘 다 알면서 말 안 하는 것" style={{ marginTop: 16 }} />
 
       <SubHead variant="figma" title="서로를 위한 조언" />
       <Segmented<'me' | 'partner'> variant="figma" options={[{ key: 'me' as const, label: `${nmA}님께` }, { key: 'partner' as const, label: `${nmB}님께` }]} value={adviceFor} onChange={setAdviceFor} />
