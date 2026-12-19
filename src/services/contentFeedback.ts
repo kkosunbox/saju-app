@@ -7,6 +7,12 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useIsFocused } from 'expo-router';
 
+/**
+ * 별점을 물을지. 2026-12-18부터 꺼 두었다 — 창이 뜨지 않는다.
+ * 다시 켤 때는 서버의 CONTENT_FEEDBACK_ENABLED(content-feedback.service.ts)와 어드민 안내(feedback/page.tsx)도 함께 바꾼다.
+ */
+export const CONTENT_FEEDBACK_ENABLED: boolean = false;
+
 export interface FeedbackRequest { entitlementId: number; contentKey: string }
 
 /** 풀이가 다 나온 화면을 이만큼은 보고 나가야 묻는다 */
@@ -56,7 +62,7 @@ export function useFeedbackOnLeave(contentKey: string, entitlementId: number | n
         if (seen.ms >= FEEDBACK_MIN_VIEW_MS && (!best || seen.ms > best.ms)) best = { entitlementId: id, ...seen };
       }
       map.clear();
-      if (best) listener?.({ entitlementId: best.entitlementId, contentKey: best.contentKey });
+      if (CONTENT_FEEDBACK_ENABLED && best) listener?.({ entitlementId: best.entitlementId, contentKey: best.contentKey });
     };
   }, []);
 }
