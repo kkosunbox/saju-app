@@ -65,7 +65,7 @@ function PendingChat({ askKey }: { askKey?: string }) {
         if (!live) return;
         const code = err instanceof ApiError ? err.code : '';
         if (code === 'INSUFFICIENT_POINTS') goWallet?.();
-        // 게스트의 무료 대화를 이미 썼다 — 이 말을 기억해 두고 로그인으로 (로그인하면 운알톡 탭이 이어서 보낸다)
+        // 게스트의 무료 대화를 이미 썼다 — 이 말을 기억해 두고 로그인으로 (로그인하면 운알톡 탭 입력창에 적혀 있다)
         if (code === 'MEMBER_ONLY') {
           dropAsk(key);
           trackAction('consult_ask_login_required');

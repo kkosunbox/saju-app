@@ -306,17 +306,17 @@ export default function FortuneChatScreen() {
     if (!message) return;
     // 오늘 운세에 대한 말은 전부 이 운세를 기억한 운알이가 이어서 답한다 ("오늘 운세 어때?"도 위로 돌려보내지 않는다)
     // 알은 답이 나온 뒤 답에 따라 든다 — 최소 알도 없을 때만 충전 시트
+    // 다 본 운세면 그 운세를 기억하고 이어서 이야기한다 (예전 서버는 id가 없어 그냥 대화)
+    const source = ready && fortune?.id ? { type: 'daily_fortune' as const, ref: String(fortune.id), title: `${who}님의 오늘의 운세` } : undefined;
     confirmCost(askCost, () => {
       setAskText('');
-      // 다 본 운세면 그 운세를 기억하고 이어서 이야기한다 (예전 서버는 id가 없어 그냥 대화)
-      void inline.send(message, ready && fortune?.id ? { type: 'daily_fortune', ref: String(fortune.id), title: `${who}님의 오늘의 운세` } : undefined)
-        .then(ok => { if (!ok) setAskText(message); });
-    });
+      void inline.send(message, source).then(ok => { if (!ok) setAskText(message); });
+    }, inline.chat ? { worry: message, chatId: inline.chat.id } : { worry: message, source });
   };
   // 운알이 답 아래 이어 물을 말 — 이미 열린 대화로 이어진다
   const askNext = (q: string) => {
     trackAction('inline_chat_next_ask');
-    confirmCost(askCost, () => { void inline.send(q); });
+    if (!confirmCost(askCost, () => { setAskText(''); void inline.send(q); }, { worry: q, chatId: inline.chat?.id })) setAskText(q);
   };
   const askLen = askText.trim().length;
   const unlock = () => {

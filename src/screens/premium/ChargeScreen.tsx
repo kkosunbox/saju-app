@@ -51,7 +51,7 @@ export default function ChargeScreen() {
       pointsApi.confirmToss({ paymentKey: q.paymentKey ?? '', orderId: q.orderId ?? '', amount: Number(q.amount) })
         .then(async () => {
           await refreshPoints();
-          toast(returnTo ? '알이 충전됐어요 · 이제 열 수 있어요' : '알이 충전됐어요');
+          toast(!returnTo ? '알이 충전됐어요' : returnTo.startsWith('/consult') ? '알이 충전됐어요 · 이어서 물어보세요' : '알이 충전됐어요 · 이제 열 수 있어요');
           router.replace((returnTo ?? '/wallet') as never);
         })
         .catch(e => fail(e instanceof ApiError && e.code === 'PAYMENT_FAILED'

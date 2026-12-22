@@ -96,7 +96,7 @@ export function AskUnalCard({ screen, source, sub, questions, night, style }: {
   useEffect(() => { trackPromo('view', screen, 'consult:chip'); }, [screen]);
   const onPress = (q: string) => {
     trackPromo('click', screen, 'consult:chip');
-    confirm(cost, () => ask(q, source));
+    confirm(cost, () => ask(q, source), { worry: q, source });
   };
   return (
     <View style={[s.ask, night && s.askNight, style]}>

@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import { Image } from 'expo-image';
+import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp, useNavigation } from '@/navigation/compat';
 import Screen, { useKeyboardShown } from '../../components/Screen';
@@ -24,7 +25,7 @@ import { ITEMS, MONTHLY_COST, NEWYEAR_COST, SIGNUP_BONUS } from '../../services/
 import { supportsRewardedShare } from '../../services/share/linkShare';
 import { RootStackParamList } from '../../navigation/types';
 import { CHAT_CONFIG } from '../../services/content/consult';
-import { goLogin } from '../../services/loginIntent';
+import { goLogin, takeConsultIntent } from '../../services/loginIntent';
 import { trackAction } from '../../services/screenViews';
 import { ConsultTurn, ConsultView, consultApi, consultKeys, forgetConsult, nextChatCost, useConsultStatus } from '../../services/server/consultApi';
 import { queryClient } from '../../api/query';
@@ -446,13 +447,24 @@ export default function ChatTalk({ chat, fresh }: { chat: ConsultView; fresh: bo
   // 게스트는 알을 쓸 수 없다 — 무료 메시지를 다 쓰면 로그인하고 이어서
   const guestOut = !account && (chat.freeTurnsLeft ?? 0) <= 0;
 
+  // 가입하거나 충전하고 돌아오면, 보내려던 질문을 입력창에 적어 둔다 (보내기는 직접 누른다)
+  useFocusEffect(useCallback(() => {
+    if (!account) return;
+    const kept = takeConsultIntent(id);
+    if (!kept) return;
+    trackAction('consult_ask_restored');
+    setInput(kept.worry);
+  }, [account, id]));
+
   const put = (v: ConsultView) => {
     queryClient.setQueryData(consultKeys.one(id), v);
     queryClient.invalidateQueries({ queryKey: consultKeys.list });
   };
-  const login = () => {
+  // 못 보낸 말은 입력창에 남기고, 가입한 뒤 이 대화로 돌아와도 적혀 있게 기억한다
+  const login = (message: string) => {
     trackAction('chat_login_required');
-    goLogin({ kind: 'unlock', title: '운알톡', returnTo: `/consult/${id}` });
+    setInput(message);
+    goLogin({ kind: 'consult', worry: message, chatId: id });
   };
 
   const askNext = (q: string) => {
@@ -463,9 +475,9 @@ export default function ChatTalk({ chat, fresh }: { chat: ConsultView; fresh: bo
   const send = (raw: string) => {
     const message = raw.trim();
     if (!message || sending) return;
-    if (guestOut) { login(); return; }
-    // 알은 답이 나온 뒤 답에 따라 든다 — 최소 알도 없을 때만 충전 시트
-    confirmCost(cost, () => { void post(message); });
+    if (guestOut) { login(message); return; }
+    // 알은 답이 나온 뒤 답에 따라 든다 — 최소 알도 없을 때만 충전 시트 (누른 질문도 입력창에 남긴다)
+    if (!confirmCost(cost, () => { void post(message); }, { worry: message, chatId: id })) setInput(message);
   };
 
   const post = async (message: string) => {
@@ -478,7 +490,7 @@ export default function ChatTalk({ chat, fresh }: { chat: ConsultView; fresh: bo
       const code = err instanceof ApiError ? err.code : '';
       setInput(message); // 다시 보낼 수 있게 되돌려 둔다
       if (code === 'INSUFFICIENT_POINTS') { toast('알이 모자라요. 충전 후 다시 보내 주세요'); goWallet?.(); }
-      else if (code === 'MEMBER_ONLY') login();
+      else if (code === 'MEMBER_ONLY') login(message);
       else {
         if (code === 'CONSULT_CLOSED') queryClient.invalidateQueries({ queryKey: consultKeys.one(id) });
         toast(SEND_ERROR[code] ?? SEND_ERROR.CONSULT_UNAVAILABLE);

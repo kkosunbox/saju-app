@@ -51,7 +51,7 @@ export default function AskUnalPopup({ source, visible, top, bg, action }: { sou
       setText('');
       setComposing(false);
       ask(message, source);
-    });
+    }, { worry: message, source });
   };
   const style = {
     opacity: enter,

@@ -1,15 +1,18 @@
 /**
  * 로그인하려던 이유 — 게스트가 막힌 순간 하려던 일을 기억했다가, 로그인 화면에 보여 주고 로그인한 뒤 이어서 한다.
- * - consult: 운알톡에 보내려던 질문. 로그인 뒤 상담 탭이 그 질문을 그대로 보낸다.
+ * - consult: 운알톡에 보내려던 질문. 로그인 뒤 입력창에 적어 두고, 보내기는 직접 누른다 (chatId가 있으면 그 대화로 돌아간다).
+ *   알이 모자라 충전하러 갈 때도 같은 자리에 적어 둔다 (keepConsultAsk).
  * - unlock: 가입 뒤 이어 볼 콘텐츠와 배우자 이미지 미리보기 여부.
  * 웹 소셜 로그인은 다른 사이트에 갔다 오며 페이지가 새로 뜨므로 sessionStorage(같은 탭)에도 둔다.
- * 30분이 지나면 잊는다 (나중에 다시 와서 엉뚱한 질문이 보내지지 않게).
+ * 30분이 지나면 잊는다 (나중에 다시 와서 엉뚱한 질문이 적혀 있지 않게).
  */
 import { Platform } from 'react-native';
 import { router } from 'expo-router';
 import type { ConsultCat } from './content/consult';
 import type { ChatSource } from './server/consultApi';
 
+/** 못 보낸 운알톡 질문 — chatId: 이어 말하던 대화, source: 새 대화면 말을 꺼낸 화면 */
+export interface ConsultAsk { worry: string; topic?: ConsultCat; source?: ChatSource; chatId?: number }
 type UnlockIntent = { kind: 'unlock'; title: string; returnTo?: string; portraitPreview?: boolean };
 
 export type LoginIntent = NewIntent & { at: number };
@@ -24,7 +27,7 @@ function session(): Storage | null {
 }
 
 type NewIntent =
-  | { kind: 'consult'; worry: string; topic?: ConsultCat; source?: ChatSource }
+  | ({ kind: 'consult' } & ConsultAsk)
   | UnlockIntent;
 
 export function setLoginIntent(intent: NewIntent) {
@@ -48,18 +51,27 @@ export function clearLoginIntent() {
   try { session()?.removeItem(KEY); } catch { /* 무시 */ }
 }
 
-/** 운알톡 질문을 꺼내고 지운다 (한 번만 이어서 보낸다) */
-export function takeConsultIntent(): Extract<LoginIntent, { kind: 'consult' }> | null {
+/** 못 보낸 질문의 화면 — 그 대화, 없으면 운알톡 탭 */
+export const consultPath = (chatId?: number) => (chatId ? `/consult/${chatId}` : '/consult');
+
+/** 알을 충전하러 가기 전에 질문을 적어 둔다. 충전 뒤 돌아올 주소를 돌려준다 */
+export function keepConsultAsk(ask: ConsultAsk): string {
+  setLoginIntent({ kind: 'consult', ...ask });
+  return consultPath(ask.chatId);
+}
+
+/** 이 화면(대화 chatId · 없으면 운알톡 탭)에 적어 둔 질문을 꺼내고 지운다 (한 번만 입력창에 채운다) */
+export function takeConsultIntent(chatId?: number): Extract<LoginIntent, { kind: 'consult' }> | null {
   const i = peekLoginIntent();
-  if (i?.kind !== 'consult') return null;
+  if (i?.kind !== 'consult' || i.chatId !== chatId) return null;
   clearLoginIntent();
   return i;
 }
 
-/** 로그인한 뒤 갈 곳 — 질문이 있으면 상담 탭(거기서 바로 보낸다), 콘텐츠면 그 화면 */
+/** 로그인한 뒤 갈 곳 — 질문이 있으면 그 대화나 상담 탭(입력창에 적혀 있다), 콘텐츠면 그 화면 */
 export function loginIntentReturnTo(): string | undefined {
   const i = peekLoginIntent();
-  if (i?.kind === 'consult') return '/consult';
+  if (i?.kind === 'consult') return consultPath(i.chatId);
   if (i?.kind === 'unlock') return i.returnTo;
   return undefined;
 }

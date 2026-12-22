@@ -15,7 +15,7 @@ import { SIGNUP_BONUS } from '../../services/premium/catalog';
 /** 막힌 이유에 맞춘 제목·설명 — 왜 지금 가입해야 하는지 한 줄로 */
 function copyOf(p: LoginPrompt): { title: string; body: string } {
   const i = p.intent;
-  if (i?.kind === 'consult') return { title: '가입하고 질문을 보내 볼까요?', body: '적어 둔 질문은 가입하면 운알이에게 바로 보내 드려요.' };
+  if (i?.kind === 'consult') return { title: i.chatId ? '가입하고 이어서 이야기할까요?' : '가입하고 질문을 보내 볼까요?', body: '보내려던 질문은 입력창에 그대로 남겨 둘게요.' };
   if (i?.kind === 'unlock') return i.portraitPreview
     ? { title: '가입하고 배우자 이미지를 볼까요?', body: '가입하면 흐릿했던 미리보기가 선명해져요.' }
     : { title: '가입하고 이어서 볼까요?', body: `가입하면 ‘${i.title}’ 화면으로 돌아와요.` };

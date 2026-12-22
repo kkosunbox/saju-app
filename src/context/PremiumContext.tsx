@@ -471,21 +471,6 @@ function UnlockSheet({ item: it, wallet, loadingWallet, free, busy, who, again, 
     );
   }
   const enough = points >= it.cost;
-  // 모자라면 한 번에 채우는 가장 작은 충전 상품을 권한다 (첫 충전이면 1+1로 계산)
-  const pack = enough ? null : packFor(it.cost - points, firstCharge);
-  const bonus = pack ? packBonus(pack, firstCharge) : 0;
-  // 첫 충전인데 모자란 만큼만 채우는 상품이 1+1이 없는 작은 상품(900원)이면, 1+1이 붙는 가장 작은 상품을 위에 함께 권한다.
-  // 첫 결제 화면에서 1+1이 있다는 걸 알리고, 작은 상품은 아래에 남겨 둔다
-  const firstPack = pack && firstCharge && !packDoubles(pack) ? PACKS.find(packDoubles) ?? null : null;
-  // 위에 크게 권하는 상품: 1+1 상품이 따로 있으면 그것, 아니면 모자란 만큼 채우는 상품
-  const mainPack = firstPack ?? pack;
-  const mainBonus = mainPack ? packBonus(mainPack, firstCharge) : 0;
-  const mainDoubled = !!mainPack && firstCharge && packDoubles(mainPack);
-  // 1+1이 붙으면 "300+300알"처럼 상품 알과 보너스 알을 나눠 쓴다
-  const chargeLabel = (p: Pack, extra: number, { only = false, plus = false } = {}) =>
-    `${plus ? `${fmtN(p[1])}+${fmtP(extra)}` : fmtP(p[1] + extra)}${only ? '만' : ''} 충전하기${Platform.OS === 'web' ? ` · ${p[0].toLocaleString('ko-KR')}원` : ''}`;
-  const sharedToday = wallet.shareRewardsLeft === 0;
-  const canShare = supportsRewardedShare();
   return (
     <View>
       {titleRow(0)}
@@ -501,53 +486,90 @@ function UnlockSheet({ item: it, wallet, loadingWallet, free, busy, who, again, 
         <SumRow label={enough ? '사용 후 잔액' : '부족한 알'} value={enough ? points - it.cost : it.cost - points} color={enough ? colors.purple : colors.danger} />
       </View>
       <Text style={[txt.caption, s.center, { marginBottom: 14 }]}>{it.scope}</Text>
-      {mainPack ? (
-        <>
-          <PrimaryButton
-            label={chargeLabel(mainPack, mainBonus, { plus: mainDoubled })}
-            icon={mainDoubled ? <PlusTag /> : undefined}
-            onPress={() => { trackAction(firstPack ? 'unlock_charge_first_pack' : 'unlock_charge_pack'); onCharge(mainPack); }}
-            disabled={sharing}
-          />
-          {pack && firstPack ? (
-            <PrimaryButton
-              label={chargeLabel(pack, bonus, { only: true })}
-              variant="outline"
-              onPress={() => { trackAction('unlock_charge_small_pack'); onCharge(pack); }}
-              disabled={sharing}
-              style={{ marginTop: 8 }}
-            />
-          ) : null}
-          <PrimaryButton label="다른 충전 상품 보기" variant="text" small onPress={onWallet} disabled={sharing} />
-        </>
+      {!enough ? (
+        <ChargeOptions shortfall={it.cost - points} firstCharge={firstCharge} track="unlock" onCharge={onCharge} onWallet={onWallet} disabled={sharing} />
       ) : <PrimaryButton label={busy ? '여는 중…' : `${it.cost}${ro(it.cost)} 열기`} icon={busy ? undefined : <Coin size={18} />} onPress={onConfirm} disabled={busy} />}
-      {pack ? (
-        <>
-          <View style={s.earnSection}>
-            <Text accessibilityRole="header" style={s.earnHeading}>무료로 알 모으기</Text>
-            <View style={s.earnBox}>
-              <RewardRow
-                icon="calendar"
-                title="출석 체크"
-                detail={wallet.attendedToday ? '내일 다시 받을 수 있어요' : '상점에서 매일 받기'}
-                reward={wallet.attendanceReward}
-                done={wallet.attendedToday}
-                onPress={wallet.attendedToday || sharing ? undefined : onWallet}
-              />
-              <View style={s.earnDivider} />
-              <RewardRow
-                icon="share"
-                title="오늘 첫 공유"
-                detail={sharedToday ? '내일 다시 받을 수 있어요' : canShare ? '매일 아무 컨텐츠 공유하기' : '공유를 지원하는 브라우저나 앱에서 받기'}
-                reward={SHARE_P}
-                done={sharedToday}
-                loading={sharing}
-                onPress={sharedToday || sharing || !canShare ? undefined : () => { void share(); }}
-              />
-            </View>
-          </View>
-        </>
+      {!enough ? (
+        <EarnOptions attended={wallet.attendedToday} attendanceReward={wallet.attendanceReward} attendDetail="상점에서 매일 받기" onAttend={onWallet}
+          shareRewardsLeft={wallet.shareRewardsLeft} sharing={sharing} onShare={() => { void share(); }} />
       ) : <PrimaryButton label="취소" variant="soft" onPress={onClose} style={{ marginTop: 8 }} />}
+    </View>
+  );
+}
+
+/**
+ * 모자란 알을 채우는 충전 버튼들 (열기 시트 · 운알톡 알 시트). track: 기록 이름 앞부분 (예: 'unlock' → unlock_charge_pack)
+ */
+export function ChargeOptions({ shortfall, firstCharge, track, onCharge, onWallet, disabled }: {
+  shortfall: number; firstCharge: boolean; track: string; onCharge(pack: Pack): void; onWallet(): void; disabled?: boolean;
+}) {
+  // 모자라면 한 번에 채우는 가장 작은 충전 상품을 권한다 (첫 충전이면 1+1로 계산)
+  const pack = packFor(shortfall, firstCharge);
+  // 첫 충전인데 모자란 만큼만 채우는 상품이 1+1이 없는 작은 상품(900원)이면, 1+1이 붙는 가장 작은 상품을 위에 함께 권한다.
+  // 첫 결제 화면에서 1+1이 있다는 걸 알리고, 작은 상품은 아래에 남겨 둔다
+  const firstPack = firstCharge && !packDoubles(pack) ? PACKS.find(packDoubles) ?? null : null;
+  // 위에 크게 권하는 상품: 1+1 상품이 따로 있으면 그것, 아니면 모자란 만큼 채우는 상품
+  const mainPack = firstPack ?? pack;
+  const mainDoubled = firstCharge && packDoubles(mainPack);
+  // 1+1이 붙으면 "300+300알"처럼 상품 알과 보너스 알을 나눠 쓴다
+  const chargeLabel = (p: Pack, { only = false, plus = false } = {}) => {
+    const extra = packBonus(p, firstCharge);
+    return `${plus ? `${fmtN(p[1])}+${fmtP(extra)}` : fmtP(p[1] + extra)}${only ? '만' : ''} 충전하기${Platform.OS === 'web' ? ` · ${p[0].toLocaleString('ko-KR')}원` : ''}`;
+  };
+  return (
+    <>
+      <PrimaryButton
+        label={chargeLabel(mainPack, { plus: mainDoubled })}
+        icon={mainDoubled ? <PlusTag /> : undefined}
+        onPress={() => { trackAction(firstPack ? `${track}_charge_first_pack` : `${track}_charge_pack`); onCharge(mainPack); }}
+        disabled={disabled}
+      />
+      {firstPack ? (
+        <PrimaryButton
+          label={chargeLabel(pack, { only: true })}
+          variant="outline"
+          onPress={() => { trackAction(`${track}_charge_small_pack`); onCharge(pack); }}
+          disabled={disabled}
+          style={{ marginTop: 8 }}
+        />
+      ) : null}
+      <PrimaryButton label="다른 충전 상품 보기" variant="text" small onPress={onWallet} disabled={disabled} />
+    </>
+  );
+}
+
+/** 무료로 알 모으기 — 출석 체크 · 오늘 첫 공유 (열기 시트 · 운알톡 알 시트) */
+export function EarnOptions({ attended, attendanceReward, attendDetail, onAttend, attending = false, shareRewardsLeft, sharing, onShare }: {
+  attended: boolean; attendanceReward: number; attendDetail: string; onAttend(): void; attending?: boolean;
+  shareRewardsLeft: number; sharing: boolean; onShare(): void;
+}) {
+  const sharedToday = shareRewardsLeft === 0;
+  const canShare = supportsRewardedShare();
+  const busy = attending || sharing;
+  return (
+    <View style={s.earnSection}>
+      <Text accessibilityRole="header" style={s.earnHeading}>무료로 알 모으기</Text>
+      <View style={s.earnBox}>
+        <RewardRow
+          icon="calendar"
+          title="출석 체크"
+          detail={attended ? '내일 다시 받을 수 있어요' : attendDetail}
+          reward={attendanceReward}
+          done={attended}
+          loading={attending}
+          onPress={attended || busy ? undefined : onAttend}
+        />
+        <View style={s.earnDivider} />
+        <RewardRow
+          icon="share"
+          title="오늘 첫 공유"
+          detail={sharedToday ? '내일 다시 받을 수 있어요' : canShare ? '매일 아무 컨텐츠 공유하기' : '공유를 지원하는 브라우저나 앱에서 받기'}
+          reward={SHARE_P}
+          done={sharedToday}
+          loading={sharing}
+          onPress={sharedToday || busy || !canShare ? undefined : onShare}
+        />
+      </View>
     </View>
   );
 }

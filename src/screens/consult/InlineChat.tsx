@@ -49,7 +49,7 @@ export function useInlineChat(key: number | undefined) {
     // 게스트는 알을 쓸 수 없다 — 무료를 다 썼으면 로그인하고 이어서
     if (!account) {
       if (open && (open.freeTurnsLeft ?? 0) <= 0) {
-        goLogin({ kind: 'unlock', title: '운알톡', returnTo: `/consult/${open.id}` });
+        goLogin({ kind: 'consult', worry: message, chatId: open.id });
         return true;
       }
       if (!open && (status.data?.chat?.freeChatsLeft ?? 1) <= 0) {
@@ -72,7 +72,7 @@ export function useInlineChat(key: number | undefined) {
     } catch (err) {
       const code = err instanceof ApiError ? err.code : '';
       if (code === 'INSUFFICIENT_POINTS') { toast('알이 모자라요. 충전 후 다시 보내 주세요'); goWallet?.(); }
-      else if (code === 'MEMBER_ONLY') goLogin({ kind: 'consult', worry: message, source });
+      else if (code === 'MEMBER_ONLY') goLogin({ kind: 'consult', worry: message, ...(open ? { chatId: open.id } : { source }) });
       else if (code === 'CONSULT_CLOSED') {
         // 이 대화는 끝났다 — 다음 말은 새 대화로
         chatOfFortune.delete(target);

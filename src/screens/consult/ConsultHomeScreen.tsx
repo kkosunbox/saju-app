@@ -16,7 +16,7 @@ import SectionHeader from '../../components/SectionHeader';
 import { useApp } from '../../context/AppContext';
 import { RootStackParamList } from '../../navigation/types';
 import { CHAT_CONFIG } from '../../services/content/consult';
-import { ConsultView, consultApi, nextChatCost, useConsultStatus } from '../../services/server/consultApi';
+import { ChatSource, ConsultView, consultApi, nextChatCost, useConsultStatus } from '../../services/server/consultApi';
 import { useAnyFortuneOpened, useOpened } from '../../services/content/opened';
 import { startAsk } from './pendingAsk';
 import { colors, isDark } from '../../theme/colors';
@@ -179,18 +179,19 @@ export default function ConsultHomeScreen() {
   // 최근 대화 HOME_ROWS개만 (이어서 할 것 · 끝난 것 구분 없이 최신순). 전체는 '대화 기록' 탭에서
   const recentQ = useQuery({ queryKey: ['consults', 'head', 'recent'], queryFn: () => consultApi.list({ limit: HOME_ROWS }), enabled: !!u });
   useWebAutoGrow(input, text, INPUT_MAX);
-  // 로그인 전에 보내려던 말 — 로그인하고 이 화면에 오면 이어서 보낸다 (알이 들면 입력창 위 안내 줄이 알려 준다)
-  const resumeReady = !!u && !!account && status.isSuccess;
-  useEffect(() => {
-    if (!resumeReady) return;
-    const pending = takeConsultIntent();
-    if (!pending) return;
+  // 가입하거나 충전하기 전에 보내려던 말 — 이 화면에 오면 입력창에 적어 둔다 (보내기는 직접 누른다).
+  // 다른 화면을 보다 꺼낸 말이면 그 화면도 함께 기억했다가 보낼 때 붙인다
+  const [keptSource, setKeptSource] = useState<ChatSource | undefined>();
+  const signedIn = !!u && !!account;
+  useFocusEffect(useCallback(() => {
+    if (!signedIn) return;
+    const kept = takeConsultIntent();
+    if (!kept) return;
     finishIntro();
-    trackAction('consult_ask_resumed');
-    trackAction('consult_ask');
-    nav.push('ConsultChat', { id: 'new', ask: startAsk(pending.worry, pending.source) });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resumeReady]);
+    trackAction('consult_ask_restored');
+    setText(kept.worry);
+    setKeptSource(kept.source);
+  }, [finishIntro, signedIn]));
   if (!u) return null;
 
   const chat = status.data?.chat;
@@ -200,8 +201,9 @@ export default function ConsultHomeScreen() {
   // 무료를 다 썼을 때만 한 마디 값을 알려 준다 (남은 무료 횟수는 따로 보여 주지 않는다)
   const cost = account ? nextChatCost(chat) : 0;
 
-  const onText = setText;
-  const fillExample = (ex: string) => { onText(ex); input.current?.focus(); };
+  // 적어 둔 말을 다 지우면 새로 꺼내는 이야기다
+  const onText = (value: string) => { setText(value); if (!value.trim()) setKeptSource(undefined); };
+  const fillExample = (ex: string) => { onText(ex); setKeptSource(undefined); input.current?.focus(); };
   const pickExample = (ex: string) => {
     if (!text.trim() || text === ex) return fillExample(ex);
     setSwapTo(ex);
@@ -211,18 +213,18 @@ export default function ConsultHomeScreen() {
   const start = () => {
     if (!len) return;
     // "오늘 운세 어때?"처럼 오늘의 운세만 물으면 오늘의 운세로 답한다 (무료)
-    if (isTodayFortuneQuestion(text)) { setText(''); input.current?.blur(); nav.navigate('Today'); return; }
-    // 게스트가 무료 대화를 이미 썼으면, 적은 말은 기억해 두고 로그인으로 — 로그인하면 이 화면으로 돌아와 그대로 보낸다
-    if (!account && !free) { trackAction('consult_ask_login_required'); goLogin({ kind: 'consult', worry: text.trim() }); return; }
+    if (!keptSource && isTodayFortuneQuestion(text)) { setText(''); input.current?.blur(); nav.navigate('Today'); return; }
+    // 게스트가 무료 대화를 이미 썼으면, 적은 말은 기억해 두고 로그인으로 — 로그인하면 이 화면 입력창에 적혀 있다
+    if (!account && !free) { trackAction('consult_ask_login_required'); goLogin({ kind: 'consult', worry: text.trim(), source: keptSource }); return; }
     // 알은 답이 나온 뒤 답에 따라 든다 — 최소 알도 없을 때만 충전 시트
-    confirmCost(cost, ask);
+    confirmCost(cost, ask, { worry: text.trim(), source: keptSource });
   };
   // 알이 모자라면 서버가 INSUFFICIENT_POINTS로 돌려주고, 대화 화면이 충전으로 안내한다.
   // 답은 대화 화면에서 기다린다 (내 말이 먼저 보이고 운알이가 답을 쓰는 중)
   const ask = () => {
     trackAction('consult_ask');
-    const key = startAsk(text.trim());
-    setText('');
+    const key = startAsk(text.trim(), keptSource);
+    onText('');
     input.current?.blur();
     nav.push('ConsultChat', { id: 'new', ask: key });
   };
