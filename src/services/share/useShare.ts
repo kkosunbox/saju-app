@@ -4,6 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { usePremium } from '../../context/PremiumContext';
 import { ShareSpec } from './shareSpecs';
 import { resultUrl, shareLink, supportsRewardedShare } from './linkShare';
+import { shareContentOf, trackLinkShare, trackShare } from './trackShare';
 import { WebCard, shareCardImage, shareFileName } from '../shareService';
 
 /** 링크 대신 이미지로 보낼 결과 (예: 오늘의 부적) — prepared는 웹에서 미리 그려 둔 이미지 */
@@ -25,6 +26,7 @@ export function useShare() {
   const urlOf = (spec: ShareSpec) => resultUrl({ c: spec.route, k: spec.kind, n: user?.nickname ?? '친구', h: spec.short });
   const sendLink = async (spec: ShareSpec) => {
     const r = await shareLink(spec.text, urlOf(spec));
+    trackLinkShare(shareContentOf(spec.file), 'link', r);
     if (r === 'cancelled') return r;
     if (r === 'copied') {
       // 복사만으로는 보냈는지 알 수 없어 공유 보상을 주지 않는다
@@ -38,7 +40,10 @@ export function useShare() {
   const sendImage = async (spec: ShareSpec, image: ShareImage) => {
     const r = await shareCardImage(image.ref, { file: shareFileName(user?.nickname ?? '', spec.kind), text: spec.text, url: urlOf(spec), mode: 'share', fallback: 'none', aspectRatio: image.aspectRatio, prepared: image.prepared?.() });
     if (r === 'unsupported') return sendLink(spec);
-    if (r === 'shared') void rewardShare(spec.file); // 저장으로 끝난 경우는 보상 없음
+    if (r === 'shared') {
+      trackShare(shareContentOf(spec.file), 'card', 'send');
+      void rewardShare(spec.file);
+    } else if (r === 'saved') trackShare(shareContentOf(spec.file), 'card', 'save'); // 저장으로 끝난 경우는 보상 없음
     return r;
   };
   return { sendLink, sendImage, urlOf };

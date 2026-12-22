@@ -19,6 +19,7 @@ import { colors } from '../../theme/colors';
 import { talismanSpec } from '../../services/share/shareSpecs';
 import { shareLink, appUrl, copyText } from '../../services/share/linkShare';
 import { WebCard, canvasToCard, shareCardImage } from '../../services/shareService';
+import { shareContentOf, trackLinkShare, trackShare } from '../../services/share/trackShare';
 import TalismanPaper, { GiftTalismanPaper, PAPER_H as H, PAPER_W as W, giftPaperDrawing, todayPaperDrawing } from '../../components/TalismanPaper';
 import { PaperDrawing, drawPaperCanvas } from '../../components/talismanPaperCanvas';
 import FriendCompare from '../../components/FriendCompare';
@@ -122,6 +123,8 @@ export default function TalismanScreen() {
       const result = await shareCardImage(mine ? card : giftCard, {
         file: mine ? spec.file : GIFT_FILE, mode: 'save', aspectRatio: W / H, prepared: await (mine ? preparedMine : preparedGift).get(),
       });
+      // iOS 웹은 공유 시트의 '이미지 저장'으로 저장해서 'shared'로 끝난다
+      if (result === 'saved' || result === 'shared') trackShare(shareContentOf(mine ? spec.file : GIFT_FILE), 'card', 'save');
       if (result === 'saved') toast('부적 이미지를 저장했어요');
     } finally {
       setBusy(false);
@@ -134,7 +137,9 @@ export default function TalismanScreen() {
   };
   // 웹: PC 공유 시트는 이미지만 넘기니(shareService 참고) 문구·링크는 따로 복사해 붙여 넣게 한다
   const copyGiftLink = async () => {
-    toast((await copyText(`${giftText()}\n${appUrl()}`)) ? '문구와 링크를 복사했어요' : '복사하지 못했어요');
+    const copied = await copyText(`${giftText()}\n${appUrl()}`);
+    if (copied) trackShare(shareContentOf(GIFT_FILE), 'link', 'copy');
+    toast(copied ? '문구와 링크를 복사했어요' : '복사하지 못했어요');
   };
   // 부적 이미지와 함께 운픽으로 들어오는 링크를 보낸다 — 이미지 공유가 안 되는 브라우저는 링크만
   const sendGift = async () => {
@@ -143,9 +148,13 @@ export default function TalismanScreen() {
     try {
       const text = giftText();
       const result = await shareCardImage(giftCard, { file: GIFT_FILE, text, url: appUrl(), mode: 'share', fallback: 'none', aspectRatio: W / H, prepared: await preparedGift.get() });
-      if (result === 'shared') void rewardShare(GIFT_FILE); // 저장으로 끝난 경우는 보상 없음
+      if (result === 'shared') {
+        trackShare(shareContentOf(GIFT_FILE), 'card', 'send');
+        void rewardShare(GIFT_FILE);
+      } else if (result === 'saved') trackShare(shareContentOf(GIFT_FILE), 'card', 'save'); // 저장으로 끝난 경우는 보상 없음
       if (result === 'unsupported') {
         const r = await shareLink(text);
+        trackLinkShare(shareContentOf(GIFT_FILE), 'link', r);
         if (r === 'copied') toast('링크를 복사했어요.');
         if (r === 'shared') void rewardShare(GIFT_FILE); // 복사만 한 경우는 보상 없음
       }

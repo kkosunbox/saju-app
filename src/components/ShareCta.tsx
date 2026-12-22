@@ -14,6 +14,7 @@ import { Item, titleOfKey } from '../services/premium/catalog';
 import { ShareSpec, josa } from '../services/share/shareSpecs';
 import { MyShare, canShareFull, createFullShare, getMyShare, revokeMyShare } from '../services/share/fullShare';
 import { copyToClipboard, shareLink } from '../services/share/linkShare';
+import { shareContentOf, trackLinkShare, trackShare } from '../services/share/trackShare';
 import { colors } from '../theme/colors';
 import { radius, sansW, txt } from '../theme/typography';
 
@@ -113,6 +114,7 @@ function useShareChooser(item: Item | undefined, spec: ShareSpec | null | undefi
     // 전체 풀이 링크는 결과 한 줄 대신 '누가 무엇을 공유했는지'만 알린다
     const title = item?.title ?? titleOfKey(key!);
     const r = await shareLink(`${user?.nickname ?? ''}님이 ${title}${josa(title, '을', '를')} 공유했어요.\n링크에서 바로 확인할 수 있어요.`, share.url);
+    trackLinkShare(shareContentOf(spec.file), 'full_link', r);
     setBusy(null);
     if (r === 'cancelled') return;
     setVisible(false);
@@ -123,6 +125,7 @@ function useShareChooser(item: Item | undefined, spec: ShareSpec | null | undefi
   // 시트가 떠 있는 동안은 토스트가 시트에 가려지니 버튼 글자로 알려 준다
   const copy = async (share: MyShare) => {
     if (!(await copyToClipboard(share.url))) return setError(Platform.OS === 'android' ? '복사하지 못했어요. 공유하기로 보내 주세요' : '복사하지 못했어요. 링크를 길게 눌러 복사해 주세요');
+    trackShare(shareContentOf(spec.file), 'full_link', 'copy');
     setError(null);
     setCopied(true);
     clearTimeout(copiedTimer.current);
@@ -131,6 +134,7 @@ function useShareChooser(item: Item | undefined, spec: ShareSpec | null | undefi
   // 공유 링크의 인쇄 화면을 브라우저로 열어 'PDF로 저장'으로 받는다 (앱은 기본 브라우저에서)
   const savePdf = (share: MyShare) => {
     const url = `${share.url}?pdf=1`;
+    trackShare(shareContentOf(spec.file), 'full_link', 'pdf');
     if (Platform.OS === 'web') window.open(url, '_blank');
     else Linking.openURL(url).catch(() => setError('브라우저를 열지 못했어요'));
   };

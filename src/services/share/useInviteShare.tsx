@@ -9,6 +9,7 @@ import { RELATIONSHIPS } from '../../data/relationships';
 import { txt } from '../../theme/typography';
 import { Relationship } from '../../types';
 import { shareInvite } from './linkShare';
+import { trackLinkShare } from './trackShare';
 
 /** 모든 초대 공유 진입점에서, 보낼 상대와의 관계를 먼저 고른다. */
 export function useInviteShare() {
@@ -24,6 +25,7 @@ export function useInviteShare() {
     setBusy(true);
     try {
       const result = await shareInvite(user.nickname, relationship);
+      trackLinkShare('invite', 'invite', result);
       if (result === 'failed') toast('초대 링크를 만들지 못했어요. 잠시 후 다시 시도해 주세요');
       else {
         if (result === 'copied') toast('초대 링크를 복사했어요. 상대에게 보내 보세요');

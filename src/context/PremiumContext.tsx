@@ -26,6 +26,7 @@ import PressableScale from '../components/PressableScale';
 import { router, useGlobalSearchParams, usePathname } from 'expo-router';
 import { goLogin } from '../services/loginIntent';
 import { shareLink, supportsRewardedShare } from '../services/share/linkShare';
+import { trackLinkShare } from '../services/share/trackShare';
 import { trackAction } from '../services/screenViews';
 import { colors } from '../theme/colors';
 import { radius, sansW, txt } from '../theme/typography';
@@ -268,7 +269,9 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
 
   async function shareForPoints() {
     try {
-      if (await shareLink('운Pick에서 오늘의 운세와 사주를 볼 수 있어요.') === 'shared') await rewardShare('woonpick');
+      const r = await shareLink('운Pick에서 오늘의 운세와 사주를 볼 수 있어요.');
+      trackLinkShare('app', 'app', r);
+      if (r === 'shared') await rewardShare('woonpick');
     } catch {
       toast('공유를 열지 못했어요. 잠시 후 다시 시도해 주세요');
     }

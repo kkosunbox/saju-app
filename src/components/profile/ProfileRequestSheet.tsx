@@ -11,6 +11,7 @@ import PrimaryButton from '../PrimaryButton';
 import { useApp } from '../../context/AppContext';
 import { usePremium } from '../../context/PremiumContext';
 import { profileRequestKeys, shareProfileRequest } from '../../services/server/profileRequestApi';
+import { trackLinkShare } from '../../services/share/trackShare';
 import { ProfileRelationship, RELATIONSHIP_LABEL } from '../../types';
 import { colors } from '../../theme/colors';
 import { radius, txt } from '../../theme/typography';
@@ -29,6 +30,7 @@ export default function ProfileRequestSheet({ visible, onClose, onSent }: { visi
   const send = async () => {
     setSending(true);
     const r = await shareProfileRequest(user?.nickname ?? '', relationship, name.trim() || null);
+    trackLinkShare('profile-request', 'profile_request', r);
     setSending(false);
     if (r === 'failed') return toast('링크를 만들지 못했어요. 잠시 후 다시 시도해 주세요');
     if (r === 'cancelled') return;

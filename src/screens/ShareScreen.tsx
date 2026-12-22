@@ -12,6 +12,7 @@ import { WebCard, renderCardWeb, shareCardImage, shareFileName } from '../servic
 import { todaySpec } from '../services/share/shareSpecs';
 import { useShare, useShareRewardAvailable } from '../services/share/useShare';
 import { copyText } from '../services/share/linkShare';
+import { shareContentOf, trackShare } from '../services/share/trackShare';
 import { colors, isDark } from '../theme/colors';
 import { sansW } from '../theme/typography';
 import { dayNumber, parseISO } from '../utils/date';
@@ -66,13 +67,17 @@ export default function ShareScreen() {
     setBusy('save');
     const r = await shareCardImage(ref, { file: fileName, text: spec.text, url: urlOf(spec), mode: 'save', prepared: prepared.current });
     setBusy(null);
+    // iOS 웹은 공유 시트의 '이미지 저장'으로 저장해서 'shared'로 끝난다
+    if (r === 'saved' || r === 'shared') trackShare(shareContentOf(spec.file), 'card', 'save');
     if (r === 'saved') toast('이미지를 저장했어요');
     // 저장은 친구에게 보낸 게 아니니 공유 보상을 주지 않는다
   };
   // 웹: PC 공유 시트는 이미지만 넘기니(shareService 참고) 문구·링크는 따로 복사해 붙여 넣게 한다
   const copyLink = async () => {
     const message = [spec.text, urlOf(spec)].filter(Boolean).join('\n');
-    toast((await copyText(message)) ? '문구와 링크를 복사했어요' : '복사하지 못했어요');
+    const copied = await copyText(message);
+    if (copied) trackShare(shareContentOf(spec.file), 'link', 'copy');
+    toast(copied ? '문구와 링크를 복사했어요' : '복사하지 못했어요');
   };
   // 이미지 공유가 안 되는 브라우저(데스크톱 · 일부 인앱)는 다운로드 대신 문구·링크로 공유한다
   const share = async () => {
