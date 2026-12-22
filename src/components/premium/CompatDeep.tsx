@@ -45,7 +45,9 @@ export default function CompatDeep({ u, r, D, reading, onRetry }: {
   const tags = [
     D.stemHap ? '천간합' : null,
     D.dayHap ? '일지 육합' : D.daySamhap ? '일지 삼합' : D.dayClash ? '일지 충' : null,
-    D.zodiac === 'harmony' ? '띠 육합' : D.zodiac === 'clash' ? '띠 충' : D.zodiacWonjin ? '원진' : null,
+    D.dayWonjin ? '일지 원진' : null,
+    D.dayGwimun ? '일지 귀문' : null,
+    D.zodiac === 'harmony' ? '띠 육합' : D.zodiac === 'clash' ? '띠 충' : D.zodiacWonjin ? '띠 원진' : null,
     D.partnerHasMyYongsin && D.meHasPartnerYongsin ? '서로의 용신' : D.partnerHasMyYongsin || D.meHasPartnerYongsin ? '용신 보완' : null,
     D.partnerFillsMe.length || D.meFillsPartner.length ? '오행 보완' : null,
   ].filter((t): t is string => !!t);

@@ -152,6 +152,8 @@ export interface CrushAsked {
 export interface DeepCompatibility {
   me: SajuProfile; partner: SajuProfile | null;
   stemHap: boolean; dayHap: boolean; daySamhap: boolean; dayClash: boolean;
+  /** 일지 원진 · 귀문 (2026-12-22 전에 연 리포트에는 없다) */
+  dayWonjin?: boolean; dayGwimun?: boolean;
   zodiac: 'same' | 'clash' | 'harmony' | 'normal'; zodiacWonjin: boolean;
   tenGodMeToPartner: number; tenGodPartnerToMe: number;
   partnerFillsMe: Element[]; meFillsPartner: Element[];
